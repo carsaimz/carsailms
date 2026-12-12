@@ -211,6 +211,12 @@ export function HomePage() {
             do redesign institucional (CSS puro, pointer-events-none) */}
         <div className="carsai-blueprint" aria-hidden />
         <div className="carsai-halo" aria-hidden />
+        {/* v3.0.0: swooshes orgânicos do redesign, CASADOS com o chrome original —
+            assinatura capulana repintada com as variáveis do tema (nada de cores
+            novas); overflow-hidden do herói corta o excedente, conteúdo relative
+            por cima pinta acima (ordem do DOM). */}
+        <div className="carsai-swoosh w-[30rem] h-[26rem] -top-32 -right-36" aria-hidden />
+        <div className="carsai-swoosh carsai-swoosh-2 w-[38rem] h-[30rem] -bottom-40 -left-44" aria-hidden />
         {/* v2.112: herói em ECRÃ INTEIRO (carsai-hero-full = min-height 100svh/
             100vh) e conteúdo CENTRADO na vertical (regra: «hero deve ser do
             tipo página inteira, cobrindo a tela inteira, em todos
@@ -415,7 +421,7 @@ export function HomePage() {
       )}
 
       {/* Porquê */}
-      <section className="bg-muted/40 border-y carsai-section">
+      <section className="bg-muted/40 border-y carsai-section carsai-pattern-bg">
         <div className="max-w-7xl mx-auto px-4">
           <Reveal dir="up" className="text-center mb-10">
             <span className="carsai-eyebrow">{t('h.eyebrow')}</span>
@@ -453,7 +459,7 @@ export function HomePage() {
             <div className="carsai-panel p-8 md:p-10">
               <div className="text-center">
                 <span className="carsai-chip"><Smartphone className="w-4 h-4" /> {t('h.appBtn')}</span>
-                <h2 className="carsai-h2 carsai-display font-bold mt-4">{t('appdl.title')}</h2>
+                <h2 className="carsai-h2 carsai-display font-bold mt-4 carsai-reveal-text">{t('appdl.title')}</h2>
                 <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">{t('appdl.sub')}</p>
               </div>
               <div className="mt-8 grid gap-4 sm:grid-cols-3">

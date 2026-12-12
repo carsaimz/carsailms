@@ -1,0 +1,75 @@
+/* ═════════════════════════════════════════════════════════════════════
+   CARSAI LMS — v3.0.0 · CAPULANA ACCENTS (redesign inside the original)
+   Política do dono (v3.0.0): o redesign volta a entrar CASADO com o
+   chrome original — integrado, nunca a substituir. Este ficheiro é a
+   camada de acentos do redesign (swooshes orgânicos, textura capulana,
+   revelação cintilante) aplicada POR CIMA do design v2.178.0 intacto.
+
+   Regras que este ficheiro impõe a si próprio (as três causas do
+   white-on-white de v2.185.x estão banidas por construção):
+   1. ZERO cores novas — cada pintura lê as variáveis de tema da própria
+      plataforma (--primary, --chart-*, --foreground…). A paleta original,
+      o seletor de tema (data-theme) e o modo escuro continuam no controlo
+      total: nada de terra #c45830 nem papel #fff7ed (os culpados).
+   2. ZERO font-family — a tipografia continua propriedade do seletor de
+      fontes (v2.79.0); esta camada só carrega forma, nunca família.
+   3. ZERO seletores globais e ZERO redefinições de classes que os
+      componentes originais carregam dormentes — nada é ativado às escondidas.
+   ═════════════════════════════════════════════════════════════════════ */
+
+/* ── Swooshes orgânicos — assinatura do redesign, repintados na paleta
+      da marca. Tamanho/posição ficam a cargo do componente (Tailwind). ── */
+.carsai-swoosh {
+  position: absolute;
+  border-radius: 50% 50% 40% 60% / 60% 40% 60% 40%;
+  background: linear-gradient(135deg, var(--primary), var(--chart-1));
+  opacity: 0.15;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.carsai-swoosh-2 {
+  background: linear-gradient(135deg, var(--chart-2), var(--primary));
+  opacity: 0.1;
+}
+
+/* ── Textura capulana — pontos da primária a 3%, sobreposições orgânicas
+      sem tocar na cor do fundo (o ::after não define background-color). ── */
+.carsai-pattern-bg {
+  position: relative;
+  overflow: hidden;
+}
+
+.carsai-pattern-bg::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background-image: radial-gradient(var(--primary) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Revelação cintilante — o degradado do caret do herói (#fb923c →
+      #fb7185) era a assinatura autêntica da plataforma; aqui lê-a das
+      variáveis do tema (--primary → --chart-1) para obedecer ao seletor
+      de tema e ao modo escuro. ── */
+.carsai-reveal-text {
+  background: linear-gradient(90deg, var(--primary), var(--chart-1), var(--primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-size: 200% auto;
+  animation: carsai-shine 3s linear infinite;
+}
+
+@keyframes carsai-shine {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+/* Acessibilidade: quem pede menos movimento não vê o brilho animado. */
+@media (prefers-reduced-motion: reduce) {
+  .carsai-reveal-text { animation: none; }
+}
