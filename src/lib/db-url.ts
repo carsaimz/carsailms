@@ -17,6 +17,37 @@
 const RAW_SPECIALS = /[#?@/[\]\\ "'<>^`{}|]/g
 
 /**
+ * v2.184: aceita DSN estilo PDO/ADO.NET — `pgsql:host=…;port=…;dbname=…;
+ * user=…;password=…` (o formato que o PHP/`PDO` e várias ferramentas mostram).
+ * O parser do `pg` só entende URL → convertemos para
+ * `postgresql://user:pass@host:port/dbname?sslmode=require`. Aceita também
+ * `postgres:`/`postgresql:` no mesmo formato chave=valor. Devolve null se a
+ * string não parecer um DSN desse estilo.
+ */
+export function pdoDsnToUrl(raw: string): string | null {
+  const dsn = String(raw || '').trim()
+  // DSN PDO: esquema sem «://» seguido de pares chave=valor separados por ;
+  if (!/^pgsql:|^postgres(?:ql)?:[^/]/i.test(dsn) || !dsn.includes('=')) return null
+  const pairs: Record<string, string> = {}
+  for (const part of dsn.replace(/^[a-z]+:/i, '').split(';')) {
+    const eq = part.indexOf('=')
+    if (eq <= 0) continue
+    const k = part.slice(0, eq).trim().toLowerCase()
+    const v = part.slice(eq + 1).trim()
+    if (k && v) pairs[k] = v
+  }
+  const host = pairs.host || pairs.server || pairs.hostname || ''
+  if (!host) return null
+  const port = pairs.port || '5432'
+  const dbname = pairs.dbname || pairs.database || pairs.db || 'postgres'
+  const user = pairs.user || pairs.username || pairs.uid || ''
+  const pass = pairs.password || pairs.pwd || ''
+  const auth = user ? `${encodeURIComponent(user)}:${encodeURIComponent(pass)}@` : ''
+  const ssl = pairs.sslmode || pairs.ssl || 'require'
+  return `postgresql://${auth}${host}:${port}/${dbname}?sslmode=${encodeURIComponent(ssl)}`
+}
+
+/**
  * Codifica a parte user/password de um URL.
  *  · sem `%` → string crua: encodeURIComponent no total (caso comum — senha
  *    colada do dashboard do Supabase com # @ : espaços…)
@@ -41,7 +72,10 @@ function encodeUserInfo(part: string): string {
  */
 export function normalizePostgresUrl(raw: string): string {
   try {
-    const cs = String(raw || '').trim()
+    let cs = String(raw || '').trim()
+    // v2.184: DSN estilo PDO (`pgsql:host=…;dbname=…`) → URL antes de tudo
+    const fromDsn = pdoDsnToUrl(cs)
+    if (fromDsn) cs = fromDsn
     if (!/^postgres(?:ql)?:\/\//i.test(cs)) return cs
     const schemeEnd = cs.indexOf('://') + 3
     const qIdx = cs.indexOf('?', schemeEnd)

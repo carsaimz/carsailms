@@ -10,6 +10,20 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.184.0] — 2026-12-12
+
+*O gestor de base de dados passa a aceitar TODAS as vias — e as variáveis OFICIAIS da integração Supabase↔Vercel passam a ter SEMPRE prioridade, ficando as manuais/legadas como fallback. O deployment anterior (v2.183.0) foi construído ANTES de `SUPABASE_ACCESS_TOKEN` existir no Vercel — variáveis novas só entram num NOVO deployment; por isso o editor dizia que não as via. Esta versão nasce já com elas*
+
+### Changed
+
+- **api/backend: ordem de resolução invertida (oficial primeiro, manual como fallback).** `env-supabase.ts` passa a resolver URL (`SUPABASE_URL` → `NEXT_PUBLIC_SUPABASE_URL`), chave publishable (`SUPABASE_PUBLISHABLE_KEY` → `SUPABASE_ANON_KEY` → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` → `NEXT_PUBLIC_SUPABASE_ANON_KEY`), chave secreta (`SUPABASE_SECRET_KEY` → `SUPABASE_SERVICE_ROLE_KEY`) e connection string (`POSTGRES_URL` → `POSTGRES_PRISMA_URL` → `POSTGRES_URL_NON_POOLING` → derivada das peças `POSTGRES_*` → `SUPABASE_DB_URL` legado em ÚLTIMO lugar), cumprindo a regra do dono: variáveis oficiais primeiro, manuais só se faltar alguma.
+
+### Added
+
+- **administração: o gestor de BD aceita agora TODOS os canais de ligação.** Novo painel «Ligação manual (fallback)» no editor SQL com três campos opcionais — connection string (`postgres://…` **ou DSN estilo PDO** `pgsql:host=…;port=…;dbname=…;user=…;password=…`), `SUPABASE_ACCESS_TOKEN` (Management API) e `SUPABASE_PROJECT_REF` — que entram nas acções `sql`, `sql_status` e `apply_schema` como fallback quando o deployment não tem a variável correspondente (o env oficial mantém prioridade; os valores nunca são ecoados nem guardados).
+- **api/backend: DSN estilo PDO aceite em toda a aplicação.** `normalizePostgresUrl` converte `pgsql:`/`postgresql:` no formato `chave=valor;…` para um URL `postgresql://` antes de chegar ao `pg` — uma connection string colada do PHP/PDO já funciona no «Reparar schema» e no editor.
+- **administração: o diagnóstico SQL reporta `access_token`** (boolean: o env tem SUPABASE_ACCESS_TOKEN?) ao lado dos booleans existentes, para se ver de imediato o que falta.
+
 ## [v2.183.0] — 2026-12-12
 
 *As variáveis da integração Supabase↔Vercel passam a ser lidas pelo projecto. A integração injeta o SEU próprio conjunto de nomes (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_JWT_SECRET, SUPABASE_PROJECT_REF, POSTGRES_URL / POSTGRES_POOLER_HOST / POSTGRES_DATABASE…), que não coincide 1:1 com os clássicos que o código sempre leu (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL) — a partir de agora TODOS os nomes são aceites, a connection string Postgres pode ser derivada das peças POSTGRES_* e o /api/health mostra, em booleans, quais variáveis chegaram ao deployment*

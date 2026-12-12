@@ -799,7 +799,7 @@ export const ZH: Dict = {
   'db.sqlRun': '执行',
   'db.sqlRunning': '执行中…',
   'db.sqlHint': 'Ctrl+Enter 执行 • 每条语句（以 ; 分隔）单独执行 • SELECT 最多返回 500 行',
-  'db.truncate': '清空表', 'db.truncateQ': '清空该表？', 'db.truncateWarn': '这将删除 {t} 的全部 {n} 条记录。此操作无法撤销。', 'db.truncateOk': '表已清空（{n} 条记录）', 'db.delSelected': '删除所选', 'db.delSelectedWarn': '将从 {t} 中删除所选的 {n} 条记录。无法撤销。', 'db.selAll': '全选本页', 'db.selClear': '取消选择', 'db.selRow': '选择记录', 'db.deletedMany': '已删除 {n} 条记录', 'db.sqlDiag': 'SQL 诊断', 'db.sqlExecFn': 'exec_sql 函数', 'db.sqlSvcKey': '服务密钥', 'db.sqlPg': 'pg 直连', 'db.sqlMgmt': '管理 API', 'db.sqlAutoHint': '缺少 exec_sql 函数——首次查询会自动创建（自愈）。', 'db.sqlAutoFixed': '已自动创建 exec_sql 函数', 'db.sqlVia': '执行方式',
+  'db.truncate': '清空表', 'db.truncateQ': '清空该表？', 'db.truncateWarn': '这将删除 {t} 的全部 {n} 条记录。此操作无法撤销。', 'db.truncateOk': '表已清空（{n} 条记录）', 'db.delSelected': '删除所选', 'db.delSelectedWarn': '将从 {t} 中删除所选的 {n} 条记录。无法撤销。', 'db.selAll': '全选本页', 'db.selClear': '取消选择', 'db.selRow': '选择记录', 'db.deletedMany': '已删除 {n} 条记录', 'db.sqlDiag': 'SQL 诊断', 'db.sqlExecFn': 'exec_sql 函数', 'db.sqlSvcKey': '服务密钥', 'db.sqlPg': 'pg 直连', 'db.sqlMgmt': '管理 API', 'db.sqlAutoHint': '缺少 exec_sql 函数——首次查询会自动创建（自愈）。', 'db.sqlAutoFixed': '已自动创建 exec_sql 函数', 'db.sqlVia': '执行方式', 'db.manualTitle': '手动连接（备用）', 'db.manualHint': '仅当部署缺少某个官方变量时填写 — Supabase↔Vercel 集成变量始终优先。支持 postgres:// 连接字符串或 PDO DSN（pgsql:host=…;dbname=…）、SUPABASE_ACCESS_TOKEN 与 SUPABASE_PROJECT_REF；仅对本次请求生效，不会保存。', 'db.manualApplied': '本次请求正在使用手动字段（备用）',
   'db.sqlEmpty': '无结果。',
   'db.sqlStmt': '语句',
   'db.sqlOk': '成功',

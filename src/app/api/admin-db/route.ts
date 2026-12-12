@@ -261,8 +261,9 @@ async function probePg(cs: string): Promise<boolean> {
   } catch { return false }
 }
 
-/** Cria o RPC exec_sql pela primeira via disponível (pg directo → Management API) */
-async function provisionExecSql(bodyUrl?: string): Promise<'pg' | 'mgmt' | null> {
+/** Cria o RPC exec_sql pela primeira via disponível (pg directo → Management API).
+ *  v2.184: token/ref do pedido entram como fallback quando o env não tem SUPABASE_ACCESS_TOKEN. */
+async function provisionExecSql(bodyUrl?: string, bodyTok?: string, bodyRef?: string): Promise<'pg' | 'mgmt' | null> {
   const cs = normalizePostgresUrl(String(bodyUrl || getSupabaseDbUrl()).trim())
   if (cs && (await probePg(cs))) {
     try {
@@ -272,8 +273,8 @@ async function provisionExecSql(bodyUrl?: string): Promise<'pg' | 'mgmt' | null>
       try { await client.query(EXEC_SQL_DDL); return 'pg' } finally { await client.end().catch(() => {}) }
     } catch { /* segue para a Management API */ }
   }
-  const tok = getSupabaseAccessToken()
-  const ref = getSupabaseProjectRef()
+  const tok = getSupabaseAccessToken() || String(bodyTok || '').trim()
+  const ref = getSupabaseProjectRef() || String(bodyRef || '').trim()
   if (tok && ref) {
     try {
       const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
@@ -295,11 +296,14 @@ type SqlPath =
   | { kind: 'none'; reason: string }
 
 /** v2.167: escolhe UMA via que funciona para TODAS as instruções do pedido —
- *  rpc (com auto-reparação do exec_sql) → pg directo → Management API. */
-async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>, bodyUrl?: string): Promise<SqlPath> {
+ *  rpc (com auto-reparação do exec_sql) → pg directo → Management API.
+ *  v2.184: token/ref do pedido servem de fallback às variáveis oficiais. */
+async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>, bodyUrl?: string, bodyTok?: string, bodyRef?: string): Promise<SqlPath> {
   const svc = !!getSupabaseSecretKey()
   const cs = normalizePostgresUrl(String(bodyUrl || getSupabaseDbUrl()).trim())
-  const hasMgmt = !!getSupabaseAccessToken() && !!getSupabaseProjectRef()
+  const tok = getSupabaseAccessToken() || String(bodyTok || '').trim()
+  const ref = getSupabaseProjectRef() || String(bodyRef || '').trim()
+  const hasMgmt = !!tok && !!ref
 
   if (svc) {
     const start = rpcSigCache.get(String(SUPABASE_URL)) ?? 0
@@ -314,7 +318,7 @@ async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>
     }
     if (sawMissing) {
       // a função falta mesmo → cria-a AGORA e repete a sonda
-      const fixed = await provisionExecSql(bodyUrl)
+      const fixed = await provisionExecSql(bodyUrl, bodyTok, bodyRef)
       if (fixed) {
         for (let a = 0; a < EXEC_SQL_SIGS; a++) {
           const sig = (start + a) % EXEC_SQL_SIGS
@@ -332,10 +336,11 @@ async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>
   return { kind: 'none', reason: 'Nenhuma via SQL disponível (service key, SUPABASE_DB_URL / POSTGRES_* da integração, ou Management API)' }
 }
 
-/** Uma instrução pela Management API (formato devolve rows cru — normalizado) */
-async function mgmtExecOne(stmt: string): Promise<SqlResult> {
-  const tok = getSupabaseAccessToken()
-  const ref = getSupabaseProjectRef()
+/** Uma instrução pela Management API (formato devolve rows cru — normalizado).
+ *  v2.184: token/ref do pedido entram como fallback ao env. */
+async function mgmtExecOne(stmt: string, bodyTok?: string, bodyRef?: string): Promise<SqlResult> {
+  const tok = getSupabaseAccessToken() || String(bodyTok || '').trim()
+  const ref = getSupabaseProjectRef() || String(bodyRef || '').trim()
   try {
     const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
       method: 'POST',
@@ -685,7 +690,7 @@ async function handle(req: NextRequest) {
       const capped = stmts.length > 100
       const list = capped ? stmts.slice(0, 100) : stmts
 
-      const path = await pickSqlPath(admin, body.db_url)
+      const path = await pickSqlPath(admin, body.db_url, body.access_token, body.project_ref)
       if (path.kind === 'none') {
         return NextResponse.json({ data: { results: [{ index: 0, sql: list[0] || raw.slice(0, 120), error: path.reason }], total: stmts.length, capped, via: 'none' } })
       }
@@ -730,7 +735,7 @@ async function handle(req: NextRequest) {
         }
       } else {
         for (let idx = 0; idx < list.length; idx++) {
-          const r = await mgmtExecOne(list[idx])
+          const r = await mgmtExecOne(list[idx], body.access_token, body.project_ref)
           results.push({ ...r, index: idx })
           if (r.error) break
         }
@@ -745,7 +750,10 @@ async function handle(req: NextRequest) {
     case 'sql_status': {
       const svc = !!getSupabaseSecretKey()
       const dbUrlSet = !!(getSupabaseDbUrl() || String(body.db_url || '').trim())
-      const hasMgmt = !!getSupabaseAccessToken() && !!getSupabaseProjectRef()
+      // v2.184: token/ref do painel entram como fallback ao env (oficial primeiro)
+      const tok = getSupabaseAccessToken() || String(body.access_token || '').trim()
+      const ref = getSupabaseProjectRef() || String(body.project_ref || '').trim()
+      const hasMgmt = !!tok && !!ref
       let exec_sql: 'ok' | 'missing' | 'fixed' | 'unavailable' = 'unavailable'
       let rpc_error: string | null = null
       let fixed_via: string | null = null
@@ -767,7 +775,7 @@ async function handle(req: NextRequest) {
           rpcSigCache.set(String(SUPABASE_URL), okSig)
           exec_sql = 'ok'
         } else if (sawMissing && !rpc_error) {
-          const fixed = await provisionExecSql(body.db_url)
+          const fixed = await provisionExecSql(body.db_url, body.access_token, body.project_ref)
           if (fixed) {
             for (let a = 0; a < EXEC_SQL_SIGS; a++) {
               const sig = (start + a) % EXEC_SQL_SIGS
@@ -783,16 +791,16 @@ async function handle(req: NextRequest) {
       if (cs) pg_ok = await probePg(cs)
       if (hasMgmt) {
         try {
-          const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(getSupabaseProjectRef())}/database/query`, {
+          const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
             method: 'POST',
-            headers: { Authorization: `Bearer ${getSupabaseAccessToken()}`, 'Content-Type': 'application/json' },
+            headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ query: 'select 1' }),
             cache: 'no-store',
           })
           mgmt_ok = r.ok
         } catch { mgmt_ok = false }
       }
-      return NextResponse.json({ data: { service_role: svc, db_url: dbUrlSet, mgmt: hasMgmt, exec_sql, fixed_via, rpc_error, pg_ok, mgmt_ok } })
+      return NextResponse.json({ data: { service_role: svc, db_url: dbUrlSet, mgmt: hasMgmt, access_token: !!getSupabaseAccessToken(), exec_sql, fixed_via, rpc_error, pg_ok, mgmt_ok } })
     }
 
     // ── v2.26: limpar logs (admin, chatbot, recuperações) ───────
@@ -849,8 +857,9 @@ async function handle(req: NextRequest) {
       const repoMeta = { schema_source: src.origin, schema_version: src.version, schema_bytes: src.bytes, repo_status: src.repo_status, repo_error: src.repo_error }
       const viaBody = String(body.db_url || '').trim()
       const viaEnv = getSupabaseDbUrl().trim()
-      const viaMgmt = getSupabaseAccessToken().trim()
-      const ref = getSupabaseProjectRef()
+      // v2.184: token/ref do painel como fallback ao env oficial (nunca ecoados)
+      const viaMgmt = (getSupabaseAccessToken() || String(body.access_token || '').trim())
+      const ref = (getSupabaseProjectRef() || String(body.project_ref || '').trim())
       // dividir em instruções fora de blocos $$ / aspas / comentários
       const splitSql = (src: string): string[] => {
         const out: string[] = []

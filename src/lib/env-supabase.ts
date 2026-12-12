@@ -1,35 +1,35 @@
-// Carsai LMS — v2.183: resolução centralizada das variáveis do Supabase.
+// Carsai LMS — v2.184: resolução centralizada das variáveis do Supabase.
 //
-// A integração oficial Supabase↔Vercel injeta o SEU PRÓPRIO conjunto de nomes
-// (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY,
-// SUPABASE_JWT_SECRET, SUPABASE_PROJECT_REF, POSTGRES_URL,
-// POSTGRES_POOLER_HOST, POSTGRES_DATABASE…), que não coincide 1:1 com os
-// nomes clássicos que o projeto sempre leu (NEXT_PUBLIC_SUPABASE_URL,
+// REGRA (pedido do dono): variáveis OFICIAIS da integração Supabase↔Vercel
+// SEMPRE primeiro; as manuais/legadas ficam como FALLBACK. A integração injeta
+// o seu próprio conjunto de nomes (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
+// SUPABASE_SECRET_KEY, SUPABASE_JWT_SECRET, SUPABASE_PROJECT_REF, POSTGRES_URL,
+// POSTGRES_POOLER_HOST, POSTGRES_DATABASE…) que não coincide 1:1 com os nomes
+// clássicos configurados à mão no passado (NEXT_PUBLIC_SUPABASE_URL,
 // NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL).
-// Este módulo aceita OS DOIS conjuntos — primeiro o clássico (que continua a
-// funcionar para quem configura à mão), depois os da integração — e deriva
-// uma connection string Postgres das peças POSTGRES_* quando não há
-// SUPABASE_DB_URL. Os booleans no /api/health deixam ver, em produção, quais
-// nomes chegaram ao deployment (nunca os valores).
+// Este módulo aceita OS DOIS conjuntos nesta ordem: oficial → manual. Também
+// deriva uma connection string Postgres das peças POSTGRES_* quando não há URL
+// completo. Os booleans no /api/health deixam ver, em produção, quais nomes
+// chegaram ao deployment (nunca os valores).
 
 const s = (v: unknown): string => String(v ?? '').trim()
 
-/** URL do projecto Supabase (https://<ref>.supabase.co) */
+/** URL do projecto Supabase (https://<ref>.supabase.co) — oficial SUPABASE_URL primeiro */
 export function getSupabaseUrl(): string {
-  return s(process.env.NEXT_PUBLIC_SUPABASE_URL) || s(process.env.SUPABASE_URL)
+  return s(process.env.SUPABASE_URL) || s(process.env.NEXT_PUBLIC_SUPABASE_URL)
 }
 
-/** Chave publishable/anónima — aceita os 4 nomes conhecidos */
+/** Chave publishable/anónima — oficiais da integração primeiro, manuais depois */
 export function getSupabasePublishableKey(): string {
-  return s(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
-    || s(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+  return s(process.env.SUPABASE_PUBLISHABLE_KEY)
     || s(process.env.SUPABASE_ANON_KEY)
-    || s(process.env.SUPABASE_PUBLISHABLE_KEY)
+    || s(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+    || s(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
 }
 
-/** Chave secreta service_role — nome clássico ou SUPABASE_SECRET_KEY da integração */
+/** Chave secreta service_role — SUPABASE_SECRET_KEY (oficial) → SERVICE_ROLE_KEY (manual) */
 export function getSupabaseSecretKey(): string {
-  return s(process.env.SUPABASE_SERVICE_ROLE_KEY) || s(process.env.SUPABASE_SECRET_KEY)
+  return s(process.env.SUPABASE_SECRET_KEY) || s(process.env.SUPABASE_SERVICE_ROLE_KEY)
 }
 
 /** Segredo JWT legado do Supabase Auth (p/ verificação local de tokens) */
@@ -42,7 +42,7 @@ export function getSupabaseAccessToken(): string {
   return s(process.env.SUPABASE_ACCESS_TOKEN)
 }
 
-/** Ref do projecto (20 caracteres) — env, ou extraída do URL */
+/** Ref do projecto (20 caracteres) — env oficial, ou extraída do URL */
 export function getSupabaseProjectRef(): string {
   const ref = s(process.env.SUPABASE_PROJECT_REF)
   if (ref) return ref
@@ -52,15 +52,13 @@ export function getSupabaseProjectRef(): string {
 
 /**
  * Connection string Postgres para as vias SQL directas (editor SQL,
- * reparação de schema). Ordem: SUPABASE_DB_URL legado → POSTGRES_URL /
+ * reparação de schema). Ordem oficial→manual: POSTGRES_URL /
  * POSTGRES_PRISMA_URL da integração (pooler, funciona em serverless) →
  * POSTGRES_URL_NON_POOLING → derivada das peças POSTGRES_* quando só elas
- * existem. Devolve a string crua — os chamadores aplicam
- * normalizePostgresUrl antes de a usar no `pg`.
+ * existem → SUPABASE_DB_URL manual/legado em ÚLTIMO lugar. Devolve a string
+ * crua — os chamadores aplicam normalizePostgresUrl antes de a usar no `pg`.
  */
 export function getSupabaseDbUrl(): string {
-  const legacy = s(process.env.SUPABASE_DB_URL)
-  if (legacy) return legacy
   for (const name of ['POSTGRES_URL', 'POSTGRES_PRISMA_URL', 'POSTGRES_URL_NON_POOLING']) {
     const v = s(process.env[name])
     if (v) return v
@@ -72,6 +70,8 @@ export function getSupabaseDbUrl(): string {
   if (host && user && pass) {
     return `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}/${dbname}?sslmode=require`
   }
+  const legacy = s(process.env.SUPABASE_DB_URL)
+  if (legacy) return legacy
   return ''
 }
 

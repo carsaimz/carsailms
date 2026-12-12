@@ -5,7 +5,7 @@ import {
   Users, UserPlus, GraduationCap, Award, Flame, BookOpen, Wallet,
   MessageCircle, Heart, BarChart3, Database, RefreshCw, Search, Download, Trash2,
   ChevronLeft, ChevronRight, X, Table2, Lock, Pencil, Plus, Save, Terminal, Play, Wrench,
-  Copy, Check, Eraser,
+  Copy, Check, Eraser, Settings2, ChevronDown,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -548,8 +548,18 @@ export function DatabaseAdmin() {
   const [busyMany, setBusyMany] = useState(false)
   const [truncOpen, setTruncOpen] = useState(false)
   const [delSelOpen, setDelSelOpen] = useState(false)
-  type SqlDiag = { service_role: boolean; db_url: boolean; mgmt: boolean; exec_sql: 'ok' | 'missing' | 'fixed' | 'unavailable'; fixed_via?: string | null; rpc_error?: string | null; pg_ok?: boolean | null; mgmt_ok?: boolean | null }
+  type SqlDiag = { service_role: boolean; db_url: boolean; mgmt: boolean; access_token?: boolean; exec_sql: 'ok' | 'missing' | 'fixed' | 'unavailable'; fixed_via?: string | null; rpc_error?: string | null; pg_ok?: boolean | null; mgmt_ok?: boolean | null }
   const [sqlDiag, setSqlDiag] = useState<SqlDiag | null>(null)
+  // v2.184: ligação manual (fallback) — connection string/PDO, access token e ref
+  // do painel. Só entram no pedido quando preenchidas; as variáveis oficiais do
+  // deployment (integração Supabase↔Vercel) têm SEMPRE prioridade sobre isto.
+  const [advOpen, setAdvOpen] = useState(false)
+  const [adv, setAdv] = useState<{ conn: string; tok: string; ref: string }>({ conn: '', tok: '', ref: '' })
+  const advPayload = () => ({
+    ...(adv.conn.trim() ? { db_url: adv.conn.trim() } : {}),
+    ...(adv.tok.trim() ? { access_token: adv.tok.trim() } : {}),
+    ...(adv.ref.trim() ? { project_ref: adv.ref.trim() } : {}),
+  })
   // v2.26: reparar schema (aplica o schema.sql sem SQL Editor)
   const [repBusy, setRepBusy] = useState(false)
   const [repUrl, setRepUrl] = useState('')
@@ -562,8 +572,9 @@ export function DatabaseAdmin() {
   useEffect(() => {
     let alive = true
     api.adminDb<SchemaInfo>('schema_info', {}).then((r) => { if (alive) setSchemaInfo(r.data) }).catch(() => {})
-    api.adminDb<SqlDiag>('sql_status', {}).then((r) => { if (alive) setSqlDiag(r.data) }).catch(() => {})
+    api.adminDb<SqlDiag>('sql_status', advPayload()).then((r) => { if (alive) setSqlDiag(r.data) }).catch(() => {})
     return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => { setSqlText(localStorage.getItem('carsai:sql-editor') || '') }, [])
@@ -572,13 +583,13 @@ export function DatabaseAdmin() {
     if (!sqlText.trim() || sqlBusy) return
     setSqlBusy(true)
     try {
-      const r = await api.adminDb<{ results: SqlResult[]; total: number; capped?: boolean; via?: string; auto_fixed?: string }>('sql', { query: sqlText })
+      const r = await api.adminDb<{ results: SqlResult[]; total: number; capped?: boolean; via?: string; auto_fixed?: string }>('sql', { query: sqlText, ...advPayload() })
       setSqlRes(r.data)
       localStorage.setItem('carsai:sql-editor', sqlText)
       // v2.167: se o exec_sql foi criado agora, o diagnóstico actualiza
       if (r.data?.auto_fixed) {
         toast.success(t('db.sqlAutoFixed'))
-        api.adminDb<SqlDiag>('sql_status', {}).then((rr) => setSqlDiag(rr.data)).catch(() => {})
+        api.adminDb<SqlDiag>('sql_status', advPayload()).then((rr) => setSqlDiag(rr.data)).catch(() => {})
       }
     } catch (e) {
       const msg0 = e instanceof Error ? e.message : 'error'
@@ -596,7 +607,7 @@ export function DatabaseAdmin() {
     try {
       // v2.59: o servidor devolve relatório por instruções (aplicadas / já existiam / falharam)
       // v2.121: o relatório confirma se o RPC exec_sql ficou criado (✓/✗/?)
-      const r = await api.adminDb<{ ok: boolean; via: string; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null; repo_error?: string | null; exec_sql_ok?: boolean | null }>('apply_schema', repUrl.trim() ? { db_url: repUrl.trim() } : {})
+      const r = await api.adminDb<{ ok: boolean; via: string; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null; repo_error?: string | null; exec_sql_ok?: boolean | null }>('apply_schema', { ...advPayload(), ...(repUrl.trim() ? { db_url: repUrl.trim() } : {}) })
       const d = r.data || ({} as { ok: boolean; applied?: number; skipped?: number; failed?: number; errors?: string[]; schema_source?: string; schema_version?: string | null; exec_sql_ok?: boolean | null })
       const counts = typeof d.applied === 'number' ? ` (${d.applied ?? 0} OK · ${d.skipped ?? 0} ✓✓ · ${d.failed ?? 0} ✗${d.exec_sql_ok == null ? '' : d.exec_sql_ok ? ' · exec_sql ✓' : ' · exec_sql ✗'})` : ''
       const src = d.schema_source ? ` · ${d.schema_source === 'github' || d.schema_source === 'custom_url' ? t('db.repairFromRepo') : t('db.repairFromBundle')}${d.schema_version ? ` v${d.schema_version}` : ''}` : ''
@@ -914,6 +925,27 @@ export function DatabaseAdmin() {
               )}
             </div>
           )}
+          {/* v2.184: ligação manual (fallback) — connection string/PDO, access token
+              e ref do painel; as variáveis oficiais do deployment têm prioridade */}
+          <div className="rounded-lg border bg-secondary/20" data-testid="db-adv-panel">
+            <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-xs font-medium" onClick={() => setAdvOpen(!advOpen)} data-testid="db-adv-toggle">
+              <span className="flex items-center gap-1.5 min-w-0"><Settings2 className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{t('db.manualTitle')}</span></span>
+              <ChevronDown className={cn('w-3.5 h-3.5 shrink-0 transition-transform', advOpen && 'rotate-180')} />
+            </button>
+            {advOpen && (
+              <div className="space-y-2 border-t px-3 py-2.5">
+                <p className="text-[11px] text-muted-foreground">{t('db.manualHint')}</p>
+                <Input dir="ltr" className="font-mono text-xs h-8" placeholder="postgresql://postgres:…@aws-0-…pooler.supabase.com:5432/postgres — ou pgsql:host=…;dbname=…" value={adv.conn} onChange={(e) => setAdv({ ...adv, conn: e.target.value })} data-testid="db-adv-conn" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <Input dir="ltr" type="password" className="font-mono text-xs h-8" placeholder="SUPABASE_ACCESS_TOKEN (sbp_…)" value={adv.tok} onChange={(e) => setAdv({ ...adv, tok: e.target.value })} data-testid="db-adv-token" />
+                  <Input dir="ltr" className="font-mono text-xs h-8" placeholder="SUPABASE_PROJECT_REF" value={adv.ref} onChange={(e) => setAdv({ ...adv, ref: e.target.value })} data-testid="db-adv-ref" />
+                </div>
+                {(adv.conn.trim() || adv.tok.trim() || adv.ref.trim()) && (
+                  <p className="text-[10px] text-emerald-600 font-medium">{t('db.manualApplied')}</p>
+                )}
+              </div>
+            )}
+          </div>
           <Textarea
             dir="ltr"
             className="font-mono text-xs min-h-28 resize-y bg-secondary/30"
