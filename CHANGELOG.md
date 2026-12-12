@@ -10,6 +10,15 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.181.0] — 2026-12-12
+
+*The styles come back: the big redesign commit silently swapped the Tailwind v4 imports for the v3-era `@tailwind` directives — on Tailwind v4 those drop the entire default theme, so every utility that depends on it (font sizes, the whole spacing scale, white/black, font weights, the shadcn animations) stopped being generated and every page after the redesign rendered as bare unstyled HTML; the correct imports are restored and the compiled CSS grows from 413 to 1205 class rules*
+
+### Fixed
+
+- **ui: the Tailwind v4 imports are back (root cause of the unstyled site).** The redesign commit (`2f43576`) rewrote the top of `globals.css` from `@import "tailwindcss"; @import "tw-animate-css"; @import "@/styles/unique-design.css";` to the Tailwind v3 directives `@tailwind base; @tailwind components; @tailwind utilities;` — but this project has been Tailwind v4 since its first commit. In v4 those directives do not import the default theme, so the compiled stylesheet only carried utilities anchored on variables the redesign itself defined (`bg-background`, `text-primary`, `text-center`, `absolute`…): 413 class rules total. Everything anchored on the default scale — `text-sm`/`text-xs`/`text-lg`, the whole `px-4`/`py-2`/`p-`/`gap-*` spacing family, `bg-white`/`bg-black`, `font-bold`, `shadow-sm`, and the `animate-in`/`fade-in` entry animations used by every shadcn dialog, dropdown and toast — was simply absent, which is why every page rendered as raw HTML with the colours of nothing. The three imports are restored (unique-design.css via a bulletproof relative path), `tw-animate-css` confirmed installed, and the production build compiles the stylesheet again with 1205 class rules — verified locally for the exact utilities that were missing.
+- **ui: the unique-design stylesheet ships again.** The redesign also dropped the `@import "@/styles/unique-design.css";` line, leaving the 396-line Carsai design layer (capulana palette, `.carsai-badge`, `.bg-carsai-*`, asymmetric layouts) as an orphan file that never reached the browser; the import is back and its classes are confirmed present in the compiled bundle.
+
 ## [v2.180.0] — 2026-12-12
 
 *The home page crashes no more: v2.179.0 unlocked deployment but the redesigned landing carried three runtime bugs that never got to run before (the file had never shipped) — it called `api.get`, a method that does not exist in the platform's client, crashed the whole initial page with «api.get is not a function» and the generic error screen; data now comes from the same proven sources as the battle-tested home, the missing icon import is fixed and the course card navigation works again*

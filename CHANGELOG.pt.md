@@ -10,6 +10,15 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.181.0] — 2026-12-12
+
+*Os estilos voltam: o grande commit do redesign trocou silenciosamente os imports do Tailwind v4 pelas diretivas `@tailwind` da era v3 — no Tailwind v4 isso derruba o tema inteiro por omissão, e toda a utility que depende dele (tamanhos de letra, toda a escala de espaçamento, white/black, pesos de fonte, as animações do shadcn) deixou de ser gerada, por isso todas as páginas depois do redesign apareciam como HTML puro sem estilo; os imports correctos estão repostos e o CSS compilado cresce de 413 para 1205 regras de classes*
+
+### Fixed
+
+- **ui: os imports do Tailwind v4 estão de volta (causa raiz do site sem estilo).** O commit do redesign (`2f43576`) reescreveu o topo do `globals.css` de `@import "tailwindcss"; @import "tw-animate-css"; @import "@/styles/unique-design.css";` para as diretivas do Tailwind v3 `@tailwind base; @tailwind components; @tailwind utilities;` — mas este projecto é Tailwind v4 desde o primeiro commit. No v4 essas diretivas não importam o tema por omissão, por isso o CSS compilado só trazia utilities ancoradas em variáveis que o próprio redesign definiu (`bg-background`, `text-primary`, `text-center`, `absolute`…): 413 regras no total. Tudo o que se ancora na escala por omissão — `text-sm`/`text-xs`/`text-lg`, toda a família de espaçamento `px-4`/`py-2`/`p-`/`gap-*`, `bg-white`/`bg-black`, `font-bold`, `shadow-sm`, e as animações de entrada `animate-in`/`fade-in` usadas por todos os diálogos, dropdowns e toasts do shadcn — estava simplesmente ausente, razão pela qual todas as páginas renderizavam como HTML cru sem cores. Os três imports estão repostos (o unique-design.css via caminho relativo, à prova de falhas), o `tw-animate-css` confirmado instalado, e o build de produção volta a compilar a folha de estilos com 1205 regras — verificado localmente para as utilities exactas que faltavam.
+- **ui: a folha unique-design volta a ser enviada.** O redesign também largou a linha `@import "@/styles/unique-design.css";`, deixando as 396 linhas da camada de design Carsai (paleta capulana, `.carsai-badge`, `.bg-carsai-*`, layouts assimétricos) como um ficheiro órfão que nunca chegava ao browser; o import está de volta e as suas classes estão confirmadas no bundle compilado.
+
 ## [v2.180.0] — 2026-12-12
 
 *A página inicial volta a abrir: a v2.179.0 destravou o deploy mas a landing redesignada trazia três bugs de runtime que nunca chegaram a correr (o ficheiro nunca tinha ido para produção) — chamava `api.get`, um método que não existe no cliente da plataforma, e derrubava a página inicial inteira com «api.get is not a function» e o ecrã genérico de erro; os dados vêm agora das mesmas fontes comprovadas da home antiga, o import do ícone em falta está corrigido e a navegação do cartão de curso volta a funcionar*
