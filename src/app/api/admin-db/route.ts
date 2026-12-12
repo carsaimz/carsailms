@@ -262,15 +262,6 @@ async function probePg(cs: string): Promise<boolean> {
 }
 
 /** Cria o RPC exec_sql pela primeira via disponível (pg directo → Management API) */
-/** Monta a connection string do Postgres a partir das env vars individuais
-   * (POSTGRES_POOLER_HOST + POSTGRES_DATABASE + SUPABASE_PROJECT_REF) — sem
-   * exigir que ninguém cole uma URL inteira à mão. */
-function buildPostgresUrlFromParts(): string {
-  const host = String(process.env.POSTGRES_POOLER_HOST || '').trim()
-  const db = String(process.env.POSTGRES_DATABASE || '').trim()
-  const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
-  if (!host || !db || !ref) return ''
-  return `postgresql://postgres.${ref}@${host}:5432/${db}`
 }
 
 async function provisionExecSql(bodyUrl?: string): Promise<'pg' | 'mgmt' | null> {
