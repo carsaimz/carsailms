@@ -16,7 +16,6 @@ import { getAdminClient, verifySupabaseToken, DbNotConfiguredError, SUPABASE_URL
 import { SESSION_COOKIE, decodeSession, sessionFromRequest, type SessionPayload } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { normalizePostgresUrl, pgSslFor, pgDirectHostIssue } from '@/lib/db-url'
-import { buildPostgresUrlFromParts } from '@/lib/env-supabase'
 
 export const dynamic = 'force-dynamic'
 
@@ -263,7 +262,7 @@ async function probePg(cs: string): Promise<boolean> {
 
 /** Cria o RPC exec_sql pela primeira via disponível (pg directo → Management API) */
 async function provisionExecSql(bodyUrl?: string): Promise<'pg' | 'mgmt' | null> {
-  const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || buildPostgresUrlFromParts() || '').trim())
+  const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || '').trim())
   if (cs && (await probePg(cs))) {
     try {
       const pg = await import('pg')
@@ -298,7 +297,7 @@ type SqlPath =
  *  rpc (com auto-reparação do exec_sql) → pg directo → Management API. */
 async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>, bodyUrl?: string): Promise<SqlPath> {
   const svc = !!process.env.SUPABASE_SERVICE_ROLE_KEY
-  const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || buildPostgresUrlFromParts() || '').trim())
+  const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || '').trim())
   const hasMgmt = !!String(process.env.SUPABASE_ACCESS_TOKEN || '').trim() && !!String(process.env.SUPABASE_PROJECT_REF || '').trim()
 
   if (svc) {
@@ -706,7 +705,7 @@ async function handle(req: NextRequest) {
       } else if (path.kind === 'pg') {
         try {
           const pg = await import('pg')
-          const cs = normalizePostgresUrl(String(body.db_url || process.env.SUPABASE_DB_URL || buildPostgresUrlFromParts() || '').trim())
+          const cs = normalizePostgresUrl(String(body.db_url || process.env.SUPABASE_DB_URL || '').trim())
           const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 15000 })
           await client.connect()
           for (let idx = 0; idx < list.length; idx++) {
@@ -779,7 +778,7 @@ async function handle(req: NextRequest) {
           } else exec_sql = 'missing'
         } else if (!rpc_error) exec_sql = 'missing'
       }
-      const cs = normalizePostgresUrl(String(body.db_url || process.env.SUPABASE_DB_URL || buildPostgresUrlFromParts() || '').trim())
+      const cs = normalizePostgresUrl(String(body.db_url || process.env.SUPABASE_DB_URL || '').trim())
       if (cs) pg_ok = await probePg(cs)
       if (hasMgmt) {
         try {
@@ -848,7 +847,7 @@ async function handle(req: NextRequest) {
       if (!sql) return NextResponse.json({ error: 'schema.sql não encontrado (repo indisponível e bundle vazio)' }, { status: 500 })
       const repoMeta = { schema_source: src.origin, schema_version: src.version, schema_bytes: src.bytes, repo_status: src.repo_status, repo_error: src.repo_error }
       const viaBody = String(body.db_url || '').trim()
-      const viaEnv = String(process.env.SUPABASE_DB_URL || buildPostgresUrlFromParts() || '').trim()
+      const viaEnv = String(process.env.SUPABASE_DB_URL || '').trim()
       const viaMgmt = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
       const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
       // dividir em instruções fora de blocos $$ / aspas / comentários

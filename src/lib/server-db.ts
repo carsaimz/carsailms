@@ -1,27 +1,14 @@
 // Carsai LMS — Camada de dados do servidor (apenas Supabase real — produção)
-//
-// Regra Dourada:
-//   - SUPABASE_SERVICE_ROLE_KEY é SECRETO e nunca viaja para o cliente.
-//   - SUPABASE_ANON_KEY é pública e pode ser exposta, mas RLS ainda se aplica.
-//   - SUPABASE_JWT_SECRET é SECRETO — usado apenas no server-side para validar tokens.
-//   - O import "server-only" garante que este arquivo roda apenas no server-side.
 import 'server-only'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
-import crypto from 'crypto'
 import type { Profile } from './types'
-import {
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY,
-  SUPABASE_SERVICE_ROLE_KEY,
-  SUPABASE_JWT_SECRET,
-  buildPostgresUrlFromEnv,
-  isServiceRoleConfigured,
-} from './env-supabase'
 
-export { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET }
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
 export class DbNotConfiguredError extends Error {
-  constructor() { super('DB_NOT_CONFIGURED: Supabase não configurado (defina SUPABASE_URL e SUPABASE_ANON_KEY)') }
+  constructor() { super('DB_NOT_CONFIGURED: Supabase não configurado (defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY)') }
 }
 
 let adminClient: SupabaseClient | null = null
@@ -30,8 +17,7 @@ let adminClient: SupabaseClient | null = null
 export function getAdminClient(): SupabaseClient | null {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
   if (!adminClient) {
-    if (!SUPABASE_SERVICE_ROLE_KEY) return null
-    adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    adminClient = createClient(SUPABASE_URL, SERVICE_ROLE || SUPABASE_ANON_KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
     })
   }
@@ -50,16 +36,6 @@ export function db(): SupabaseClient {
   const admin = getAdminClient()
   if (admin) return admin
   throw new DbNotConfiguredError()
-}
-
-/** Connection string do Postgres montada a partir das env vars (sem colar URL à mão). */
-export function getPostgresUrl(password?: string): string {
-  return buildPostgresUrlFromEnv(password)
-}
-
-/** Indica se o service-role está configurado (operações administrativas). */
-export function isServiceRoleConfiguredLocal(): boolean {
-  return isServiceRoleConfigured()
 }
 
 // ─── Autenticação ────────────────────────────────────────────────
@@ -82,43 +58,9 @@ async function ensureProfileRow(
   return (created as unknown as Profile) || null
 }
 
-/** Decodifica e verifica a assinatura de um JWT do Supabase Auth usando
- *  SUPABASE_JWT_SECRET (HS256). Sem dependência externa — usa o crypto nativo do Node.
- *  Devolve o payload se a assinatura for válida, null caso contrário. */
-function verifySupabaseJwt(token: string): { sub: string; email?: string; role?: string; aud?: string; exp?: number } | null {
-  if (!SUPABASE_JWT_SECRET) return null
-  try {
-    const [headerB64, payloadB64, sigB64] = token.split('.')
-    if (!headerB64 || !payloadB64 || !sigB64) return null
-    const data = `${headerB64}.${payloadB64}`
-    const sig = Buffer.from(sigB64, 'base64url')
-    const expected = crypto.createHmac('sha256', SUPABASE_JWT_SECRET).update(data).digest()
-    if (!crypto.timingSafeEqual(sig, expected)) return null
-    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString())
-    if (payload.exp && payload.exp * 1000 < Date.now()) return null
-    return payload
-  } catch { return null }
-}
-
 /** Verifica um access token do supabase-auth. Se a linha profiles não existir,
  *  cria-a automaticamente (auto-reparação — evita utilizadores "fantasma" sem perfil). */
 export async function verifySupabaseToken(token: string): Promise<SessionUser | null> {
-  // 1) Tenta verificação local via JWT (SUPABASE_JWT_SECRET) — mais rápido,
-  //    funciona sem chamar a API do Supabase e sem rede.
-  if (SUPABASE_JWT_SECRET) {
-    const payload = verifySupabaseJwt(token)
-    if (payload) {
-      const admin = getAdminClient()
-      if (!admin) return null
-      let profile = await admin.from('profiles').select('*').eq('id', payload.sub).maybeSingle()
-      if (!profile.data) {
-        await ensureProfileRow(admin, payload.sub, payload.email || '', { full_name: payload.sub })
-        profile = await admin.from('profiles').select('*').eq('id', payload.sub).maybeSingle()
-      }
-      return { id: payload.sub, email: payload.email || '', profile: (profile.data as unknown as Profile) || null }
-    }
-  }
-  // 2) Fallback: chama a API do Supabase (admin.auth.getUser).
   const admin = getAdminClient()
   if (!admin) return null
   const { data, error } = await admin.auth.getUser(token)

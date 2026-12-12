@@ -8,7 +8,7 @@
 
 **Carsai Mozambique's online learning platform**
 
-[![Version](https://img.shields.io/badge/version-2.178.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms-app/releases)
+[![Version](https://img.shields.io/badge/version-2.177.0-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://github.com/carsaimz/carsailms-app/releases)
 [![Web](https://img.shields.io/badge/web-carsailms.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://carsailms.vercel.app)
 [![Downloads](https://img.shields.io/badge/download-all%20platforms-10B981?style=for-the-badge&logo=github&logoColor=white)](https://carsailms.vercel.app/download-app)
 [![i18n](https://img.shields.io/badge/i18n-8%20languages-orange?style=for-the-badge)](#-languages)

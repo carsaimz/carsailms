@@ -25,18 +25,15 @@ import { wasHeadInjection } from '@/lib/inject-head' // v2.137: OAuth recarrega 
 import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import { deepLinkFromLocation, installDeepLinkHandler, parseDeepLink } from '@/lib/deep-links'
-import { PublicLandingPage } from '@/components/views/public-landing'
 import {
-  CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
+  HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage, InstructorProfilePage,
   RankingPage, VerifyPage,
 } from '@/components/views/public'
 import { MaintenancePage, MaintenanceAdminBar } from '@/components/views/maintenance'
 import { maintenanceActive } from '@/lib/maintenance'
 import { STUDENT_NAV, INSTRUCTOR_NAV, ADMIN_NAV, ORGANISATION_NAV, PARTNER_NAV } from '@/components/views/nav-config'
-import { CarsaiAreaShell } from '@/components/layout/carsai-area-shell'
-import type { AreaKey } from '@/components/layout/area-shell'
-import { UniquePublicLayout } from '@/components/layout/unique-public-layout'
+import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
 // v2.117: vigia de actualizações nas APPS (diálogo ao abrir + toast cada 30 min)
 import AppUpdateWatcher from '@/components/app-update-watcher'
 import { Building2, Handshake } from 'lucide-react'
@@ -200,7 +197,7 @@ function ProfileArea({ area }: { area: AreaKey }) {
   if (!profile) return null
   const items = area === 'admin' ? ADMIN_NAV : area === 'instructor' ? INSTRUCTOR_NAV
     : area === 'organisation' ? ORGANISATION_NAV : area === 'partner' ? PARTNER_NAV : STUDENT_NAV
-  return <CarsaiAreaShell area={area} items={items}><ProfilePage /></CarsaiAreaShell>
+  return <AreaShell area={area} items={items}><ProfilePage /></AreaShell>
 }
 
 /** v2.34: /profile legado — redirecciona para o perfil da área da conta */
@@ -238,14 +235,14 @@ function OrgGuard({ children }: { children: React.ReactNode }) {
   if (!profile) return null
   if (status === 'no') {
     return (
-      <CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}>
+      <AreaShell area="instructor" items={INSTRUCTOR_NAV}>
         <div className="max-w-2xl mx-auto py-16 text-center space-y-4" data-testid="org-no-access">
           <Building2 className="w-14 h-14 mx-auto text-muted-foreground/40" />
           <h1 className="text-xl font-bold">{t('org.noArea')}</h1>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">{t('org.noAreaHint')}</p>
           <Button onClick={() => navigate('instructor/institution')}>{t('org.openInstitution')}</Button>
         </div>
-      </CarsaiAreaShell>
+      </AreaShell>
     )
   }
   return <>{children}</>
@@ -275,13 +272,13 @@ function PartnerGuard({ children }: { children: React.ReactNode }) {
   if (!profile) return null
   if (status === 'no') {
     return (
-      <CarsaiAreaShell area="student" items={STUDENT_NAV}>
+      <AreaShell area="student" items={STUDENT_NAV}>
         <div className="max-w-2xl mx-auto py-16 text-center space-y-4" data-testid="partner-no-access">
           <Handshake className="w-14 h-14 mx-auto text-muted-foreground/40" />
           <h1 className="text-xl font-bold">{t('pt.noArea')}</h1>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">{t('pt.noAreaHint')}</p>
         </div>
-      </CarsaiAreaShell>
+      </AreaShell>
     )
   }
   return <>{children}</>
@@ -332,166 +329,166 @@ function Router() {
     if (p === 'reports/print') return <InstructorReportsPrint />
     switch (p) {
       // público
-      case 'home': return (<UniquePublicLayout><PublicLandingPage /></UniquePublicLayout>)
-      case 'courses': return (<UniquePublicLayout><CoursesPage /></UniquePublicLayout>)
-      case 'course': return (<UniquePublicLayout><CourseDetailPage id={q.id || ''} /></UniquePublicLayout>)
-      case 'blog': return (<UniquePublicLayout><BlogPage /></UniquePublicLayout>)
-      case 'post': return (<UniquePublicLayout><PostDetailPage id={q.id || ''} /></UniquePublicLayout>)
-      case 'about': return (<UniquePublicLayout><AboutPage /></UniquePublicLayout>)
+      case 'home': return <HomePage />
+      case 'courses': return <CoursesPage />
+      case 'course': return <CourseDetailPage id={q.id || ''} />
+      case 'blog': return <BlogPage />
+      case 'post': return <PostDetailPage id={q.id || ''} />
+      case 'about': return <AboutPage />
       // v2.68 (W-3): FAQ completo e pesquisavel
-      case 'faq': return (<UniquePublicLayout><FaqPage /></UniquePublicLayout>)
-      case 'contact': return (<UniquePublicLayout><ContactPage /></UniquePublicLayout>)
-      case 'terms': return (<UniquePublicLayout><StaticPage kind="terms" /></UniquePublicLayout>)
-      case 'privacy': return (<UniquePublicLayout><StaticPage kind="privacy" /></UniquePublicLayout>)
+      case 'faq': return <FaqPage />
+      case 'contact': return <ContactPage />
+      case 'terms': return <StaticPage kind="terms" />
+      case 'privacy': return <StaticPage kind="privacy" />
       // v2.164 (EH): estrutura legal completa — DMCA + Política de Cookies
-      case 'dmca': return (<UniquePublicLayout><StaticPage kind="dmca" /></UniquePublicLayout>)
-      case 'cookies': return (<UniquePublicLayout><StaticPage kind="cookies" /></UniquePublicLayout>)
-      case 'become-instructor': return (<UniquePublicLayout><BecomeInstructorPage /></UniquePublicLayout>)
-      case 'testimonials': return (<UniquePublicLayout><TestimonialsPage /></UniquePublicLayout>)
-      case 'partners': return (<UniquePublicLayout><PartnersPage /></UniquePublicLayout>)
-      case 'donate': return (<UniquePublicLayout><DonatePage /></UniquePublicLayout>)
-      case 'tools': return (<UniquePublicLayout><ToolsPage /></UniquePublicLayout>)
+      case 'dmca': return <StaticPage kind="dmca" />
+      case 'cookies': return <StaticPage kind="cookies" />
+      case 'become-instructor': return <BecomeInstructorPage />
+      case 'testimonials': return <TestimonialsPage />
+      case 'partners': return <PartnersPage />
+      case 'donate': return <DonatePage />
+      case 'tools': return <ToolsPage />
       // v2.173 (EQ): laboratório de prática (público e deep-linkable: /lab)
-      case 'lab': return (<UniquePublicLayout><LabPage /></UniquePublicLayout>)
+      case 'lab': return <LabPage />
       // v2.175 (ES): o laboratório vive DENTRO das shells de estudante e formador
       // (pedidos do produto: «o laboratório na área de estudante e formador») —
       // a sidebar da área permanece visível e a rota continua deep-linkable.
-      case 'student/lab': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><LabPage /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/lab': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><LabPage /></CarsaiAreaShell></RoleGuard>
+      case 'student/lab': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><LabPage /></AreaShell></RoleGuard>
+      case 'instructor/lab': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><LabPage /></AreaShell></RoleGuard>
       // v2.66: documentação completa (/docs, deep-link /docs?tab=student, …)
-      case 'docs': return (<UniquePublicLayout><DocsPage tab={q.tab} /></UniquePublicLayout>)
-      case 'paths': return (<UniquePublicLayout><PathsPage /></UniquePublicLayout>)
-      case 'path': return (<UniquePublicLayout><PathDetailPage id={q.id || ''} /></UniquePublicLayout>)
-      case 'premium': return (<UniquePublicLayout><PremiumPage /></UniquePublicLayout>)
-      case 'ranking': return (<UniquePublicLayout><RankingPage /></UniquePublicLayout>)
+      case 'docs': return <DocsPage tab={q.tab} />
+      case 'paths': return <PathsPage />
+      case 'path': return <PathDetailPage id={q.id || ''} />
+      case 'premium': return <PremiumPage />
+      case 'ranking': return <RankingPage />
       // v2.91: fórum da comunidade
-      case 'forum': return (<UniquePublicLayout><ForumPage /></UniquePublicLayout>)
-      case 'verify': return (<UniquePublicLayout><VerifyPage /></UniquePublicLayout>)
-      case 'instructor-profile': return (<UniquePublicLayout><InstructorProfilePage id={q.id || ''} /></UniquePublicLayout>)
-      case 'auth': return (<UniquePublicLayout><AuthPage tab={q.tab} redirect={q.redirect} /></UniquePublicLayout>)
-      case 'invoice': return (<UniquePublicLayout><SessionGate><InvoicePage id={q.id} paymentId={q.payment} /></SessionGate></UniquePublicLayout>)
-      case 'reset-password': return (<UniquePublicLayout><ResetPasswordPage token={q.token} /></UniquePublicLayout>)
-      case 'wizard': return (<UniquePublicLayout><WizardPage /></UniquePublicLayout>)
+      case 'forum': return <ForumPage />
+      case 'verify': return <VerifyPage />
+      case 'instructor-profile': return <InstructorProfilePage id={q.id || ''} />
+      case 'auth': return <AuthPage tab={q.tab} redirect={q.redirect} />
+      case 'invoice': return <SessionGate><InvoicePage id={q.id} paymentId={q.payment} /></SessionGate>
+      case 'reset-password': return <ResetPasswordPage token={q.token} />
+      case 'wizard': return <WizardPage />
       // estudante — v2.11: shell próprio (header + sidebar offcanvas por área)
-      case 'student/dashboard': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><StudentDashboard /></CarsaiAreaShell></RoleGuard>
-      case 'student/learn': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><LearnPage courseId={q.course} initialLessonId={q.l} /></CarsaiAreaShell></RoleGuard>
-      case 'student/payments': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></CarsaiAreaShell></RoleGuard>
-      case 'student/checkout': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><CheckoutPage courseId={q.course} /></CarsaiAreaShell></RoleGuard>
-      case 'student/certificates': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></CarsaiAreaShell></RoleGuard>
+      case 'student/dashboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentDashboard /></AreaShell></RoleGuard>
+      case 'student/learn': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><LearnPage courseId={q.course} initialLessonId={q.l} /></AreaShell></RoleGuard>
+      case 'student/payments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><PaymentsPage courseId={q.course} /></AreaShell></RoleGuard>
+      case 'student/checkout': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CheckoutPage courseId={q.course} /></AreaShell></RoleGuard>
+      case 'student/certificates': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><CertificatesPage /></AreaShell></RoleGuard>
       // v2.156 (CI): as minhas notas — boletim do estudante
-      case 'student/grades': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><MyGradesPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/leaderboard': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><GamificationPage /></CarsaiAreaShell></RoleGuard>
+      case 'student/grades': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MyGradesPage /></AreaShell></RoleGuard>
+      case 'student/leaderboard': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GamificationPage /></AreaShell></RoleGuard>
       // v2.43: página dedicada de Conquistas (também disponível ao formador)
-      case 'student/achievements': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><AchievementsPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/paths': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><MyPathsPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/shop': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><ShopPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/materials': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><StudentMaterials /></CarsaiAreaShell></RoleGuard>
-      case 'student/referrals': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><ReferralsPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/messages': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><StudentMessages /></CarsaiAreaShell></RoleGuard>
-      case 'student/friends': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><FriendsPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/groups': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><GroupsPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/support': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><SupportPage /></CarsaiAreaShell></RoleGuard>
+      case 'student/achievements': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><AchievementsPage /></AreaShell></RoleGuard>
+      case 'student/paths': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><MyPathsPage /></AreaShell></RoleGuard>
+      case 'student/shop': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ShopPage /></AreaShell></RoleGuard>
+      case 'student/materials': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentMaterials /></AreaShell></RoleGuard>
+      case 'student/referrals': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><ReferralsPage /></AreaShell></RoleGuard>
+      case 'student/messages': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentMessages /></AreaShell></RoleGuard>
+      case 'student/friends': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><FriendsPage /></AreaShell></RoleGuard>
+      case 'student/groups': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><GroupsPage /></AreaShell></RoleGuard>
+      case 'student/support': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SupportPage /></AreaShell></RoleGuard>
       // v2.72 (Z): leitura offline — aulas guardadas no dispositivo
-      case 'student/offline': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><OfflineReaderPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/notifications': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></CarsaiAreaShell></RoleGuard>
-      case 'student/assignments': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><StudentAssignments /></CarsaiAreaShell></RoleGuard>
-      case 'student/calendar': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><StudentCalendarPage /></CarsaiAreaShell></RoleGuard>
-      case 'student/live': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><StudentLive /></CarsaiAreaShell></RoleGuard>
+      case 'student/offline': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><OfflineReaderPage /></AreaShell></RoleGuard>
+      case 'student/notifications': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentNotifications /></AreaShell></RoleGuard>
+      case 'student/assignments': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentAssignments /></AreaShell></RoleGuard>
+      case 'student/calendar': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentCalendarPage /></AreaShell></RoleGuard>
+      case 'student/live': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><StudentLive /></AreaShell></RoleGuard>
       // instrutor
-      case 'instructor/dashboard': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorDashboard /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/courses': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorCourses /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/lessons': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLessons /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/assessments': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorAssessments /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/reports': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReports /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/live': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLive /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/materials': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorMaterials /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/verification': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorVerification /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/institution': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorInstitution /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/withdrawals': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorWithdrawals /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/course-editor': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><CourseEditorPage courseId={q.id} /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/students': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorStudents /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/gradebook': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorGradebook /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/earnings': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/reviews': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></CarsaiAreaShell></RoleGuard>
+      case 'instructor/dashboard': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorDashboard /></AreaShell></RoleGuard>
+      case 'instructor/courses': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorCourses /></AreaShell></RoleGuard>
+      case 'instructor/lessons': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLessons /></AreaShell></RoleGuard>
+      case 'instructor/assessments': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorAssessments /></AreaShell></RoleGuard>
+      case 'instructor/reports': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReports /></AreaShell></RoleGuard>
+      case 'instructor/live': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorLive /></AreaShell></RoleGuard>
+      case 'instructor/materials': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorMaterials /></AreaShell></RoleGuard>
+      case 'instructor/verification': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorVerification /></AreaShell></RoleGuard>
+      case 'instructor/institution': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorInstitution /></AreaShell></RoleGuard>
+      case 'instructor/withdrawals': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorWithdrawals /></AreaShell></RoleGuard>
+      case 'instructor/course-editor': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><CourseEditorPage courseId={q.id} /></AreaShell></RoleGuard>
+      case 'instructor/students': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorStudents /></AreaShell></RoleGuard>
+      case 'instructor/gradebook': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorGradebook /></AreaShell></RoleGuard>
+      case 'instructor/earnings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorEarnings /></AreaShell></RoleGuard>
+      case 'instructor/reviews': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorReviews /></AreaShell></RoleGuard>
       // v2.43: conquistas do formador (mesma página partilhada)
-      case 'instructor/achievements': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><AchievementsPage /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/messages': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorMessages /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/groups': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><GroupsPage /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/notifications': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><NotificationsPage testid="instructor-notifications" /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/bulk-enroll': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><BulkEnrollPage /></CarsaiAreaShell></RoleGuard>
+      case 'instructor/achievements': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><AchievementsPage /></AreaShell></RoleGuard>
+      case 'instructor/messages': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><InstructorMessages /></AreaShell></RoleGuard>
+      case 'instructor/groups': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><GroupsPage /></AreaShell></RoleGuard>
+      case 'instructor/notifications': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><NotificationsPage testid="instructor-notifications" /></AreaShell></RoleGuard>
+      case 'instructor/bulk-enroll': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><BulkEnrollPage /></AreaShell></RoleGuard>
       // ─── v2.34: área da INSTITUIÇÃO (/organisation/*) ───
-      case 'organisation/dashboard': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationDashboard /></CarsaiAreaShell></OrgGuard>
-      case 'organisation/members': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationMembers /></CarsaiAreaShell></OrgGuard>
-      case 'organisation/courses': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationCourses /></CarsaiAreaShell></OrgGuard>
-      case 'organisation/lessons': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationLessons /></CarsaiAreaShell></OrgGuard>
-      case 'organisation/audits': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationAudits /></CarsaiAreaShell></OrgGuard>
-      case 'organisation/communication': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationCommunication /></CarsaiAreaShell></OrgGuard>
-      case 'organisation/earnings': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationEarnings /></CarsaiAreaShell></OrgGuard>
-      case 'organisation/settings': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationSettings /></CarsaiAreaShell></OrgGuard>
-      case 'organisation/profile': return <OrgGuard><CarsaiAreaShell area="organisation" items={ORGANISATION_NAV}><ProfilePage /></CarsaiAreaShell></OrgGuard>
+      case 'organisation/dashboard': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationDashboard /></AreaShell></OrgGuard>
+      case 'organisation/members': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationMembers /></AreaShell></OrgGuard>
+      case 'organisation/courses': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationCourses /></AreaShell></OrgGuard>
+      case 'organisation/lessons': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationLessons /></AreaShell></OrgGuard>
+      case 'organisation/audits': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationAudits /></AreaShell></OrgGuard>
+      case 'organisation/communication': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationCommunication /></AreaShell></OrgGuard>
+      case 'organisation/earnings': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationEarnings /></AreaShell></OrgGuard>
+      case 'organisation/settings': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><OrganisationSettings /></AreaShell></OrgGuard>
+      case 'organisation/profile': return <OrgGuard><AreaShell area="organisation" items={ORGANISATION_NAV}><ProfilePage /></AreaShell></OrgGuard>
       // ─── v2.34: área do PARCEIRO (/partner/*) ───
-      case 'partner/dashboard': return <PartnerGuard><CarsaiAreaShell area="partner" items={PARTNER_NAV}><PartnerDashboard /></CarsaiAreaShell></PartnerGuard>
+      case 'partner/dashboard': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerDashboard /></AreaShell></PartnerGuard>
       // v2.69 — X-5: playbook do parceiro (página imprimível → PDF)
       case 'partner/playbook': return <PartnerGuard><PartnerPlaybook /></PartnerGuard>
-      case 'partner/ads': return <PartnerGuard><CarsaiAreaShell area="partner" items={PARTNER_NAV}><PartnerAds /></CarsaiAreaShell></PartnerGuard>
-      case 'partner/blog': return <PartnerGuard><CarsaiAreaShell area="partner" items={PARTNER_NAV}><PartnerBlog /></CarsaiAreaShell></PartnerGuard>
-      case 'partner/profile': return <PartnerGuard><CarsaiAreaShell area="partner" items={PARTNER_NAV}><ProfilePage /></CarsaiAreaShell></PartnerGuard>
+      case 'partner/ads': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerAds /></AreaShell></PartnerGuard>
+      case 'partner/blog': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><PartnerBlog /></AreaShell></PartnerGuard>
+      case 'partner/profile': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><ProfilePage /></AreaShell></PartnerGuard>
       // admin
-      case 'admin/messages': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><AdminMessages /></CarsaiAreaShell></RoleGuard>
-      case 'admin/dashboard': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><AdminDashboard /></CarsaiAreaShell></RoleGuard>
-      case 'admin/analytics': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><AnalyticsPage /></CarsaiAreaShell></RoleGuard>
-      case 'admin/database': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><DatabaseAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/users': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><UsersAdmin /></CarsaiAreaShell></RoleGuard>
+      case 'admin/messages': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdminMessages /></AreaShell></RoleGuard>
+      case 'admin/dashboard': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdminDashboard /></AreaShell></RoleGuard>
+      case 'admin/analytics': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AnalyticsPage /></AreaShell></RoleGuard>
+      case 'admin/database': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DatabaseAdmin /></AreaShell></RoleGuard>
+      case 'admin/users': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><UsersAdmin /></AreaShell></RoleGuard>
       // v2.43: formadores com estatísticas completas + conquistas dedicadas
-      case 'admin/instructors': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><InstructorsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/achievements': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><AchievementsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/bulk-enroll': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><BulkEnrollPage /></CarsaiAreaShell></RoleGuard>
-      case 'admin/courses': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><CoursesAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/lessons': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><LessonsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/quizzes': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><QuizzesAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/paths': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><PathsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/shop': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><ShopAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/materials': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><MaterialsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/commissions': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><CommissionsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/withdrawals': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><WithdrawalsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/verifications': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><VerificationsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/institutions': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><InstitutionsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/ads': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><AdsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/reports': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><ReportsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/categories': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><CategoriesAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/payments': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><PaymentsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/merit': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><MeritAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/coupons': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><CouponsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/certificates': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><CertificatesAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/gamification': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><GamificationAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/chatbot': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><ChatbotAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/knowledge': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><KnowledgeAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/posts': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><PostsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/comments': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><CommentsAdmin /></CarsaiAreaShell></RoleGuard>
+      case 'admin/instructors': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><InstructorsAdmin /></AreaShell></RoleGuard>
+      case 'admin/achievements': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AchievementsAdmin /></AreaShell></RoleGuard>
+      case 'admin/bulk-enroll': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><BulkEnrollPage /></AreaShell></RoleGuard>
+      case 'admin/courses': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CoursesAdmin /></AreaShell></RoleGuard>
+      case 'admin/lessons': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LessonsAdmin /></AreaShell></RoleGuard>
+      case 'admin/quizzes': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><QuizzesAdmin /></AreaShell></RoleGuard>
+      case 'admin/paths': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PathsAdmin /></AreaShell></RoleGuard>
+      case 'admin/shop': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ShopAdmin /></AreaShell></RoleGuard>
+      case 'admin/materials': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MaterialsAdmin /></AreaShell></RoleGuard>
+      case 'admin/commissions': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CommissionsAdmin /></AreaShell></RoleGuard>
+      case 'admin/withdrawals': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><WithdrawalsAdmin /></AreaShell></RoleGuard>
+      case 'admin/verifications': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><VerificationsAdmin /></AreaShell></RoleGuard>
+      case 'admin/institutions': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><InstitutionsAdmin /></AreaShell></RoleGuard>
+      case 'admin/ads': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><AdsAdmin /></AreaShell></RoleGuard>
+      case 'admin/reports': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ReportsAdmin /></AreaShell></RoleGuard>
+      case 'admin/categories': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CategoriesAdmin /></AreaShell></RoleGuard>
+      case 'admin/payments': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PaymentsAdmin /></AreaShell></RoleGuard>
+      case 'admin/merit': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><MeritAdmin /></AreaShell></RoleGuard>
+      case 'admin/coupons': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CouponsAdmin /></AreaShell></RoleGuard>
+      case 'admin/certificates': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CertificatesAdmin /></AreaShell></RoleGuard>
+      case 'admin/gamification': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><GamificationAdmin /></AreaShell></RoleGuard>
+      case 'admin/chatbot': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ChatbotAdmin /></AreaShell></RoleGuard>
+      case 'admin/knowledge': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><KnowledgeAdmin /></AreaShell></RoleGuard>
+      case 'admin/posts': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PostsAdmin /></AreaShell></RoleGuard>
+      case 'admin/comments': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><CommentsAdmin /></AreaShell></RoleGuard>
       // v2.51: moderação do Q&A — todas as dúvidas da plataforma
-      case 'admin/qa': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><QAModerationPage /></CarsaiAreaShell></RoleGuard>
-      case 'admin/notifications': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><NotificationsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/tickets': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><TicketsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/email': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><EmailAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/testimonials': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><TestimonialsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/partners': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><PartnersAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/donations': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><DonationsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/logs': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><LogsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/errors': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><ErrorsAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/team': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><TeamAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/collaboration': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><BrandLogosAdmin /></CarsaiAreaShell></RoleGuard>
-      case 'admin/settings': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><SettingsAdmin /></CarsaiAreaShell></RoleGuard>
+      case 'admin/qa': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><QAModerationPage /></AreaShell></RoleGuard>
+      case 'admin/notifications': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><NotificationsAdmin /></AreaShell></RoleGuard>
+      case 'admin/tickets': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><TicketsAdmin /></AreaShell></RoleGuard>
+      case 'admin/email': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><EmailAdmin /></AreaShell></RoleGuard>
+      case 'admin/testimonials': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><TestimonialsAdmin /></AreaShell></RoleGuard>
+      case 'admin/partners': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><PartnersAdmin /></AreaShell></RoleGuard>
+      case 'admin/donations': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><DonationsAdmin /></AreaShell></RoleGuard>
+      case 'admin/logs': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><LogsAdmin /></AreaShell></RoleGuard>
+      case 'admin/errors': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ErrorsAdmin /></AreaShell></RoleGuard>
+      case 'admin/team': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><TeamAdmin /></AreaShell></RoleGuard>
+      case 'admin/collaboration': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><BrandLogosAdmin /></AreaShell></RoleGuard>
+      case 'admin/settings': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><SettingsAdmin /></AreaShell></RoleGuard>
       // v2.34: perfil POR ÁREA — cada área tem o seu /profile; /profile legado redirecciona
-      case 'student/profile': return <SessionGate><CarsaiAreaShell area="student" items={STUDENT_NAV}><ProfilePage /></CarsaiAreaShell></SessionGate>
+      case 'student/profile': return <SessionGate><AreaShell area="student" items={STUDENT_NAV}><ProfilePage /></AreaShell></SessionGate>
       // v2.82.0: Configurações da conta — aparência, idioma, conta e sobre (student/instructor/partner; admin e organização já têm as suas)
-      case 'student/settings': return <RoleGuard role="student"><CarsaiAreaShell area="student" items={STUDENT_NAV}><SettingsPage area="student" /></CarsaiAreaShell></RoleGuard>
-      case 'instructor/settings': return <RoleGuard role="instructor"><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><SettingsPage area="instructor" /></CarsaiAreaShell></RoleGuard>
-      case 'partner/settings': return <PartnerGuard><CarsaiAreaShell area="partner" items={PARTNER_NAV}><SettingsPage area="partner" /></CarsaiAreaShell></PartnerGuard>
-      case 'instructor/profile': return <SessionGate><CarsaiAreaShell area="instructor" items={INSTRUCTOR_NAV}><ProfilePage /></CarsaiAreaShell></SessionGate>
-      case 'admin/profile': return <RoleGuard role="admin"><CarsaiAreaShell area="admin" items={ADMIN_NAV}><ProfilePage /></CarsaiAreaShell></RoleGuard>
+      case 'student/settings': return <RoleGuard role="student"><AreaShell area="student" items={STUDENT_NAV}><SettingsPage area="student" /></AreaShell></RoleGuard>
+      case 'instructor/settings': return <RoleGuard role="instructor"><AreaShell area="instructor" items={INSTRUCTOR_NAV}><SettingsPage area="instructor" /></AreaShell></RoleGuard>
+      case 'partner/settings': return <PartnerGuard><AreaShell area="partner" items={PARTNER_NAV}><SettingsPage area="partner" /></AreaShell></PartnerGuard>
+      case 'instructor/profile': return <SessionGate><AreaShell area="instructor" items={INSTRUCTOR_NAV}><ProfilePage /></AreaShell></SessionGate>
+      case 'admin/profile': return <RoleGuard role="admin"><AreaShell area="admin" items={ADMIN_NAV}><ProfilePage /></AreaShell></RoleGuard>
       case 'profile': return <SessionGate><ProfileRedirect /></SessionGate>
       default:
-        return <PublicLandingPage />
+        return <HomePage />
     }
       })()}
     </Suspense>

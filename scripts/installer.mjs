@@ -142,24 +142,12 @@ async function main() {
     info('Configuração existente detectada (.env.local) — ENTER mantém os valores actuais')
   }
 
-  // 1. Supabase — usa as env vars quando já definidas (sem perguntar à toa)
+  // 1. Supabase
   title('1/6 · Base de dados — Supabase')
-  const sbUrlFromEnv = envs.NEXT_PUBLIC_SUPABASE_URL || envs.SUPABASE_URL || ''
-  const sbAnonFromEnv = envs.NEXT_PUBLIC_SUPABASE_ANON_KEY || envs.SUPABASE_ANON_KEY || ''
-  const sbServiceFromEnv = envs.SUPABASE_SERVICE_ROLE_KEY || ''
-
-  let sbUrl = sbUrlFromEnv
-  let sbAnon = sbAnonFromEnv
-  let sbService = sbServiceFromEnv
-
-  if (!sbUrl || !sbService) {
-    info('Variáveis SUPABASE_URL/SUPABASE_ANON_KEY/SUPABASE_SERVICE_ROLE_KEY não encontradas no ambiente — preencha abaixo')
-    if (!sbUrl) sbUrl = await ask('URL do projecto', '')
-    if (!sbAnon) sbAnon = await ask('Chave anónima (anon public)', '')
-    if (!sbService) sbService = await askSecret('Service key (service_role)')
-  } else {
-    ok(`Supabase já configurado via ambiente (URL: ${sbUrl})`)
-  }
+  info('Crie um projecto em https://supabase.com → Settings → API e Database')
+  let sbUrl = await ask('URL do projecto', envs.NEXT_PUBLIC_SUPABASE_URL || '')
+  let sbAnon = await ask('Chave anónima (anon public)', envs.NEXT_PUBLIC_SUPABASE_ANON_KEY || '')
+  let sbService = await askSecret(`Service key (service_role)${envs.SUPABASE_SERVICE_ROLE_KEY ? ' [guardada]' : ''}`) || envs.SUPABASE_SERVICE_ROLE_KEY || ''
 
   let schemaOk = false
   if (sbUrl && sbService) {
@@ -174,30 +162,16 @@ async function main() {
     }
   }
 
-  // 2. Schema — usa POSTGRES_POOLER_HOST + POSTGRES_DATABASE + SUPABASE_PROJECT_REF
-  //    quando SUPABASE_DB_URL não estiver definida (não pede URL colada à mão)
+  // 2. Schema
   title('2/6 · Importar schema (28 tabelas + RLS)')
-  const dbUrlFromEnv = envs.SUPABASE_DB_URL || ''
-  const hasPostgresParts = !!(envs.POSTGRES_POOLER_HOST && envs.POSTGRES_DATABASE && envs.SUPABASE_PROJECT_REF)
-
-  let dbUrl = dbUrlFromEnv
-  if (!dbUrl && hasPostgresParts) {
-    // Monta connection string a partir das partes individuais
-    dbUrl = `postgresql://postgres.${envs.SUPABASE_PROJECT_REF}@${envs.POSTGRES_POOLER_HOST}:5432/${envs.POSTGRES_DATABASE}`
-    ok(`Connection string montada a partir de POSTGRES_POOLER_HOST + POSTGRES_DATABASE + SUPABASE_PROJECT_REF`)
-  }
-  if (!dbUrl) {
-    info('SUPABASE_DB_URL (ou POSTGRES_* + SUPABASE_PROJECT_REF) não encontrada no ambiente')
-    const dbUrlAsked = await askSecret('Postgres URI (postgresql://postgres:•••@db.xxx.supabase.co:5432/postgres) [ENTER=pular]')
-    if (dbUrlAsked) dbUrl = dbUrlAsked
-  }
+  info('Necessária a Connection String: Supabase → Settings → Database → URI (com password)')
+  const dbUrl = await askSecret('Postgres URI (postgresql://postgres:•••@db.xxx.supabase.co:5432/postgres)')
   if (dbUrl) {
     process.stdout.write(`${C.dim}  a importar schema…${C.reset}`)
     try {
       await importSchema(dbUrl)
       process.stdout.write(`\r${C.green}✔ Schema importado com sucesso!${C.reset}          \n`)
       schemaOk = true
-      if (!envs.SUPABASE_DB_URL) envs.SUPABASE_DB_URL = dbUrl
     } catch (e) {
       process.stdout.write('\n')
       fail(`Falha: ${e.message}`)

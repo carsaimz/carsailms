@@ -28,9 +28,8 @@ const cfg = {
   _note: 'Gerado no build por scripts/gen-app-config.mjs — NÃO editar à mão. Valores PÚBLICOS por design (ids Firebase, Supabase anon); segredos nunca entram aqui.',
   generated_at: new Date().toISOString(),
   supabase: {
-    url: e.NEXT_PUBLIC_SUPABASE_URL || e.SUPABASE_URL || '',
-    anonKey: e.NEXT_PUBLIC_SUPABASE_ANON_KEY || e.SUPABASE_ANON_KEY || '',
-    publishableKey: e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || e.SUPABASE_PUBLISHABLE_KEY || '',
+    url: e.NEXT_PUBLIC_SUPABASE_URL || '',
+    anonKey: e.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
   },
   firebase: {
     apiKey: e.NEXT_PUBLIC_FIREBASE_API_KEY || '',
