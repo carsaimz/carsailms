@@ -8,6 +8,7 @@ import { guard, guardGlobal } from '@/lib/rate-limit'
 import { sendWelcomeEmail, sendPasswordResetEmail, notifyReferralBonus } from '@/lib/mailer'
 import { normalizeMailLang } from '@/lib/mail-strings'
 import type { Profile } from '@/lib/types'
+import { getSupabaseSecretKey } from '@/lib/env-supabase'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ async function setSessionCookie(payload: Parameters<typeof encodeSession>[0]) {
 const mfaFactorCache = new Map<string, { t: number; enrolled: boolean }>()
 
 function serviceKey(): string {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+  return getSupabaseSecretKey()
 }
 
 async function goTrue(path: string, opts: { method?: string; token?: string; service?: boolean; body?: unknown } = {}) {
@@ -511,7 +512,7 @@ export async function POST(req: NextRequest) {
   if (action === 'mfa_disable') {
     const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
     if (!session) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
-    if (!serviceKey()) return NextResponse.json({ error: 'Desactivar o 2FA requer a SUPABASE_SERVICE_ROLE_KEY' }, { status: 400 })
+    if (!serviceKey()) return NextResponse.json({ error: 'Desactivar o 2FA requer a chave service/secret do Supabase' }, { status: 400 })
     const r = await goTrue(`/admin/mfa/factors?user_id=${encodeURIComponent(session.u)}`, { method: 'GET', service: true })
     const j = r ? await r.json().catch(() => null) : null
     const factors = ((j?.factors || []) as { id?: string; status?: string; verified?: boolean }[]).filter((f) => f.status === 'verified' || f.verified === true)

@@ -10,6 +10,20 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+## [v2.183.0] — 2026-12-12
+
+*The Supabase↔Vercel integration variables are now read by the project. The integration injects its OWN set of names (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_JWT_SECRET, SUPABASE_PROJECT_REF, POSTGRES_URL / POSTGRES_POOLER_HOST / POSTGRES_DATABASE…) which never matched 1:1 the classic names the code always read (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL) — from now on ALL names are accepted, the Postgres connection string can be derived from the POSTGRES_* pieces and /api/health reports, as booleans, which variables reached the deployment*
+
+### Added
+
+- **api/backend: new central module `src/lib/env-supabase.ts`.** Single source of truth that resolves each Supabase variable accepting the classic names FIRST (for manual setups) and THEN the integration's: URL (`NEXT_PUBLIC_SUPABASE_URL` → `SUPABASE_URL`), publishable key (`NEXT_PUBLIC_SUPABASE_ANON_KEY` → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` → `SUPABASE_ANON_KEY` → `SUPABASE_PUBLISHABLE_KEY`), secret key (`SUPABASE_SERVICE_ROLE_KEY` → `SUPABASE_SECRET_KEY`), JWT secret (`SUPABASE_JWT_SECRET`), project ref (`SUPABASE_PROJECT_REF` → extracted from the URL when absent), Management API token and the DB connection string.
+- **api/backend: `/api/health` gains the `env` block.** Returns ONLY booleans (`url`, `publishableKey`, `secretKey`, `jwtSecret`, `projectRef`, `dbUrl`, `accessToken`, `integrationPostgres`) so production can show, without exposing values, which variable names reached this deployment and whether the integration's POSTGRES_* pieces are present.
+
+### Changed
+
+- **api/backend: all consumers now read through the central module.** The data layer (server-db: admin/anon clients), distributed rate limiting, authentication (MFA/GoTrue service key), the «live» format auto-repair (sql-heal), the SQL editor and schema repair (admin-db: rpc → pg → Management API paths), the installer wizard (which now also reports `integrationPostgres`) and the download page.
+- **api/backend: the DB connection string accepts the integration's pieces.** `SUPABASE_DB_URL` stays first (legacy) and gains the integration's alternatives in order: `POSTGRES_URL` → `POSTGRES_PRISMA_URL` → `POSTGRES_URL_NON_POOLING` → a string derived from `POSTGRES_POOLER_HOST`/`POSTGRES_HOST` + `POSTGRES_DATABASE` + `POSTGRES_USER` (or `postgres.<ref>`) + `POSTGRES_PASSWORD`. Wizard and SQL editor error messages now mention the integration variables too.
+
 ## [v2.182.0] — 2026-12-12
 
 *Rollback: production returns to the exact code that was live and working until this morning (v2.178.0, commit 7ad0b9f). The redesign batches that finally reached production today carried four independent clusters of breakage that one fix-per-deploy could not exhaust: the Tailwind v4 imports had been swapped for v3 directives (unstyled site), the landing rendered its own header+footer inside the router's layout (three headers and three footers stacked), the redesign rewrote the theme tokens (white on white, the Carsai tones gone) and the authenticated area crashed into the «Algo correu mal» screen. The redesign is preserved untouched on the `redesign-wip` branch and can be repaired piece by piece and re-introduced incrementally — nothing is lost, production just stops being the experiment*

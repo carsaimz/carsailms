@@ -15,6 +15,7 @@
 // para não martelar a BD em cada pedido até alguém reparar as credenciais.
 import { getAdminClient } from '@/lib/server-db'
 import { normalizePostgresUrl, pgSslFor } from '@/lib/db-url'
+import { getSupabaseAccessToken, getSupabaseDbUrl, getSupabaseProjectRef } from '@/lib/env-supabase'
 
 // v2.178 (EM): UMA instrução só — o exec_sql corre a string com `execute q`
 // (plpgsql), que não aceita vários comandos; o ALTER + a CHECK vivem dentro
@@ -67,7 +68,7 @@ export async function healCourseTypeColumn(): Promise<boolean> {
   // 1) RPC exec_sql com a service key (a via universal do wizard — v2.178)
   if (await healViaRpc()) { healed = true; return true }
   // 2) pg directo
-  const cs = normalizePostgresUrl(String(process.env.SUPABASE_DB_URL || '').trim())
+  const cs = normalizePostgresUrl(getSupabaseDbUrl())
   if (cs) {
     try {
       const pg = await import('pg')
@@ -77,8 +78,8 @@ export async function healCourseTypeColumn(): Promise<boolean> {
     } catch { /* segue para a Management API */ }
   }
   // 3) Management API
-  const tok = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
-  const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
+  const tok = getSupabaseAccessToken()
+  const ref = getSupabaseProjectRef()
   if (tok && ref) {
     try {
       const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {

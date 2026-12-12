@@ -3,6 +3,7 @@
 // partilhados entre instâncias do Vercel). Sem banco/falha → fallback em memória.
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminClient } from './server-db'
+import { getSupabaseSecretKey } from './env-supabase'
 
 interface Bucket {
   hits: number[]
@@ -84,7 +85,7 @@ export function guard(req: NextRequest, route: string, limit: number, windowMs: 
  *  nesse caso o chamador cai no limite em memória por instância. */
 export async function rateLimitGlobal(route: string, key: string, limit: number, windowMs: number): Promise<RateLimitResult | null> {
   const admin = getAdminClient()
-  if (!admin || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null
+  if (!admin || !getSupabaseSecretKey()) return null
   try {
     const { data, error } = await admin.rpc('rate_limit_hit', {
       p_bucket: `${route}:${key}`,

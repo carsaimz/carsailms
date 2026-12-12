@@ -6,6 +6,7 @@ import { db, findProfileByEmail } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { normalizePostgresUrl, pgSslFor, pgDirectHostIssue } from '@/lib/db-url'
+import { getSupabaseAccessToken, getSupabaseDbUrl, getSupabaseProjectRef, getSupabasePublishableKey, getSupabaseSecretKey, getSupabaseUrl, hasIntegrationPostgres } from '@/lib/env-supabase'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -35,12 +36,13 @@ export async function GET() {
   // pedir outra vez — apenas valores públicos (URL/anon) voltam ao cliente;
   // segredos (service key/db url/access token) são usados só server-side
   const env = {
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || null,
-    anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || null,
-    serviceConfigured: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-    dbUrlConfigured: !!process.env.SUPABASE_DB_URL,
-    accessTokenConfigured: !!process.env.SUPABASE_ACCESS_TOKEN,
-    projectRef: process.env.SUPABASE_PROJECT_REF || null,
+    supabaseUrl: getSupabaseUrl() || null,
+    anonKey: getSupabasePublishableKey() || null,
+    serviceConfigured: !!getSupabaseSecretKey(),
+    dbUrlConfigured: !!getSupabaseDbUrl(),
+    accessTokenConfigured: !!getSupabaseAccessToken(),
+    projectRef: getSupabaseProjectRef() || null,
+    integrationPostgres: hasIntegrationPostgres(),
     aiConfigured: !!(process.env.OPENROUTER_API_KEY || process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY),
   }
   return NextResponse.json({
@@ -89,9 +91,9 @@ export async function POST(req: NextRequest) {
       const sql = fs.readFileSync(sqlPath, 'utf8')
 
       const viaBody = String(db_url || '').trim()
-      const viaEnv = String(process.env.SUPABASE_DB_URL || '').trim()
-      const viaMgmt = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
-      const ref = String(body.project_ref || process.env.SUPABASE_PROJECT_REF || '').trim()
+      const viaEnv = getSupabaseDbUrl().trim()
+      const viaMgmt = getSupabaseAccessToken().trim()
+      const ref = String(body.project_ref || '').trim() || getSupabaseProjectRef()
 
       if (viaBody || viaEnv) {
         // v2.121: senhas com #, @, espaços já não partem o parser de URL do pg
@@ -134,7 +136,7 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         ok: false,
-        error: 'Sem fonte de ligação — preenche a connection string, ou define SUPABASE_DB_URL / (SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF) no .env/Vercel',
+        error: 'Sem fonte de ligação — preenche a connection string, ou define SUPABASE_DB_URL, as variáveis POSTGRES_* da integração Supabase↔Vercel, ou (SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF) no .env/Vercel',
       })
     } catch (e) {
       return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Falha na aplicação do schema' })

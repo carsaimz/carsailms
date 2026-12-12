@@ -1,12 +1,15 @@
 // Carsai LMS — v2.35: Health check (monitorização)
 // GET /api/health — público, sem dados pessoais: versão, latência da BD e uptime.
+// v2.183: bloco `env` com APENAS booleans (quais nomes de variáveis Supabase
+// chegaram ao deployment — clássicos e/ou da integração Supabase↔Vercel).
 // Usado pelo workflow GitHub Actions (uptime.yml) e por qualquer monitor externo.
 import { NextResponse } from 'next/server'
 import { db, DbNotConfiguredError } from '@/lib/server-db'
+import { supabaseEnvStatus } from '@/lib/env-supabase'
 
 export const dynamic = 'force-dynamic'
 
-const APP_VERSION = '2.182.0'
+const APP_VERSION = '2.183.0'
 
 export async function GET() {
   const started = Date.now()
@@ -24,7 +27,7 @@ export async function GET() {
   const dbMs = Date.now() - started
   const ok = dbOk
   return NextResponse.json(
-    { ok, version: APP_VERSION, db: { ok: dbOk, ms: dbMs, error: dbError }, time: new Date().toISOString() },
+    { ok, version: APP_VERSION, env: supabaseEnvStatus(), db: { ok: dbOk, ms: dbMs, error: dbError }, time: new Date().toISOString() },
     { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } },
   )
 }

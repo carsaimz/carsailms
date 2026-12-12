@@ -16,6 +16,7 @@ import { getAdminClient, verifySupabaseToken, DbNotConfiguredError, SUPABASE_URL
 import { SESSION_COOKIE, decodeSession, sessionFromRequest, type SessionPayload } from '@/lib/session'
 import { guardGlobal } from '@/lib/rate-limit'
 import { normalizePostgresUrl, pgSslFor, pgDirectHostIssue } from '@/lib/db-url'
+import { getSupabaseAccessToken, getSupabaseDbUrl, getSupabaseProjectRef, getSupabaseSecretKey } from '@/lib/env-supabase'
 
 export const dynamic = 'force-dynamic'
 
@@ -79,7 +80,7 @@ async function hasVerifiedMfa(uid: string): Promise<boolean> {
   const hit = mfaEnrolledCache.get(uid)
   if (hit && Date.now() - hit.t < 5 * 60_000) return hit.enrolled
   let enrolled = false
-  const svc = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const svc = getSupabaseSecretKey()
   if (SUPABASE_URL && svc) {
     try {
       const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/mfa/factors?user_id=${encodeURIComponent(uid)}`, {
@@ -262,7 +263,7 @@ async function probePg(cs: string): Promise<boolean> {
 
 /** Cria o RPC exec_sql pela primeira via disponível (pg directo → Management API) */
 async function provisionExecSql(bodyUrl?: string): Promise<'pg' | 'mgmt' | null> {
-  const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || '').trim())
+  const cs = normalizePostgresUrl(String(bodyUrl || getSupabaseDbUrl()).trim())
   if (cs && (await probePg(cs))) {
     try {
       const pg = await import('pg')
@@ -271,8 +272,8 @@ async function provisionExecSql(bodyUrl?: string): Promise<'pg' | 'mgmt' | null>
       try { await client.query(EXEC_SQL_DDL); return 'pg' } finally { await client.end().catch(() => {}) }
     } catch { /* segue para a Management API */ }
   }
-  const tok = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
-  const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
+  const tok = getSupabaseAccessToken()
+  const ref = getSupabaseProjectRef()
   if (tok && ref) {
     try {
       const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
@@ -296,9 +297,9 @@ type SqlPath =
 /** v2.167: escolhe UMA via que funciona para TODAS as instruções do pedido —
  *  rpc (com auto-reparação do exec_sql) → pg directo → Management API. */
 async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>, bodyUrl?: string): Promise<SqlPath> {
-  const svc = !!process.env.SUPABASE_SERVICE_ROLE_KEY
-  const cs = normalizePostgresUrl(String(bodyUrl || process.env.SUPABASE_DB_URL || '').trim())
-  const hasMgmt = !!String(process.env.SUPABASE_ACCESS_TOKEN || '').trim() && !!String(process.env.SUPABASE_PROJECT_REF || '').trim()
+  const svc = !!getSupabaseSecretKey()
+  const cs = normalizePostgresUrl(String(bodyUrl || getSupabaseDbUrl()).trim())
+  const hasMgmt = !!getSupabaseAccessToken() && !!getSupabaseProjectRef()
 
   if (svc) {
     const start = rpcSigCache.get(String(SUPABASE_URL)) ?? 0
@@ -328,13 +329,13 @@ async function pickSqlPath(admin: NonNullable<ReturnType<typeof getAdminClient>>
   if (cs && (await probePg(cs))) return { kind: 'pg' }
   if (hasMgmt) return { kind: 'mgmt' }
   if (cs) return { kind: 'none', reason: 'SQL_PG_FAIL: a connection string postgres não respondeu (host directo do Supabase é só-IPv6 — usa o SESSION POOLER)' }
-  return { kind: 'none', reason: 'Nenhuma via SQL disponível (service key, SUPABASE_DB_URL ou Management API)' }
+  return { kind: 'none', reason: 'Nenhuma via SQL disponível (service key, SUPABASE_DB_URL / POSTGRES_* da integração, ou Management API)' }
 }
 
 /** Uma instrução pela Management API (formato devolve rows cru — normalizado) */
 async function mgmtExecOne(stmt: string): Promise<SqlResult> {
-  const tok = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
-  const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
+  const tok = getSupabaseAccessToken()
+  const ref = getSupabaseProjectRef()
   try {
     const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(ref)}/database/query`, {
       method: 'POST',
@@ -385,7 +386,7 @@ const colTypesCache = new Map<string, { t: number; types: Record<string, string>
 async function columnTypesOf(table: string): Promise<Record<string, string>> {
   const hit = colTypesCache.get(table)
   if (hit && Date.now() - hit.t < 10 * 60_000) return hit.types
-  const svc = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const svc = getSupabaseSecretKey()
   if (!SUPABASE_URL || !svc) return hit?.types || {}
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/`, {
@@ -705,7 +706,7 @@ async function handle(req: NextRequest) {
       } else if (path.kind === 'pg') {
         try {
           const pg = await import('pg')
-          const cs = normalizePostgresUrl(String(body.db_url || process.env.SUPABASE_DB_URL || '').trim())
+          const cs = normalizePostgresUrl(String(body.db_url || getSupabaseDbUrl()).trim())
           const client = new pg.Client({ connectionString: cs, ssl: pgSslFor(cs), connectionTimeoutMillis: 15000 })
           await client.connect()
           for (let idx = 0; idx < list.length; idx++) {
@@ -742,9 +743,9 @@ async function handle(req: NextRequest) {
     // Sonda cada via (rpc com auto-reparação incluída, pg, mgmt) e devolve o
     // estado; o editor mostra isto em vez de o admin adivinhar erros.
     case 'sql_status': {
-      const svc = !!process.env.SUPABASE_SERVICE_ROLE_KEY
-      const dbUrlSet = !!(String(process.env.SUPABASE_DB_URL || '').trim() || String(body.db_url || '').trim())
-      const hasMgmt = !!String(process.env.SUPABASE_ACCESS_TOKEN || '').trim() && !!String(process.env.SUPABASE_PROJECT_REF || '').trim()
+      const svc = !!getSupabaseSecretKey()
+      const dbUrlSet = !!(getSupabaseDbUrl() || String(body.db_url || '').trim())
+      const hasMgmt = !!getSupabaseAccessToken() && !!getSupabaseProjectRef()
       let exec_sql: 'ok' | 'missing' | 'fixed' | 'unavailable' = 'unavailable'
       let rpc_error: string | null = null
       let fixed_via: string | null = null
@@ -778,13 +779,13 @@ async function handle(req: NextRequest) {
           } else exec_sql = 'missing'
         } else if (!rpc_error) exec_sql = 'missing'
       }
-      const cs = normalizePostgresUrl(String(body.db_url || process.env.SUPABASE_DB_URL || '').trim())
+      const cs = normalizePostgresUrl(String(body.db_url || getSupabaseDbUrl()).trim())
       if (cs) pg_ok = await probePg(cs)
       if (hasMgmt) {
         try {
-          const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(String(process.env.SUPABASE_PROJECT_REF))}/database/query`, {
+          const r = await fetch(`https://api.supabase.com/v1/projects/${encodeURIComponent(getSupabaseProjectRef())}/database/query`, {
             method: 'POST',
-            headers: { Authorization: `Bearer ${String(process.env.SUPABASE_ACCESS_TOKEN)}`, 'Content-Type': 'application/json' },
+            headers: { Authorization: `Bearer ${getSupabaseAccessToken()}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ query: 'select 1' }),
             cache: 'no-store',
           })
@@ -847,9 +848,9 @@ async function handle(req: NextRequest) {
       if (!sql) return NextResponse.json({ error: 'schema.sql não encontrado (repo indisponível e bundle vazio)' }, { status: 500 })
       const repoMeta = { schema_source: src.origin, schema_version: src.version, schema_bytes: src.bytes, repo_status: src.repo_status, repo_error: src.repo_error }
       const viaBody = String(body.db_url || '').trim()
-      const viaEnv = String(process.env.SUPABASE_DB_URL || '').trim()
-      const viaMgmt = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim()
-      const ref = String(process.env.SUPABASE_PROJECT_REF || '').trim()
+      const viaEnv = getSupabaseDbUrl().trim()
+      const viaMgmt = getSupabaseAccessToken().trim()
+      const ref = getSupabaseProjectRef()
       // dividir em instruções fora de blocos $$ / aspas / comentários
       const splitSql = (src: string): string[] => {
         const out: string[] = []

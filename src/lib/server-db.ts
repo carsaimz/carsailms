@@ -2,13 +2,16 @@
 import 'server-only'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import type { Profile } from './types'
+import { getSupabasePublishableKey, getSupabaseSecretKey, getSupabaseUrl } from './env-supabase'
 
-export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+// v2.183: aceita os nomes clássicos E os da integração Supabase↔Vercel
+// (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY) — ver env-supabase.ts
+export const SUPABASE_URL = getSupabaseUrl()
+export const SUPABASE_ANON_KEY = getSupabasePublishableKey()
+const SERVICE_ROLE = getSupabaseSecretKey()
 
 export class DbNotConfiguredError extends Error {
-  constructor() { super('DB_NOT_CONFIGURED: Supabase não configurado (defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY)') }
+  constructor() { super('DB_NOT_CONFIGURED: Supabase não configurado (defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY — ou os nomes da integração Supabase↔Vercel: SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY)') }
 }
 
 let adminClient: SupabaseClient | null = null

@@ -10,6 +10,20 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+## [v2.183.0] — 2026-12-12
+
+*As variáveis da integração Supabase↔Vercel passam a ser lidas pelo projecto. A integração injeta o SEU próprio conjunto de nomes (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_JWT_SECRET, SUPABASE_PROJECT_REF, POSTGRES_URL / POSTGRES_POOLER_HOST / POSTGRES_DATABASE…), que não coincide 1:1 com os clássicos que o código sempre leu (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL) — a partir de agora TODOS os nomes são aceites, a connection string Postgres pode ser derivada das peças POSTGRES_* e o /api/health mostra, em booleans, quais variáveis chegaram ao deployment*
+
+### Added
+
+- **api/backend: novo módulo central `src/lib/env-supabase.ts`.** Fonte única que resolve cada variável do Supabase aceitando PRIMEIRO os nomes clássicos (para quem configura à mão) e DEPOIS os da integração Supabase↔Vercel: URL (`NEXT_PUBLIC_SUPABASE_URL` → `SUPABASE_URL`), chave publishable (`NEXT_PUBLIC_SUPABASE_ANON_KEY` → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` → `SUPABASE_ANON_KEY` → `SUPABASE_PUBLISHABLE_KEY`), chave secreta (`SUPABASE_SERVICE_ROLE_KEY` → `SUPABASE_SECRET_KEY`), segredo JWT (`SUPABASE_JWT_SECRET`), ref do projecto (`SUPABASE_PROJECT_REF` → extraída do URL quando ausente), token de Management API e connection string da BD.
+- **api/backend: `/api/health` ganha o bloco `env`.** Devolve APENAS booleans (`url`, `publishableKey`, `secretKey`, `jwtSecret`, `projectRef`, `dbUrl`, `accessToken`, `integrationPostgres`) para se ver em produção, sem expor valores, quais nomes de variáveis chegaram a este deployment e se as POSTGRES_* da integração estão presentes.
+
+### Changed
+
+- **api/backend: todos os consumidores passam a ler pelo módulo central.** A camada de dados (server-db: clientes admin/anónimo), o rate limiting distribuído, a autenticação (chave de serviço do MFA/GoTrue), a auto-reparação do formato «ao vivo» (sql-heal), o editor SQL e a reparação de schema (admin-db: vias rpc → pg → Management API), o wizard de instalação (que agora também reporta `integrationPostgres`) e a página de download.
+- **api/backend: a connection string da BD aceita as peças da integração.** `SUPABASE_DB_URL` continua em primeiro lugar (legado) e ganha as alternativas da integração por ordem: `POSTGRES_URL` → `POSTGRES_PRISMA_URL` → `POSTGRES_URL_NON_POOLING` → string derivada de `POSTGRES_POOLER_HOST`/`POSTGRES_HOST` + `POSTGRES_DATABASE` + `POSTGRES_USER` (ou `postgres.<ref>`) + `POSTGRES_PASSWORD`. As mensagens de erro do wizard e do editor SQL passam a mencionar as variáveis da integração.
+
 ## [v2.182.0] — 2026-12-12
 
 *Recuo: a produção volta ao código exacto que esteve no ar e a funcionar até esta manhã (v2.178.0, commit 7ad0b9f). Os lotes do redesign que hoje finalmente chegaram à produção traziam quatro grupos independentes de avarias que um conserto por deploy não esgotava: os imports do Tailwind v4 tinham sido trocados pelas diretivas v3 (site sem estilo), a landing renderizava o próprio header+footer dentro do layout do router (três headers e três footers empilhados), o redesign reescreveu os tokens do tema (branco sobre branco, os tons Carsai desaparecidos) e a área autenticada caía no ecrã «Algo correu mal». O redesign fica preservado intacto no ramo `redesign-wip` e pode ser reparado peça a peça e reintroduzido aos poucos — nada se perde, a produção é que deixa de ser o laboratório*

@@ -18,9 +18,12 @@
 'use client'
 
 import React, { useCallback, useEffect, useState } from 'react'
+import { getSupabasePublishableKey, getSupabaseUrl } from '@/lib/env-supabase'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+// v2.183: leitura via env-supabase — aceita também os nomes da integração
+// Supabase↔Vercel (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY) além dos clássicos
+const SUPABASE_URL = getSupabaseUrl()
+const ANON = getSupabasePublishableKey()
 
 type Kind =
   | 'android' | 'android_beta'
