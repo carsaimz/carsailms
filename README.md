@@ -1,5 +1,5 @@
 # 🎓 Carsai LMS
----
+
 <div align="center">
 
 <img src="public/logo.png" alt="Carsai LMS" width="72" />
