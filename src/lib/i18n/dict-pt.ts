@@ -2577,8 +2577,7 @@ export const PT: Dict = {
   'nav.about': 'Sobre',
   'nav.contact': 'Contacto',
   'nav.login': 'Entrar',
-  'nav.profile': 'Perfil',
-
+  
   // ── Rodapé ──
   'footer.platform': 'Plataforma',
   'footer.courses': 'Cursos',

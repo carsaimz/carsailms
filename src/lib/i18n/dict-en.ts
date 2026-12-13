@@ -2559,8 +2559,7 @@ export const EN: Dict = {
   'nav.about': 'About',
   'nav.contact': 'Contact',
   'nav.login': 'Login',
-  'nav.profile': 'Profile',
-
+  
   // ── Rodapé ──
   'footer.platform': 'Platform',
   'footer.courses': 'Courses',

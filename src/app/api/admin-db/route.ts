@@ -539,6 +539,9 @@ export async function POST(req: NextRequest) {
 async function handle(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as {
     action?: string; table?: string; page?: number; search?: string; id?: string; ids?: string[]; payload?: Row; query?: string; before?: string; db_url?: string
+    /* v3.0.0: canal Management API do DB Manager — o editor SQL aceita um
+       token de acesso + project ref próprios (modo API do gestor de BD) */
+    access_token?: string; project_ref?: string
   }
   const su = await getSessionUser()
   if (!su || su.user.profile?.role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
