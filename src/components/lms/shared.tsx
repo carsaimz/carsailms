@@ -209,8 +209,10 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
     red: 'bg-rose-500/10 text-rose-600',
     violet: 'bg-violet-500/10 text-violet-600',
   }
+  // v3.0.0 fusão: elevação de cartão do redesign nos cartões de estatística —
+  // hover ergue e acende a borda com a primária do tema (sem cores novas)
   return (
-    <Card className="py-0">
+    <Card className="py-0 carsai-card-lift">
       {/* v2.39: no telemóvel o ícone passa PARA CIMA do texto — cartões pequenos
           com grelhas apertadas faziam o texto quebrar letra a letra ou cortar
           com "…". Sem truncate: o texto quebra por palavras, nunca por letras. */}

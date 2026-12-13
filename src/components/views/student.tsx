@@ -148,8 +148,10 @@ export function StudentDashboard() {
       {/* v2.47 (lote R): o cartão "Continuar" passou para o TOPO do painel —
           era a 3.ª secção (depois do anúncio e dos favoritos) e o botão de
           continuar ficava fora do campo de visão no celular */}
+      {/* v3.0.0 fusão: textura capulana do redesign sobre o cartão original —
+          só forma, cores continuam a ler as variáveis do tema */}
       {active && (
-        <Card className="py-0 overflow-hidden border-orange-500/30" data-testid="continue-hero">
+        <Card className="py-0 overflow-hidden border-orange-500/30 carsai-pattern-bg" data-testid="continue-hero">
           <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
             <div className="sm:w-56 aspect-video sm:aspect-auto shrink-0">
               <B64Image src={active.thumbnail_base64} alt={active.course_title || ''} seed={active.course_id} className="w-full h-full object-cover" />
@@ -173,8 +175,9 @@ export function StudentDashboard() {
       <AdSlot placement="student_dashboard" />
 
       {/* v2.50 — Backlog: recomendação "próximo curso" (só quando não há curso a meio) */}
+      {/* v3.0.0 fusão: mesma textura capulana no cartão «próximo curso» */}
       {!active && rec && (
-        <Card className="py-0 overflow-hidden border-sky-500/30" data-testid="next-course-rec">
+        <Card className="py-0 overflow-hidden border-sky-500/30 carsai-pattern-bg" data-testid="next-course-rec">
           <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
             <div className="sm:w-48 aspect-video sm:aspect-auto shrink-0">
               <B64Image src={rec.thumbnail_base64} alt={rec.title} seed={rec.id} className="w-full h-full object-cover" />
@@ -363,13 +366,16 @@ export function StudentDashboard() {
 
       <div>
         <h2 className="font-semibold text-lg mb-3">{t('n.myCourses')}</h2>
+        {/* v3.0.0 fusão: elevação de cartão do redesign (carsai-card-lift)
+            substitui o hover cinza — a sombra/borda pintam-se da primária
+            do tema, sem cores novas (política v3.0.0) */}
         {data.courses.length === 0 ? (
           <Empty icon={BookOpen} title={t('c.noData')}
             action={<Button onClick={() => navigate('courses')}>{t('co.browseTitle')}</Button>} />
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {data.courses.map((e) => (
-              <Card key={e.id} className="py-0 overflow-hidden cursor-pointer hover:shadow-lg transition-shadow" onClick={() => navigate('student/learn', { course: e.course_id })}>
+              <Card key={e.id} className="py-0 overflow-hidden cursor-pointer carsai-card-lift" onClick={() => navigate('student/learn', { course: e.course_id })}>
                 <div className="aspect-video overflow-hidden">
                   <B64Image src={e.thumbnail_base64} alt={e.course_title || ''} seed={e.course_id} className="w-full h-full object-cover" />
                 </div>

@@ -114,7 +114,9 @@ export function AdminDashboard() {
       )}
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Card className="py-0"><CardContent className="p-6">
+        {/* v3.0.0 fusão: textura capulana do redesign nos gráficos do painel —
+            mesma linguagem da secção «Cursos em destaque» do portal público */}
+        <Card className="py-0 carsai-pattern-bg"><CardContent className="p-6">
           <h3 className="font-semibold mb-4">{t('ad.totalRevenue')}</h3>
           {revEmpty ? (
             <div className="h-40 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
@@ -136,7 +138,7 @@ export function AdminDashboard() {
           )}
         </CardContent></Card>
 
-        <Card className="py-0"><CardContent className="p-6">
+        <Card className="py-0 carsai-pattern-bg"><CardContent className="p-6">
           <h3 className="font-semibold mb-4">{t('n.enrollments')}</h3>
           {enrEmpty ? (
             <div className="h-40 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
