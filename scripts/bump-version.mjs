@@ -80,3 +80,22 @@ if (existsSync(healthPath)) {
 
 // sidebar pública (versão no fundo da offcanvas) — usa o mesmo literal do rodapé
 console.log(`✅ Versão atualizada / Version updated: ${ver} (${touched.join(' + ')})`)
+
+// v3.0.0: READMEs — os selos de versão passam a ser ATUALIZADOS por este script
+// (uma única fonte de verdade: o package.json é o original e os READMEs seguem-no).
+// O GitHub não renderiza conteúdo dinâmico em README e os repositórios são privados
+// (o shields.io nunca leria o raw do package.json) — a sincronização automática
+// no bump é o caminho directo: nunca mais os READMEs mostram outra versão.
+for (const f of ['README.md', 'README.pt.md']) {
+  if (existsSync(f)) {
+    const md = readFileSync(f, 'utf8')
+    const mdUpdated = md.replace(
+      /\[!\[Version\]\(https:\/\/img\.shields\.io\/badge\/version-[0-9.]*-/g,
+      `[![Version](https://img.shields.io/badge/version-v${ver}-`
+    )
+    if (mdUpdated !== md) {
+      writeFileSync(f, mdUpdated)
+      touched.push(f)
+    }
+  }
+}
