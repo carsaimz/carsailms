@@ -100,6 +100,23 @@
   .carsai-card-lift, .carsai-card-lift:hover { transition: none; transform: none; }
 }
 
+/* ── Brilho de cartão — para cartões que NÃO se clicam (loja, testemunhos,
+      linhas de gestão): o hover acende a borda e a sombra com a primária do
+      tema, sem erguer o cartão — a elevação fica reservada aos clicáveis. ── */
+.carsai-card-glow {
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.carsai-card-glow:hover {
+  box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--primary) 30%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+}
+
+/* Acessibilidade: quem pede menos movimento não vê o brilho animado. */
+@media (prefers-reduced-motion: reduce) {
+  .carsai-card-glow, .carsai-card-glow:hover { transition: none; }
+}
+
 /* Acessibilidade: quem pede menos movimento não vê o brilho animado. */
 @media (prefers-reduced-motion: reduce) {
   .carsai-reveal-text { animation: none; }

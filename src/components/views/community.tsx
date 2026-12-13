@@ -152,10 +152,11 @@ export function TestimonialsPage() {
         <div className="mt-10"><Empty icon={Quote} title={t('tm.empty')} /></div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10" data-testid="testimonials-grid">
+          {/* v3.0.0 fusão: brilho do redesign — o hover acende borda/sombra com a primária (sem erguer: não é clicável) */}
           {items.map((tm) => {
             const course = courses.find((c) => c.id === tm.course_id)
             return (
-              <Card key={tm.id} className="py-0 flex flex-col"><CardContent className="p-6 flex flex-col flex-1">
+              <Card key={tm.id} className="py-0 flex flex-col carsai-card-glow"><CardContent className="p-6 flex flex-col flex-1">
                 <div className="flex items-center justify-between">
                   <Stars rating={tm.rating} />
                   <Quote className="w-5 h-5 text-orange-500/40" />

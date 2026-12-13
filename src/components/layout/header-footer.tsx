@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, FlaskConical, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
-  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone, Scale, Cookie,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone, Scale, Cookie, Phone,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -435,8 +435,54 @@ export function Footer() {
   }, [])
   const siteBase = onSite ? '' : (process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app')
   const extProps = onSite ? {} : { target: '_blank', rel: 'noreferrer' as const }
+  // v3.0.0 fusão: categorias do rodapé do redesign — colunas curtas (título maiúsculo
+  // com tracking + links), montadas fora do JSX para o mapa renderizar linhas
+  // horizontais no mobile (grelha de 2 colunas, categoria a categoria).
+  // Blog de-duplicado (vivia em Cursos E Plataforma); /press e /status continuam a
+  // navegar para rotas reais do site (siteBase + extProps na app nativa).
+  const FOOTER_CATS: { title: string; links: { label: string; to?: () => void; href?: string }[] }[] = [
+    {
+      title: t('n.courses'),
+      links: [
+        { label: t('co.browseTitle'), to: () => navigate('courses') },
+        { label: t('n.becomeInstructor'), to: () => navigate('become-instructor') },
+        { label: t('n.blog'), to: () => navigate('blog') },
+      ],
+    },
+    {
+      title: t('navg.community'),
+      links: [
+        { label: t('n.forum'), to: () => navigate('forum') },
+        { label: t('n.testimonials'), to: () => navigate('testimonials') },
+        { label: t('n.partners'), to: () => navigate('partners') },
+        { label: t('n.donate'), to: () => navigate('donate') },
+      ],
+    },
+    {
+      title: t('n.platform'),
+      links: [
+        // v2.66: documentação completa da plataforma
+        { label: t('docs.title'), to: () => navigate('docs') },
+        // v2.142: imprensa & media kit (rota real /press — no site; na app abre online)
+        { label: t('n.press'), href: `${siteBase}/press` },
+        // v2.142: estado público da plataforma (rota real /status)
+        { label: t('n.status'), href: `${siteBase}/status` },
+      ],
+    },
+    {
+      title: t('n.support'),
+      links: [
+        { label: t('n.contact'), to: () => navigate('contact') },
+        { label: t('n.terms'), to: () => navigate('terms') },
+        { label: t('n.privacy'), to: () => navigate('privacy') },
+        // v2.164 (EH): estrutura legal completa — DMCA + Cookies
+        { label: t('n.dmca'), to: () => navigate('dmca') },
+        { label: t('n.cookies'), to: () => navigate('cookies') },
+      ],
+    },
+  ]
   return (
-    <footer className="relative mt-auto bg-stone-950 text-stone-300">
+    <footer className="relative mt-auto bg-stone-950 text-stone-300 carsai-pattern-bg overflow-hidden">
       {/* v2.156 (CB): a FORMA ONDULADA do limite do rodapé volta — pedido esclarecido:
           «tire pequenas ondulações» tirava só a camada de dentinhos animados, não a
           curva. Uma ÚNICA onda SUAVE e ESTÁTICA (recorte da cor da página), sem
@@ -447,75 +493,81 @@ export function Footer() {
           <path fill="var(--background)" d="M0,0h1440v14c-180,26-360,34-540,24S540,10,360,20,90,44,0,28Z" />
         </svg>
       </div>
-      <div className="relative max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
-        <div className="space-y-3">
-          <div className="flex items-center gap-2.5">
-            <BrandMark variant="red" className="h-10 w-auto" />
-            <span className="font-bold text-lg text-white">{(settings.site_name as string) || 'Carsai LMS'}</span>
+      {/* v3.0.0 fusão: rodapé do redesign — no MOBILE as categorias correm em LINHAS
+          HORIZONTAIS (grelha de 2 colunas: a marca ocupa a linha inteira, depois
+          «Cursos | Comunidade» e «Plataforma | Suporte» — categoria a categoria),
+          nunca uma lista empilhada; no desktop as 5 colunas alinham lado a lado.
+          Títulos assumem a forma do redesign (maiúsculas com tracking), zero cores novas. */}
+      <div className="relative max-w-7xl mx-auto px-4 py-12">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+          <div className="col-span-2 md:col-span-1 space-y-3">
+            <div className="flex items-center gap-2.5">
+              <BrandMark variant="red" className="h-10 w-auto" />
+              <span className="font-bold text-lg text-white">{(settings.site_name as string) || 'Carsai LMS'}</span>
+            </div>
+            <p className="text-sm text-stone-400 leading-relaxed">{(settings.site_description as string) || t('f.desc')}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {SOCIALS.map(({ key, label, Icon }) => {
+                let url = (settings[key] as string | undefined) || SOCIAL_DEFAULTS[key]
+                // v2.38: o Discord usa discord_invite_url e só aparece se estiver configurado (sem predefinição)
+                if (key === 'discord') url = (settings.discord_invite_url as string | undefined) || ''
+                if (!url) return null
+                if (key === 'whatsapp' && !url.startsWith('http')) url = `https://wa.me/${url.replace(/[^\d]/g, '')}`
+                return (
+                  <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
+                    className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-orange-500 hover:border-orange-500 hover:text-white transition-colors">
+                    <Icon className="w-[18px] h-[18px]" />
+                  </a>
+                )
+              })}
+            </div>
           </div>
-          <p className="text-sm text-stone-400 leading-relaxed">{(settings.site_description as string) || t('f.desc')}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {SOCIALS.map(({ key, label, Icon }) => {
-              let url = (settings[key] as string | undefined) || SOCIAL_DEFAULTS[key]
-              // v2.38: o Discord usa discord_invite_url e só aparece se estiver configurado (sem predefinição)
-              if (key === 'discord') url = (settings.discord_invite_url as string | undefined) || ''
-              if (!url) return null
-              if (key === 'whatsapp' && !url.startsWith('http')) url = `https://wa.me/${url.replace(/[^\d]/g, '')}`
-              return (
-                <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
-                  className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-orange-500 hover:border-orange-500 hover:text-white transition-colors">
-                  <Icon className="w-[18px] h-[18px]" />
-                </a>
-              )
-            })}
+          {FOOTER_CATS.map((cat) => (
+            <div key={cat.title}>
+              <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{cat.title}</h4>
+              <ul className="space-y-2 text-sm">
+                {cat.links.map((l) => (
+                  <li key={l.label}>
+                    {l.href
+                      ? <a className="hover:text-orange-400 cursor-pointer" href={l.href} {...extProps}>{l.label}</a>
+                      : <button className="hover:text-orange-400 text-left" onClick={l.to}>{l.label}</button>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        {/* v3.0.0 fusão: banda inferior do redesign — contacto e métodos de pagamento em
+            LINHAS HORIZONTAIS sob o divisor (contacto com ícones; pagamentos como fichas
+            que correm em linha e quebram por palavras, nunca uma lista empilhada). */}
+        <div className="mt-10 pt-8 border-t border-stone-800 grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div>
+            <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{t('ad.contactInfo')}</h4>
+            <div className="space-y-2.5 text-sm">
+              <p className="flex items-center gap-2.5">
+                <Mail className="w-4 h-4 text-orange-500 shrink-0" aria-hidden />
+                <span className="text-stone-400 break-all">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span>
+              </p>
+              <p className="flex items-center gap-2.5">
+                <Phone className="w-4 h-4 text-orange-500 shrink-0" aria-hidden />
+                <span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span>
+              </p>
+            </div>
           </div>
-        </div>
-        <div>
-          <h4 className="font-semibold text-white mb-3">{t('n.courses')}</h4>
-          <ul className="space-y-2 text-sm">
-            <li><button className="hover:text-orange-400" onClick={() => navigate('courses')}>{t('co.browseTitle')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('blog')}>{t('n.blog')}</button></li>
-          </ul>
-        </div>
-        <div>
-          <h4 className="font-semibold text-white mb-3">{t('n.platform')}</h4>
-          <ul className="space-y-2 text-sm">
-            <li><button className="hover:text-orange-400" onClick={() => navigate('forum')}>{t('n.forum')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('testimonials')}>{t('n.testimonials')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('partners')}>{t('n.partners')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('donate')}>{t('n.donate')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('blog')}>{t('n.blog')}</button></li>
-            {/* v2.66: documentação completa da plataforma */}
-            <li><button className="hover:text-orange-400" onClick={() => navigate('docs')}>{t('docs.title')}</button></li>
-            {/* v2.142: imprensa & media kit (rota real /press — no site; na app abre online) */}
-            <li><a className="hover:text-orange-400 cursor-pointer" href={`${siteBase}/press`} {...extProps}>{t('n.press')}</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4 className="font-semibold text-white mb-3">{t('n.support')}</h4>
-          <ul className="space-y-2 text-sm">
-            <li><button className="hover:text-orange-400" onClick={() => navigate('contact')}>{t('n.contact')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('terms')}>{t('n.terms')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('privacy')}>{t('n.privacy')}</button></li>
-            {/* v2.164 (EH): estrutura legal completa — DMCA + Cookies */}
-            <li><button className="hover:text-orange-400" onClick={() => navigate('dmca')}>{t('n.dmca')}</button></li>
-            <li><button className="hover:text-orange-400" onClick={() => navigate('cookies')}>{t('n.cookies')}</button></li>
-            {/* v2.142: estado público da plataforma (rota real /status — no site; na app abre online) */}
-            <li><a className="hover:text-orange-400 cursor-pointer" href={`${siteBase}/status`} {...extProps}>{t('n.status')}</a></li>
-            <li><span className="text-stone-400">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span></li>
-            <li><span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span></li>
-          </ul>
-        </div>
-        <div>
-          <h4 className="font-semibold text-white mb-3">{t('ad.paymentMethods')}</h4>
-          <ul className="space-y-2 text-sm">
-            {payments.map((p) => <li key={p.name} className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500" />{p.name}</li>)}
-          </ul>
+          <div>
+            <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{t('ad.paymentMethods')}</h4>
+            <div className="flex flex-wrap gap-2">
+              {payments.map((p) => (
+                <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-stone-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" aria-hidden />{p.name}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
       <div className="border-t border-stone-800">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1.5">
+        <div className="relative max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1.5">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
             <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">

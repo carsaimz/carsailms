@@ -779,8 +779,9 @@ export function InstructorCourses() {
           action={<Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>{t('in.newCourse')}</Button>} />
       ) : (
         <div className="space-y-3">
+          {/* v3.0.0 fusão: brilho do redesign nas linhas de gestão de cursos (hover acende a primária) */}
           {courses.map((c) => (
-            <Card key={c.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+            <Card key={c.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
               <div className="w-20 h-14 rounded-lg overflow-hidden shrink-0">
                 <B64Image src={c.thumbnail_base64} alt={c.title} seed={c.id} className="w-full h-full object-cover" />
               </div>

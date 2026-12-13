@@ -217,6 +217,7 @@ export function ShopPage() {
       <>
         <p className="text-xs text-muted-foreground mb-2">{t('shop.count').replace('{n}', String(list.length))}</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* v3.0.0 fusão: brilho do redesign nos artigos da loja (borda/sombra na primária, sem erguer) */}
           {list.map((item) => {
             const owned = ownedIds.has(item.id)
             const equipped = item.kind === 'tag' ? mine?.equipped_tag_id === item.id : item.kind === 'frame' ? mine?.equipped_frame_id === item.id : item.kind === 'cover' ? mine?.equipped_cover_id === item.id : false
@@ -226,7 +227,7 @@ export function ShopPage() {
             const left = item.stock_total != null ? Math.max(0, item.stock_total - (item.sold_count ?? 0)) : null
             const locked = seasonOver || (soldOut && !owned)
             return (
-              <Card key={item.id} className="py-0 flex flex-col" data-testid={`shop-item-${item.id}`}>
+              <Card key={item.id} className="py-0 flex flex-col carsai-card-glow" data-testid={`shop-item-${item.id}`}>
                 <CardContent className="p-4 flex-1 flex flex-col">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -410,7 +411,7 @@ export function ShopPage() {
                 {bundles!.map((b) => {
                   const allOwned = b.items.length > 0 && b.items.every((i) => ownedIds.has(i.id))
                   return (
-                    <Card key={b.id} className="py-0" data-testid={`shop-bundle-${b.id}`}>
+                    <Card key={b.id} className="py-0 carsai-card-glow" data-testid={`shop-bundle-${b.id}`}>
                       <CardContent className="p-4 space-y-2">
                         <p className="font-semibold truncate">{b.icon} {b.name}</p>
                         {b.description && <p className="text-xs text-muted-foreground line-clamp-2">{b.description}</p>}

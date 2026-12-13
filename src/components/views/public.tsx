@@ -1227,7 +1227,8 @@ export function BlogPage() {
           {/* v2.60: anúncio in-feed após cada 4 posts (placement blog_between_posts) */}
           {shown.map((p, i) => (
             <React.Fragment key={p.id}>
-              <Card className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
+              {/* v3.0.0 fusão: elevação do redesign nos cartões do blog (clicáveis) */}
+              <Card className="cursor-pointer overflow-hidden py-0 carsai-card-lift hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
                 <div className="aspect-video overflow-hidden relative">
                   {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre — v2.157 (CU): lazy */}
                   <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} loading="lazy" className="w-full h-full object-cover" />
