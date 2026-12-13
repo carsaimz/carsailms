@@ -6,7 +6,7 @@ import { db, findProfileByEmail } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
 import { normalizePostgresUrl, pgDirectHostIssue, pgConfig } from '@/lib/db-url'
-import { getSupabaseAccessToken, getSupabaseDbUrl, getSupabaseProjectRef, getSupabasePublishableKey, getSupabaseSecretKey, getSupabaseUrl, hasIntegrationPostgres } from '@/lib/env-supabase'
+import { getSupabaseAccessToken, getSupabaseDbUrl, getSupabaseProjectRef, getSupabasePublishableKey, getSupabaseSecretKey, getSupabaseUrl, hasIntegrationPostgres, supabaseEnvSources } from '@/lib/env-supabase'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -43,6 +43,8 @@ export async function GET() {
     accessTokenConfigured: !!getSupabaseAccessToken(),
     projectRef: getSupabaseProjectRef() || null,
     integrationPostgres: hasIntegrationPostgres(),
+    // v3.0.0: de onde veio cada credencial («oficial» integração / «manual»)
+    sources: supabaseEnvSources(),
     aiConfigured: !!(process.env.OPENROUTER_API_KEY || process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY),
   }
   return NextResponse.json({
@@ -61,11 +63,18 @@ export async function POST(req: NextRequest) {
 
   // ─── Testar ligação ao Supabase ───────────────────────────────
   if (action === 'test_supabase') {
-    const { url, service_key } = body
+    // v3.0.0: os campos vazios caem no AMBIENTE (oficial primeiro, manual
+    // depois — getSupabaseUrl/getSupabaseSecretKey) — o wizard usa as
+    // variáveis da integração sem pedir para as colar outra vez.
+    const url = String(body.url || getSupabaseUrl() || '').trim()
+    const serviceKey = String(body.service_key || getSupabaseSecretKey() || '').trim()
+    if (!url || !serviceKey) {
+      return NextResponse.json({ ok: false, error: 'Sem credenciais — preencha URL e service key, ou configure-as no ambiente (.env/Vercel)' })
+    }
     try {
-      const clean = String(url).replace(/\/$/, '')
-      const r = await fetch(`${clean}/rest/v1/?apikey=${service_key}`, {
-        headers: { apikey: service_key, Authorization: `Bearer ${service_key}` },
+      const clean = url.replace(/\/$/, '')
+      const r = await fetch(`${clean}/rest/v1/?apikey=${serviceKey}`, {
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
       })
       if (!r.ok) return NextResponse.json({ ok: false, error: `HTTP ${r.status}` })
       return NextResponse.json({ ok: true, message: 'Ligação ao Supabase bem-sucedida' })
@@ -164,7 +173,13 @@ export async function POST(req: NextRequest) {
 
   // ─── Criar conta admin ────────────────────────────────────────
   if (action === 'create_admin') {
-    const { url, service_key, name, email, password } = body
+    // v3.0.0: fallback ao ambiente quando os campos vêm vazios (oficial → manual)
+    const url = String(body.url || getSupabaseUrl() || '').trim()
+    const service_key = String(body.service_key || getSupabaseSecretKey() || '').trim()
+    const { name, email, password } = body
+    if (!url || !service_key) {
+      return NextResponse.json({ ok: false, error: 'Sem credenciais do Supabase — preencha o passo da base de dados ou configure o ambiente' })
+    }
     try {
       const admin = createClient(String(url).replace(/\/$/, ''), service_key, {
         auth: { autoRefreshToken: false, persistSession: false },
@@ -188,7 +203,10 @@ export async function POST(req: NextRequest) {
 
   // ─── Guardar configurações iniciais ──────────────────────────
   if (action === 'seed_settings') {
-    const { url, service_key, settings } = body
+    // v3.0.0: fallback ao ambiente quando os campos vêm vazios (oficial → manual)
+    const url = String(body.url || getSupabaseUrl() || '').trim()
+    const service_key = String(body.service_key || getSupabaseSecretKey() || '').trim()
+    const { settings } = body
     try {
       const target = url && service_key
         ? createClient(String(url).replace(/\/$/, ''), service_key, { auth: { persistSession: false } })
@@ -339,9 +357,20 @@ export async function POST(req: NextRequest) {
       const fs = await import('fs')
       const path = await import('path')
       const envPath = path.join(process.cwd(), '.env.local')
-      const lines = Object.entries(envs || {}).map(([k, v]) => `${k}=${String(v).replace(/\n/g, '\\n')}`)
+      // v3.0.0: MERGE em vez de substituição — as variáveis oficiais da
+      // integração (POSTGRES_*, SUPABASE_*, …) já presentes no ficheiro
+      // nunca são apagadas por um guardado parcial do wizard.
+      const existing: Record<string, string> = {}
+      if (fs.existsSync(envPath)) {
+        for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+          const m = line.match(/^([A-Z_0-9]+)=(.*)$/)
+          if (m) existing[m[1]] = m[2]
+        }
+      }
+      Object.assign(existing, Object(envs || {}))
+      const lines = Object.entries(existing).map(([k, v]) => `${k}=${String(v).replace(/\n/g, '\\n')}`)
       fs.writeFileSync(envPath, lines.join('\n') + '\n')
-      return NextResponse.json({ ok: true, message: '.env.local guardado — reinicie o servidor para aplicar' })
+      return NextResponse.json({ ok: true, message: `.env.local guardado (${lines.length} variáveis, merge) — reinicie o servidor para aplicar` })
     } catch (e) {
       return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Falha ao guardar' })
     }

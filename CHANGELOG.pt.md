@@ -10,6 +10,18 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+### Added
+
+- **administração:** o wizard de instalação fala agora as variáveis oficiais. `/api/installer` faz fallback ao ambiente em `test_supabase` / `create_admin` / `seed_settings` quando os campos chegam vazios — resolução oficial → manual via `env-supabase.ts` (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, POSTGRES_URL… antes dos nomes clássicos NEXT_PUBLIC_*/SERVICE_ROLE). Nova `supabaseEnvSources()` rotula cada credencial detectada «oficial» ou «manual» (só rótulos, nunca valores) e os chips do wizard mostram-no; o `save_env` agora faz MERGE no `.env.local` em vez de o substituir, por isso um guardado parcial já não apaga as POSTGRES_*/SUPABASE_* da integração. O instalador CLI (`scripts/installer.mjs`) segue o mesmo contrato: prefills oficial-primeiro, a URI Postgres detectada de POSTGRES_*/SUPABASE_DB_URL (ENTER para usar), credenciais guardadas nos dois nomes (oficial e manual), e o passo do admin pode correr directamente com as credenciais oficiais do ambiente.
+
+### Changed
+
+- **ui:** o redesign continua a fundir-se com o chrome original — novo acento `.carsai-card-lift` (hover que ergue o cartão com sombra tinta da primária e brilho na borda, `color-mix` sobre `--primary`/`--border`, congelado sob `prefers-reduced-motion`) aplicado ao CourseCard (todas as grelhas de cursos da plataforma), aos cartões de posts da home e aos três cartões de download da app; a textura capulana passa também por trás da secção «Cursos em destaque» (como já acontecia no «Porquê»); e os dois círculos brancos genéricos do painel CTA viraram os swooshes orgânicos do redesign a ler `--primary → --chart-1/--chart-2`. Zero cores novas, zero alterações de fonte — cada pintura lê as variáveis de tema.
+
+### Fixed
+
+- **administração:** o selo de versão do wizard deixou de ser um fóssil — o wizard web mostrava um «Carsai LMS v2.27.0» hardcoded (congelado desde a v2.27) e o banner do CLI imprimia «v2.0»; ambos leem agora a versão viva (`APP_VERSION` de `src/lib/version.ts` / package.json) e acompanham a v3.0.0 congelada.
+
 ### Removed
 
 - **geral: o repositório perde o andaime de desenvolvimento — 472 ficheiros mortos, ~48 MB fora da árvore de trabalho.** `scripts/` fica apenas com os nove scripts que a plataforma realmente usa: `gen-app-config.mjs` (prebuild), `build-app-export.mjs` + `cap-android-patch.mjs` (export Android), `bump-version.mjs` + `gen-changelog.mjs` (workflow de release), `carsai-bot.mjs` (análise de código), `smoke.mjs` (testes de fumo), `installer.mjs` (CLI de instalação self-host) e `carsai-discord-bot.mjs` (bot comunitário legado). Todo o resto saiu: ~380 scripts one-off de migração/i18n/docs de versões passadas, a galeria de capturas `scripts/preview/` (5,4 MB), o modelo `scripts/hub-release/` e artefactos de teste perdidos (`.test-*.pdf`, `.qa-*.png`, dumps JSON, lotes antigos de chaves i18n). Também removidos: a pasta `marketing/` de 32 MB (PDFs, vídeos, banners — zero referências no código da app ou no CI), os scripts de runtime do sandbox em `tests/`, os GIFs sem referências em `assets/cosmetics/`, e dois ficheiros obsoletos trackeados em `download/` (já ignorados; o SQL de migração vive em `supabase/migracoes/`). Versão intocada — continua congelada na v3.0.0.

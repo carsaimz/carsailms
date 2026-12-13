@@ -12,6 +12,8 @@ import crypto from 'node:crypto'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
+// v3.0.0: versão lida do package.json — o banner nunca mais envelhece sozinho
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version || '0.0.0'
 
 const C = {
   reset: '\x1b[0m', bold: '\x1b[1m', dim: '\x1b[2m',
@@ -127,7 +129,11 @@ async function vercelDeploy(token, projectName, repo, branch = 'main') {
 async function main() {
   log()
   log(`${C.bold}${C.orange}╔══════════════════════════════════════════════╗${C.reset}`)
-  log(`${C.bold}${C.orange}║        C A R S A I   L M S   v2.0            ║${C.reset}`)
+  {
+    const label = ` C A R S A I   L M S   v${VERSION} `
+    const pad = Math.max(0, 46 - label.length)
+    log(`${C.bold}${C.orange}║${' '.repeat(Math.floor(pad / 2))}${label}${' '.repeat(Math.ceil(pad / 2))}║${C.reset}`)
+  }
   log(`${C.bold}${C.orange}║     Instalador — Carsai Mozambique           ║${C.reset}`)
   log(`${C.bold}${C.orange}╚══════════════════════════════════════════════╝${C.reset}`)
   log(`${C.dim}  Configuração de: Supabase · Firebase · Vercel${C.reset}\n`)
@@ -142,18 +148,27 @@ async function main() {
     info('Configuração existente detectada (.env.local) — ENTER mantém os valores actuais')
   }
 
-  // 1. Supabase
+  // 1. Supabase — v3.0.0: variáveis OFICIAIS primeiro (integração
+  //    Supabase↔Vercel: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY),
+  //    manuais/legadas como fallback — o mesmo contrato do /api/health.
   title('1/6 · Base de dados — Supabase')
-  info('Crie um projecto em https://supabase.com → Settings → API e Database')
-  let sbUrl = await ask('URL do projecto', envs.NEXT_PUBLIC_SUPABASE_URL || '')
-  let sbAnon = await ask('Chave anónima (anon public)', envs.NEXT_PUBLIC_SUPABASE_ANON_KEY || '')
-  let sbService = await askSecret(`Service key (service_role)${envs.SUPABASE_SERVICE_ROLE_KEY ? ' [guardada]' : ''}`) || envs.SUPABASE_SERVICE_ROLE_KEY || ''
+  info('URL/chave: https://supabase.com → Settings → API (ou deixe ENTER se já estão no .env.local)')
+  const sbUrlDef = envs.SUPABASE_URL || envs.NEXT_PUBLIC_SUPABASE_URL || ''
+  const sbAnonDef = envs.SUPABASE_PUBLISHABLE_KEY || envs.SUPABASE_ANON_KEY || envs.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || envs.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+  const svcEnv = envs.SUPABASE_SECRET_KEY || envs.SUPABASE_SERVICE_ROLE_KEY || ''
+  let sbUrl = await ask('URL do projecto', sbUrlDef)
+  let sbAnon = await ask('Chave anónima (publishable/anon)', sbAnonDef)
+  let sbService = await askSecret(`Service key (secret/service_role)${svcEnv ? ' [guardada no ambiente]' : ''}`) || svcEnv
 
   let schemaOk = false
   if (sbUrl && sbService) {
     process.stdout.write(`${C.dim}  a testar ligação…${C.reset}`)
     if (await testSupabase(sbUrl, sbService)) {
       process.stdout.write(`\r${C.green}✔ Ligação ao Supabase OK${C.reset}          \n`)
+      // grava nos dois nomes: oficial (SUPABASE_*) e manual (NEXT_PUBLIC_*/SERVICE_ROLE)
+      envs.SUPABASE_URL = envs.SUPABASE_URL || sbUrl
+      envs.SUPABASE_PUBLISHABLE_KEY = envs.SUPABASE_PUBLISHABLE_KEY || sbAnon
+      envs.SUPABASE_SECRET_KEY = envs.SUPABASE_SECRET_KEY || sbService
       envs.NEXT_PUBLIC_SUPABASE_URL = sbUrl
       envs.NEXT_PUBLIC_SUPABASE_ANON_KEY = sbAnon
       envs.SUPABASE_SERVICE_ROLE_KEY = sbService
@@ -162,10 +177,13 @@ async function main() {
     }
   }
 
-  // 2. Schema
+  // 2. Schema — v3.0.0: a connection string também pode vir do ambiente
+  //    (POSTGRES_URL / POSTGRES_PRISMA_URL / POSTGRES_URL_NON_POOLING da
+  //    integração, ou SUPABASE_DB_URL manual) — ENTER usa a detectada.
   title('2/6 · Importar schema (28 tabelas + RLS)')
-  info('Necessária a Connection String: Supabase → Settings → Database → URI (com password)')
-  const dbUrl = await askSecret('Postgres URI (postgresql://postgres:•••@db.xxx.supabase.co:5432/postgres)')
+  const dbUriEnv = envs.POSTGRES_URL || envs.POSTGRES_PRISMA_URL || envs.POSTGRES_URL_NON_POOLING || envs.SUPABASE_DB_URL || ''
+  info('Connection string: Supabase → Connect → Session pooler — ou ENTER usa a do ambiente' + (dbUriEnv ? ' (detectada ✔)' : ''))
+  const dbUrl = (await askSecret(`Postgres URI${dbUriEnv ? ' [detectada no ambiente]' : ''}`)) || dbUriEnv
   if (dbUrl) {
     process.stdout.write(`${C.dim}  a importar schema…${C.reset}`)
     try {
@@ -190,6 +208,20 @@ async function main() {
     if (email && password) {
       try {
         await createAdmin(sbUrl, sbService, { name, email, password })
+        ok(`Administrador criado: ${email}`)
+      } catch (e) {
+        if (String(e.message).includes('already')) fail('Este e-mail já tem conta')
+        else fail(e.message)
+      }
+    }
+  } else if (envs.SUPABASE_URL && envs.SUPABASE_SECRET_KEY) {
+    // v3.0.0: credenciais oficiais no ambiente chegam para criar o admin
+    const name = await ask('Nome do administrador', 'Administrador Carsai')
+    const email = await ask('E-mail', 'admin@carsai.co.mz')
+    const password = await askSecret('Palavra-passe (min. 6 caracteres)')
+    if (email && password) {
+      try {
+        await createAdmin(envs.SUPABASE_URL, envs.SUPABASE_SECRET_KEY, { name, email, password })
         ok(`Administrador criado: ${email}`)
       } catch (e) {
         if (String(e.message).includes('already')) fail('Este e-mail já tem conta')

@@ -109,3 +109,25 @@ export function supabaseEnvStatus() {
     integrationPostgres: hasIntegrationPostgres(),
   }
 }
+
+/**
+ * v3.0.0: proveniência de cada chave resolvida — «oficial» (nomes injetados
+ * pela integração Supabase↔Vercel: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
+ * SUPABASE_SECRET_KEY, POSTGRES_*) ou «manual» (nomes clássicos colocados à
+ * mão: NEXT_PUBLIC_SUPABASE_*, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL).
+ * Só rótulos — nunca valores. O wizard usa isto para mostrar DE ONDE veio
+ * cada credencial que detectou no ambiente.
+ */
+export function supabaseEnvSources() {
+  const official = 'oficial', manual = 'manual'
+  return {
+    url: s(process.env.SUPABASE_URL) ? official
+      : s(process.env.NEXT_PUBLIC_SUPABASE_URL) ? manual : '',
+    publishableKey: (s(process.env.SUPABASE_PUBLISHABLE_KEY) || s(process.env.SUPABASE_ANON_KEY) || s(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)) ? official
+      : s(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ? manual : '',
+    secretKey: s(process.env.SUPABASE_SECRET_KEY) ? official
+      : s(process.env.SUPABASE_SERVICE_ROLE_KEY) ? manual : '',
+    dbUrl: (s(process.env.POSTGRES_URL) || s(process.env.POSTGRES_PRISMA_URL) || s(process.env.POSTGRES_URL_NON_POOLING) || (s(process.env.POSTGRES_POOLER_HOST) && s(process.env.POSTGRES_PASSWORD))) ? official
+      : s(process.env.SUPABASE_DB_URL) ? manual : '',
+  }
+}

@@ -69,6 +69,24 @@
   100% { background-position: -200% center; }
 }
 
+/* ── Elevação de cartão — assinatura do redesign para cartões clicáveis:
+      o hover ergue o cartão, acende a borda com a primária do tema e
+      projecta uma sombra tinta da própria paleta (sem cinzas novos). ── */
+.carsai-card-lift {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.carsai-card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--primary) 30%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+}
+
+/* Acessibilidade: quem pede menos movimento não vê a elevação. */
+@media (prefers-reduced-motion: reduce) {
+  .carsai-card-lift, .carsai-card-lift:hover { transition: none; transform: none; }
+}
+
 /* Acessibilidade: quem pede menos movimento não vê o brilho animado. */
 @media (prefers-reduced-motion: reduce) {
   .carsai-reveal-text { animation: none; }

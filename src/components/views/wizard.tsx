@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
+import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
 export function WizardPage() {
@@ -33,9 +34,12 @@ export function WizardPage() {
   const [schemaOk, setSchemaOk] = useState(false)
   const [envSynced, setEnvSynced] = useState(false)
   // v2.25: credenciais vindas do ambiente (.env local / Vercel) — sem repetir sempre
+  // v3.0.0: + proveniência («oficial» integração Supabase↔Vercel / «manual»)
   const [envInfo, setEnvInfo] = useState<{
     supabaseUrl?: string | null; anonKey?: string | null; serviceConfigured?: boolean
     dbUrlConfigured?: boolean; accessTokenConfigured?: boolean; projectRef?: string | null
+    integrationPostgres?: boolean
+    sources?: { url?: string; publishableKey?: string; secretKey?: string; dbUrl?: string }
   } | null>(null)
   const [schemaMsg, setSchemaMsg] = useState('')
   // Admin
@@ -48,7 +52,7 @@ export function WizardPage() {
   useEffect(() => {
     fetch('/api/installer').then((r) => r.json()).then((j: {
       supabaseConfigured?: boolean
-      env?: { supabaseUrl?: string | null; anonKey?: string | null; serviceConfigured?: boolean; dbUrlConfigured?: boolean; accessTokenConfigured?: boolean; projectRef?: string | null }
+      env?: { supabaseUrl?: string | null; anonKey?: string | null; serviceConfigured?: boolean; dbUrlConfigured?: boolean; accessTokenConfigured?: boolean; projectRef?: string | null; integrationPostgres?: boolean; sources?: { url?: string; publishableKey?: string; secretKey?: string; dbUrl?: string } }
     }) => {
       if (j.env) {
         setEnvInfo(j.env)
@@ -103,10 +107,13 @@ export function WizardPage() {
 
   // ─── Supabase ────────────────────────────────────────────────
   const testSupabase = async () => {
-    if (!sb.url || !sb.service) return toast.error('Preencha URL e service key')
+    // v3.0.0: campos vazios usam as credenciais do ambiente (oficiais primeiro,
+    // manuais como fallback) — o servidor resolve; nada é pedido duas vezes.
+    if (!sb.url && !envInfo?.supabaseUrl) return toast.error('Preencha a URL do Supabase')
+    if (!sb.service && !envInfo?.serviceConfigured) return toast.error('Preencha a service key (ou configure-a no ambiente)')
     setBusy(true)
     try {
-      const r = await api.installer('test_supabase', { url: sb.url, service_key: sb.service })
+      const r = await api.installer('test_supabase', { url: sb.url || undefined, service_key: sb.service || undefined })
       if (r.ok) toast.success(String(r.message))
       else toast.error(String(r.error))
     } finally { setBusy(false) }
@@ -129,21 +136,32 @@ export function WizardPage() {
   }
 
   const saveEnv = async () => {
-    await api.installer('save_env', { envs: {
-      NEXT_PUBLIC_SUPABASE_URL: sb.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: sb.anon, SUPABASE_SERVICE_ROLE_KEY: sb.service,
-      ...(fb.apiKey ? { NEXT_PUBLIC_FIREBASE_API_KEY: fb.apiKey, NEXT_PUBLIC_FIREBASE_PROJECT_ID: fb.projectId, NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: fb.senderId, NEXT_PUBLIC_FIREBASE_APP_ID: fb.appId } : {}),
-    } })
-    toast.success('.env.local guardado')
+    // v3.0.0: guarda apenas o que foi preenchido (o servidor faz MERGE no
+    // .env.local — variáveis oficiais já presentes nunca são apagadas)
+    const envPatch: Record<string, string> = {}
+    if (sb.url) envPatch.NEXT_PUBLIC_SUPABASE_URL = sb.url
+    if (sb.anon) envPatch.NEXT_PUBLIC_SUPABASE_ANON_KEY = sb.anon
+    if (sb.service) { envPatch.SUPABASE_SERVICE_ROLE_KEY = sb.service; envPatch.SUPABASE_SECRET_KEY = sb.service }
+    if (fb.apiKey) Object.assign(envPatch, {
+      NEXT_PUBLIC_FIREBASE_API_KEY: fb.apiKey, NEXT_PUBLIC_FIREBASE_PROJECT_ID: fb.projectId,
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: fb.senderId, NEXT_PUBLIC_FIREBASE_APP_ID: fb.appId,
+    })
+    if (!Object.keys(envPatch).length) return toast.error('Nada para guardar — preencha algum campo')
+    await api.installer('save_env', { envs: envPatch })
+    toast.success('.env.local guardado (merge)')
   }
 
   /** Sai do passo Supabase: guarda .env.local e sincroniza a Vercel se houver token */
   const finishSupabaseStep = async () => {
     setBusy(true)
     try {
-      if (sb.url && sb.anon && sb.service) {
-        await api.installer('save_env', { envs: {
-          NEXT_PUBLIC_SUPABASE_URL: sb.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: sb.anon, SUPABASE_SERVICE_ROLE_KEY: sb.service,
-        } }).catch(() => {})
+      // v3.0.0: patch parcial — o merge server-side preserva as variáveis oficiais
+      const envPatch: Record<string, string> = {}
+      if (sb.url) envPatch.NEXT_PUBLIC_SUPABASE_URL = sb.url
+      if (sb.anon) envPatch.NEXT_PUBLIC_SUPABASE_ANON_KEY = sb.anon
+      if (sb.service) { envPatch.SUPABASE_SERVICE_ROLE_KEY = sb.service; envPatch.SUPABASE_SECRET_KEY = sb.service }
+      if (Object.keys(envPatch).length) {
+        await api.installer('save_env', { envs: envPatch }).catch(() => {})
         if (vc.token) {
           const ok = await syncVercelEnvs(true)
           setEnvSynced(ok)
@@ -156,14 +174,15 @@ export function WizardPage() {
 
   const createAdmin = async () => {
     if (!admin.name || !admin.email || !admin.password) return toast.error(t('c.error'))
-    if (!sb.url || !sb.service) {
+    // v3.0.0: o ambiente serve de fallback (URL/chave oficiais da integração)
+    if (!sb.url && !envInfo?.supabaseUrl) {
       toast.error(t('wz.dbTitle') + ' — ' + t('wz.supabaseUrl'))
       setStep(1)
       return
     }
     setBusy(true)
     try {
-      const r = await api.installer('create_admin', { url: sb.url, service_key: sb.service, ...admin })
+      const r = await api.installer('create_admin', { url: sb.url || undefined, service_key: sb.service || undefined, ...admin })
       if (!r.ok) { toast.error(String(r.error)); return }
       toast.success(String(r.message))
       setStep(3)
@@ -275,11 +294,12 @@ export function WizardPage() {
                     {envSynced ? `✓ ${t('wz.envSynced')}` : t('wz.autoSyncNote')}
                   </p>
                 )}
-                {/* v2.25: credenciais detectadas no ambiente (.env local / Vercel) */}
+                {/* v2.25: credenciais detectadas no ambiente (.env local / Vercel)
+                    v3.0.0: chips dizem a proveniência — oficial (integração) ou manual */}
                 {envInfo && (envInfo.serviceConfigured || envInfo.dbUrlConfigured || envInfo.accessTokenConfigured) && (
                   <div className="flex flex-wrap gap-1.5" data-testid="wizard-env-chips">
-                    {envInfo.serviceConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🔑 Service key: ambiente</Badge>}
-                    {envInfo.dbUrlConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🗄️ DB URL: ambiente</Badge>}
+                    {envInfo.serviceConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🔑 Service key: ambiente ({envInfo.sources?.secretKey || 'manual'})</Badge>}
+                    {envInfo.dbUrlConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🗄️ DB URL: ambiente{envInfo.integrationPostgres ? ' (POSTGRES_*)' : ''} ({envInfo.sources?.dbUrl || 'manual'})</Badge>}
                     {envInfo.accessTokenConfigured && envInfo.projectRef && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🛠️ Management API: {envInfo.projectRef}</Badge>}
                   </div>
                 )}
@@ -398,7 +418,7 @@ export function WizardPage() {
         </Card>
 
         <div className="flex justify-center mt-5">
-          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v2.27.0 · com.carsaimz.lms</Badge>
+          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v{APP_VERSION} · com.carsaimz.lms</Badge>
         </div>
       </div>
     </div>

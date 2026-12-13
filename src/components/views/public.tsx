@@ -339,8 +339,9 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Cursos em destaque */}
-      <section className="max-w-7xl mx-auto px-4 carsai-section">
+      {/* Cursos em destaque — v3.0.0: textura capulana do redesign a 3% da primária,
+          aplicada à secção tal como no «Porquê» (acrescente, nunca substitui). */}
+      <section className="max-w-7xl mx-auto px-4 carsai-section carsai-pattern-bg">
         <div className="flex items-end justify-between mb-8">
           <Reveal dir="left">
             <div>
@@ -395,7 +396,7 @@ export function HomePage() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {posts.map((p, i) => (
               <Reveal key={p.id} dir="up" delay={(i % 3) * 110} className="h-full [&>*]:h-full">
-                <Card className="cursor-pointer overflow-hidden py-0 hover:shadow-lg transition-shadow"
+                <Card className="cursor-pointer overflow-hidden py-0 carsai-card-lift hover:shadow-lg transition-shadow"
                   onClick={() => navigate(`post/${p.slug || p.id}`)} data-testid="home-post-card">
                   <div className="aspect-video overflow-hidden">
                     {/* v2.86.1: mostra a miniatura do post (thumbnail_base64, a que o editor grava) ou a capa antiga */}
@@ -463,19 +464,19 @@ export function HomePage() {
                 <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">{t('appdl.sub')}</p>
               </div>
               <div className="mt-8 grid gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3">
+                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3 carsai-card-lift">
                   <span className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><Smartphone className="w-6 h-6" /></span>
                   <h3 className="font-bold text-lg">Android</h3>
                   <p className="text-sm text-muted-foreground flex-1">{t('appdl.dAndroid')}</p>
                   <Button variant="outline" className="gap-2" onClick={goDownloads} data-testid="appdl-android">{t('appdl.go')} <ArrowRight className="w-4 h-4" /></Button>
                 </div>
-                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3">
+                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3 carsai-card-lift">
                   <span className="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center"><Monitor className="w-6 h-6" /></span>
                   <h3 className="font-bold text-lg">Windows</h3>
                   <p className="text-sm text-muted-foreground flex-1">{t('appdl.dWindows')}</p>
                   <Button variant="outline" className="gap-2" onClick={goDownloads} data-testid="appdl-windows">{t('appdl.go')} <ArrowRight className="w-4 h-4" /></Button>
                 </div>
-                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3">
+                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3 carsai-card-lift">
                   <span className="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center"><Terminal className="w-6 h-6" /></span>
                   <h3 className="font-bold text-lg">Linux</h3>
                   <p className="text-sm text-muted-foreground flex-1">{t('appdl.dLinux')}</p>
@@ -492,8 +493,11 @@ export function HomePage() {
         <Reveal dir="zoom">
           <div className="carsai-panel-ink rounded-3xl p-10 md:p-14 text-center relative overflow-hidden">
             <div className="carsai-blueprint" aria-hidden />
-            <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-white/10 rounded-full" aria-hidden />
-            <div className="absolute -top-16 -right-10 w-40 h-40 bg-white/10 rounded-full" aria-hidden />
+            {/* v3.0.0: os dois círculos brancos genéricos viram os swooshes orgânicos
+                do redesign — blobs de --primary/--chart-*, a assinatura capulana,
+                dentro do painel-ink original (acrescente, não substitui). */}
+            <div className="carsai-swoosh -bottom-16 -left-16 w-56 h-56" aria-hidden />
+            <div className="carsai-swoosh carsai-swoosh-2 -top-16 -right-10 w-40 h-40" aria-hidden />
             <span className="carsai-eyebrow relative" style={{ color: 'oklch(0.85 0.13 65)' }}>{t('h.eyebrow')}</span>
             <h2 className="carsai-h2 carsai-display font-bold relative mt-3">{t('h.ctaTitle')}</h2>
             <p className="mt-3 text-white/80 max-w-xl mx-auto relative">{t('h.ctaSub')}</p>
