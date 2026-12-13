@@ -7,7 +7,7 @@ import {
   ArrowRight, CheckCircle2, MapPin, Mail, Phone, Facebook, Instagram, Youtube, Send, PlayCircle, FileText, HelpCircle, Trophy,
   Target, Eye, EyeOff, ArrowBigUpDash, Share2, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
-  Code2, Palette, Briefcase, Monitor, Terminal, UserRound, Radio, Video, CalendarClock,
+  Code2, Palette, Briefcase, UserRound, Radio, Video, CalendarClock,
 } from 'lucide-react'
 // v2.163 (EF): fundo «fluido» premium do herói (100% CSS — substitui o three.js)
 import { FluidBackdrop } from '@/components/lms/fluid-backdrop'
@@ -318,7 +318,7 @@ export function HomePage() {
           de /status): cursos publicados, estudantes e certificados emitidos.
           Formadores = contagem distinta sobre a lista COMPLETA de cursos
           publicados. Nada de valores decorativos (o antigo «100%» fixo saiu). */}
-      <section className="border-y bg-muted/40 carsai-section-tight">
+      <section className="border-y bg-muted/40 carsai-section-tight carsai-pattern-bg">
         <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-8">
           {[
             { icon: BookOpen, v: stats ? String(stats.published_courses) : '—', k: 'h.statsCourses' },
@@ -380,7 +380,7 @@ export function HomePage() {
 
       {/* v2.33: Últimos posts — logo abaixo dos cursos em destaque */}
       {posts && posts.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 pb-16" data-testid="home-posts">
+        <section className="max-w-7xl mx-auto px-4 pb-16 carsai-pattern-bg" data-testid="home-posts">
           <div className="flex items-end justify-between mb-8">
             <Reveal dir="right">
               <div>
@@ -450,43 +450,9 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* v2.114.0: secção «baixar aplicativo» — SÓ no site (regra: «só deve
-          aparecer no site»); dentro das apps fica escondida. 3 cartões com os
-          6 tipos reais da página /download-app (release+beta, instalável+
-          portátil, AppImage+deb). */}
-      {webSite && (
-        <section className="max-w-7xl mx-auto px-4 pb-8" data-testid="appdl-section">
-          <Reveal dir="up">
-            <div className="carsai-panel p-8 md:p-10">
-              <div className="text-center">
-                <span className="carsai-chip"><Smartphone className="w-4 h-4" /> {t('h.appBtn')}</span>
-                <h2 className="carsai-h2 carsai-display font-bold mt-4 carsai-reveal-text">{t('appdl.title')}</h2>
-                <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">{t('appdl.sub')}</p>
-              </div>
-              <div className="mt-8 grid gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3 carsai-card-lift">
-                  <span className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><Smartphone className="w-6 h-6" /></span>
-                  <h3 className="font-bold text-lg">Android</h3>
-                  <p className="text-sm text-muted-foreground flex-1">{t('appdl.dAndroid')}</p>
-                  <Button variant="outline" className="gap-2" onClick={goDownloads} data-testid="appdl-android">{t('appdl.go')} <ArrowRight className="w-4 h-4" /></Button>
-                </div>
-                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3 carsai-card-lift">
-                  <span className="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center"><Monitor className="w-6 h-6" /></span>
-                  <h3 className="font-bold text-lg">Windows</h3>
-                  <p className="text-sm text-muted-foreground flex-1">{t('appdl.dWindows')}</p>
-                  <Button variant="outline" className="gap-2" onClick={goDownloads} data-testid="appdl-windows">{t('appdl.go')} <ArrowRight className="w-4 h-4" /></Button>
-                </div>
-                <div className="rounded-2xl border border-border/60 p-6 flex flex-col items-center text-center gap-3 carsai-card-lift">
-                  <span className="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center"><Terminal className="w-6 h-6" /></span>
-                  <h3 className="font-bold text-lg">Linux</h3>
-                  <p className="text-sm text-muted-foreground flex-1">{t('appdl.dLinux')}</p>
-                  <Button variant="outline" className="gap-2" onClick={goDownloads} data-testid="appdl-linux">{t('appdl.go')} <ArrowRight className="w-4 h-4" /></Button>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </section>
-      )}
+      {/* v3.0.0 (pedido do dono): a secção «baixar aplicativo» SAIU do home —
+          a página /download-app continua a existir e o herói mantém o CTA da
+          app; aqui ficava um bloco inteiro a repetir o que o herói já oferece. */}
 
       {/* CTA */}
       <section className="max-w-7xl mx-auto px-4 py-16">

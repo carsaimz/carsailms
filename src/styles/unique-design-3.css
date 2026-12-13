@@ -17,6 +17,19 @@
       componentes originais carregam dormentes — nada é ativado às escondidas.
    ═════════════════════════════════════════════════════════════════════ */
 
+/* ── Textura capulana INTEIRA — variante segura para contentores de scroll.
+      Diferença vital para .carsai-pattern-bg: os pontos pintam-se no PRÓPRIO
+      elemento (background-image), sem pseudo-elemento, sem position, sem
+      overflow — nunca mexe no layout, no sticky nem no scroll. É esta que
+      veste o <main> das áreas autenticadas (fundo em escala global). ── */
+.carsai-texture-bg {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--primary) 5%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
 /* ── Swooshes orgânicos — assinatura do redesign, repintados na paleta
       da marca. Tamanho/posição ficam a cargo do componente (Tailwind). ── */
 .carsai-swoosh {

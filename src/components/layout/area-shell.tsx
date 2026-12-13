@@ -390,7 +390,10 @@ export function AreaShell({ area, items, children }: {
         </aside>
 
         {/* ── Conteúdo (ÚNICO que rola no desktop) ── */}
-        <main className="flex-1 min-w-0 bg-muted/20 lg:overflow-y-auto">
+        {/* v3.0.0 fusão EM GRANDE ESCALA: textura capulana no fundo de TODAS
+            as áreas autenticadas — .carsai-texture-bg pinta no próprio
+            elemento, sem pseudo-elemento, nunca mexe no scroll nem no sticky. */}
+        <main className="flex-1 min-w-0 bg-muted/20 carsai-texture-bg lg:overflow-y-auto">
           <div className="p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>
