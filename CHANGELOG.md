@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ## [Unreleased]
 
+### Removed
+
+- **general: the repo sheds its development scaffolding — 472 dead files, ~48 MB off the working tree.** `scripts/` keeps only the nine scripts the platform actually wires to: `gen-app-config.mjs` (prebuild), `build-app-export.mjs` + `cap-android-patch.mjs` (Android export), `bump-version.mjs` + `gen-changelog.mjs` (release workflow), `carsai-bot.mjs` (code analysis), `smoke.mjs` (smoke tests), `installer.mjs` (self-host CLI) and `carsai-discord-bot.mjs` (legacy community bot). Everything else went: ~380 one-off migration/i18n/doc scripts from past versions, the 5.4 MB `scripts/preview/` screenshot gallery, the `scripts/hub-release/` template and stray test artifacts (`.test-*.pdf`, `.qa-*.png`, JSON dumps, old i18n key batches). Also removed: the 32 MB `marketing/` folder (PDFs, videos, banners — zero references from app code or CI), the orphaned `tests/` sandbox runtime scripts, the unreferenced `assets/cosmetics/` GIFs, and two stale tracked files under `download/` (already gitignored; the migration SQL lives in `supabase/migracoes/`). Version untouched — still frozen at v3.0.0.
+
 ## [v3.0.0] — 2026-12-12
 
 *The owner's verdict softened and a new contract was signed: «It's not as if the redesign was bad — it just needed some elements that had been omitted and authenticity. So you can reuse the redesign within the old, or the old within the new.» And, in the same breath: «Mude versão para v3.0.0 e, a partir de agora, nunca mude versão até eu dizer» — the version jumps the major line and then FREEZES. v3.0.0 is therefore the hybrid milestone: the redesign's capulana signature returns INSIDE the proven v2.178.0 chrome, with every paint reading the platform's own theme variables — the three failure modes of v2.185.x are banned by construction.*

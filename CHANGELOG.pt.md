@@ -10,6 +10,10 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ## [Unreleased]
 
+### Removed
+
+- **geral: o repositório perde o andaime de desenvolvimento — 472 ficheiros mortos, ~48 MB fora da árvore de trabalho.** `scripts/` fica apenas com os nove scripts que a plataforma realmente usa: `gen-app-config.mjs` (prebuild), `build-app-export.mjs` + `cap-android-patch.mjs` (export Android), `bump-version.mjs` + `gen-changelog.mjs` (workflow de release), `carsai-bot.mjs` (análise de código), `smoke.mjs` (testes de fumo), `installer.mjs` (CLI de instalação self-host) e `carsai-discord-bot.mjs` (bot comunitário legado). Todo o resto saiu: ~380 scripts one-off de migração/i18n/docs de versões passadas, a galeria de capturas `scripts/preview/` (5,4 MB), o modelo `scripts/hub-release/` e artefactos de teste perdidos (`.test-*.pdf`, `.qa-*.png`, dumps JSON, lotes antigos de chaves i18n). Também removidos: a pasta `marketing/` de 32 MB (PDFs, vídeos, banners — zero referências no código da app ou no CI), os scripts de runtime do sandbox em `tests/`, os GIFs sem referências em `assets/cosmetics/`, e dois ficheiros obsoletos trackeados em `download/` (já ignorados; o SQL de migração vive em `supabase/migracoes/`). Versão intocada — continua congelada na v3.0.0.
+
 ## [v3.0.0] — 2026-12-12
 
 *O veredicto do dono abrandou e um novo contrato foi assinado: «Não é como se redesign fosse ruim, só precisava de alguns elementos que tinham sido omitidos e autenticidade. Então pode reaproveitar o redesign dentro do antigo ou antigo dentro do novo.» E, na mesma frase: «Mude versão para v3.0.0 e, a partir de agora, nunca mude versão até eu dizer» — a versão salta a linha maior e depois CONGELA. A v3.0.0 é, por isso, o marco do casamento: a assinatura capulana do redesign volta a entrar DENTRO do chrome v2.178.0 provado, com cada pintura a ler as variáveis de tema da própria plataforma — os três modos de falha de v2.185.x ficam banidos por construção.*
