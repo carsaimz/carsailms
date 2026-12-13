@@ -542,7 +542,7 @@ export function InstructorDashboard() {
       <MemberCardTeaser testid="instructor-my-card" />
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Card className="py-0"><CardContent className="p-6">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
           <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
           <div className="space-y-3">
             {(data.students_by_course || []).map((c, i) => (
@@ -557,7 +557,7 @@ export function InstructorDashboard() {
           </div>
         </CardContent></Card>
 
-        <Card className="py-0"><CardContent className="p-6">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
           <h3 className="font-semibold mb-4">{t('in.recentEnroll')}</h3>
           <div className="space-y-2.5 max-h-64 overflow-y-auto">
             {(data.recent || []).map((e, i) => (
@@ -1337,7 +1337,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       {/* v2.169 (EM): TIPO DE CURSO — a separação pedida: cursos normais têm aulas
           FIXAS (sem ao vivo); o tipo «ao vivo» só tem aulas AGENDADAS. Explicação
           sempre à vista; a escolha FIXA quando o curso já tem aulas. */}
-      <Card className="py-0"><CardContent className="p-5 space-y-3" data-testid="course-type-card">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-3" data-testid="course-type-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label>{t('cty.title')}</Label>
           {typeLocked && <Badge variant="outline" className="text-[11px] gap-1"><Lock className="w-3 h-3" />{t('cty.locked')}</Badge>}
@@ -1362,7 +1362,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       </CardContent></Card>
 
       {/* Meta */}
-      <Card className="py-0"><CardContent className="p-6 space-y-4">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
         <div><Label>{t('in.courseTitle')} *</Label>
           <Input value={meta.title || ''} onChange={(e) => setMeta({ ...meta, title: e.target.value })} className="mt-1.5" data-testid="course-title" /></div>
         {/* v2.77: slug editável — endereço público /c/[slug] (pedido do produto) */}
@@ -1447,7 +1447,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 
       {/* Aulas */}
       {!isNew && (
-        <Card className="py-0"><CardContent className="p-6">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">{t('in.lessons')} ({lessons.length})</h3>
             <div className="flex gap-2 flex-wrap">
@@ -2189,7 +2189,7 @@ export function InstructorStudents() {
           parou ≥21 dias / devagar ≥7 dias com <25%); uma mensagem directa abre a
           conversa — o texto fica sempre ao critério do formador */}
       {risk && risk.length > 0 && (
-        <Card className="py-0 border-amber-500/40" data-testid="at-risk-panel">
+        <Card className="py-0 border-amber-500/40 carsai-card-glow" data-testid="at-risk-panel">
           <CardContent className="p-4 space-y-3">
             <div>
               <h2 className="font-semibold flex items-center gap-2">
@@ -2228,7 +2228,7 @@ export function InstructorStudents() {
         </Card>
       )}
       {data.length === 0 ? <Empty icon={Users} title={t('c.noData')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm min-w-[640px]">
             <thead><tr className="border-b bg-muted/50 text-left">
               <th className="px-4 py-3 font-medium">{t('c.name')}</th>
@@ -2358,7 +2358,7 @@ export function InstructorGradebook() {
       ) : data.quizzes.length === 0 ? (
         <div className="space-y-4">
           <Empty icon={HelpCircle} title={t('gb.noQuizzes')} />
-          <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
             <table className="w-full text-sm min-w-[560px]">
               <thead><tr className="border-b bg-muted/50 text-left">
                 <th className="px-4 py-3 font-medium">{t('c.name')}</th>
@@ -2380,7 +2380,7 @@ export function InstructorGradebook() {
           </CardContent></Card>
         </div>
       ) : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm min-w-[720px]" data-testid="gradebook-table">
             <thead><tr className="border-b bg-muted/50 text-left">
               <th className="px-4 py-3 font-medium sticky left-0 bg-muted/50 min-w-[180px]">{t('c.name')}</th>
@@ -2466,7 +2466,7 @@ export function InstructorEarnings() {
     <div className="max-w-5xl mx-auto space-y-5" data-testid="instructor-earnings">
       <h1 className="text-2xl font-bold">{t('n.earnings')}</h1>
       {/* v2.32: herói = saldo disponível para saque (líquido) */}
-      <Card className="py-0 border-emerald-500/30 bg-emerald-500/5"><CardContent className="p-5 flex flex-wrap items-center gap-4">
+      <Card className="py-0 border-emerald-500/30 bg-emerald-500/5 carsai-card-glow"><CardContent className="p-5 flex flex-wrap items-center gap-4">
         <div className="w-12 h-12 rounded-full flex items-center justify-center bg-emerald-500/10 shrink-0"><Wallet className="w-6 h-6 text-emerald-500" /></div>
         <div className="flex-1 min-w-40">
           <p className="text-xs text-muted-foreground">{t('wd.available')}</p>
@@ -2482,13 +2482,13 @@ export function InstructorEarnings() {
         <StatCard icon={CheckCircle2} label={t('wd.paidSum')} value={fmtMoney(s.paid_total)} tone="green" />
       </div>
       {/* v2.31: regra de comissões pessoal (20/25% independente · 10%+10% instituição) */}
-      <Card className="py-0 border-emerald-500/20 bg-emerald-500/5"><CardContent className="p-4">
+      <Card className="py-0 border-emerald-500/20 bg-emerald-500/5 carsai-card-glow"><CardContent className="p-4">
         <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-emerald-500" /> {t('wd.rulesTitle')}</p>
         <p className="text-xs text-muted-foreground mt-1">{t('wd.rulesBody')}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{verified ? t('cm.rulesVerified') : t('cm.rulesUnverified')}</p>
       </CardContent></Card>
       {/* v2.32: tabela de inscrições mostra o LÍQUIDO em destaque (bruto só como referência ténue) */}
-      <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+      <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
         <table className="w-full text-sm">
           <thead><tr className="border-b bg-muted/50 text-left">
             <th className="px-4 py-3 font-medium">{t('c.date')}</th>
@@ -2520,7 +2520,7 @@ export function InstructorEarnings() {
       </CardContent></Card>
       {/* v2.31: últimas repartições (ledger) — líquido em destaque */}
       {myRows.length > 0 && (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <div className="px-4 py-3 border-b bg-muted/30 text-sm font-medium">{t('cm.recentSplits')}</div>
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-muted/50 text-left">
@@ -2643,14 +2643,14 @@ export function InstructorWithdrawals() {
         <StatCard icon={CheckCircle2} label={t('wd.paidSum')} value={fmtMoney(s.paid_total)} tone="violet" />
       </div>
 
-      <Card className="py-0 border-emerald-500/20 bg-emerald-500/5"><CardContent className="p-4">
+      <Card className="py-0 border-emerald-500/20 bg-emerald-500/5 carsai-card-glow"><CardContent className="p-4">
         <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-emerald-500" /> {t('wd.rulesTitle')}</p>
         <p className="text-xs text-muted-foreground mt-1">{t('wd.rulesBody')}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{t('wd.minHint').replace('{min}', String(s.min_amount)).replace('{avail}', fmtMoney(s.available))}</p>
       </CardContent></Card>
 
       {/* métodos de pagamento */}
-      <Card className="py-0"><CardContent className="p-4 sm:p-5">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-semibold">{t('wd.methods')}</h3>
@@ -2691,7 +2691,7 @@ export function InstructorWithdrawals() {
       </Button>
 
       {/* histórico */}
-      <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+      <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
         <div className="px-4 py-3 border-b bg-muted/30 text-sm font-medium">{t('wd.history')}</div>
         {ov.withdrawals.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t('wd.noWithdrawals')}</p>
@@ -2796,7 +2796,7 @@ export function InstructorReviews() {
       {reviews.length === 0 ? <Empty icon={Star} title={t('co.noReviews')} /> : (
         <div className="space-y-3">
           {reviews.map((r) => (
-            <Card key={r.id} className="py-0"><CardContent className="p-4">
+            <Card key={r.id} className="py-0 carsai-card-glow"><CardContent className="p-4">
               <div className="flex items-center gap-2">
                 <div className="flex">{[...Array(5)].map((_, i) => <Star key={i} className={`w-4 h-4 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />)}</div>
                 <p className="text-sm font-medium">{r.user_name}</p>
@@ -3104,7 +3104,7 @@ export function InstructorAssessments() {
         quizzes.length === 0 ? <Empty icon={HelpCircle} title={t('av.noQuizzes')} action={<Button onClick={() => openBuilder()}>{t('in.newQuiz')}</Button>} /> : (
           <div className="space-y-3">
             {quizzes.map((x) => (
-              <Card key={x.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+              <Card key={x.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
                 <span className="text-orange-600"><HelpCircle className="w-5 h-5" /></span>
                 <div className="flex-1 min-w-52">
                   <p className="font-semibold">{x.title}</p>
@@ -3139,7 +3139,7 @@ export function InstructorAssessments() {
         asgs.length === 0 ? <Empty icon={ClipboardList} title={t('av.noAssignments')} /> : (
           <div className="space-y-3">
             {asgs.map((a) => (
-              <Card key={a.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+              <Card key={a.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
                 <span className="text-orange-600"><ClipboardList className="w-5 h-5" /></span>
                 <div className="flex-1 min-w-52">
                   <p className="font-semibold">{a.title}</p>
@@ -3279,7 +3279,7 @@ export function InstructorLive() {
             <h2 className="text-sm font-semibold text-muted-foreground uppercase">{t('live.upcomingTitle')} ({upcoming.length})</h2>
             {upcoming.length === 0 && <p className="text-sm text-muted-foreground">{t('live.none')}</p>}
             {upcoming.map((r) => (
-              <Card key={r.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+              <Card key={r.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
                 <span className="text-rose-500"><Radio className="w-5 h-5" /></span>
                 <div className="flex-1 min-w-52">
                   <p className="font-semibold">{r.title}</p>
@@ -3312,7 +3312,7 @@ export function InstructorLive() {
             <div className="space-y-3">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase">{t('live.pastTitle')} ({past.length})</h2>
               {past.slice(0, 12).map((r) => (
-                <Card key={r.id} className="py-0 opacity-75"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                <Card key={r.id} className="py-0 opacity-75 carsai-card-glow"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                   <span className="text-muted-foreground"><Radio className="w-4 h-4" /></span>
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium truncate">{r.title}</p>
@@ -3404,7 +3404,7 @@ export function InstructorProfile() {
         ) : (
           <div className="space-y-2.5">
             {courses.slice(0, 6).map((c) => (
-              <Card key={c.id} className="py-0">
+              <Card key={c.id} className="py-0 carsai-card-glow">
                 <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium line-clamp-1">{c.title}</p>
@@ -3427,7 +3427,7 @@ export function InstructorProfile() {
         {!stats?.recent?.length ? <Empty icon={Users} title={t('c.noData')} /> : (
           <div className="space-y-2.5">
             {stats.recent.slice(0, 5).map((e) => (
-              <Card key={e.id} className="py-0">
+              <Card key={e.id} className="py-0 carsai-card-glow">
                 <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium truncate">{e.student_name || '—'}</p>
@@ -3511,7 +3511,7 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
   const flagged = (rows || []).filter((r) => r.hidden && r.mod_source === 'ai').length
 
   return (
-    <Card className="py-0" data-testid="instructor-qa">
+    <Card className="py-0 carsai-card-glow" data-testid="instructor-qa">
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.instructorTitle')}</h2>
@@ -3626,7 +3626,7 @@ export function InstructorReports() {
       </div>
 
       {/* retenção por curso */}
-      <Card className="py-0">
+      <Card className="py-0 carsai-card-glow">
         <CardContent className="p-4">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="font-semibold text-sm flex items-center gap-2"><TrendingUp className="w-4 h-4 text-orange-500" /> {t('rp.retention')}</h2>
@@ -3682,7 +3682,7 @@ export function InstructorReports() {
 
       <div className="grid lg:grid-cols-2 gap-5">
         {/* médias por quiz */}
-        <Card className="py-0">
+        <Card className="py-0 carsai-card-glow">
           <CardContent className="p-4">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="font-semibold text-sm flex items-center gap-2"><HelpCircle className="w-4 h-4 text-orange-500" /> {t('rp.quizzes')}</h2>
@@ -3717,7 +3717,7 @@ export function InstructorReports() {
         </Card>
 
         {/* aulas mais assistidas */}
-        <Card className="py-0">
+        <Card className="py-0 carsai-card-glow">
           <CardContent className="p-4">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="font-semibold text-sm flex items-center gap-2"><Eye className="w-4 h-4 text-orange-500" /> {t('rp.lessons')}</h2>

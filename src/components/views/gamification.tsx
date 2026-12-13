@@ -91,7 +91,7 @@ export function GamificationPage() {
       </div>
 
       {/* v2.9: Streak — banner de constância */}
-      <Card className="py-0 border-orange-500/30 bg-gradient-to-r from-orange-500/10 to-rose-500/10">
+      <Card className="py-0 border-orange-500/30 bg-gradient-to-r from-orange-500/10 to-rose-500/10 carsai-card-glow carsai-pattern-bg">
         <CardContent className="p-5 flex flex-wrap items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shrink-0">
             <Flame className="w-6 h-6" />
@@ -121,7 +121,7 @@ export function GamificationPage() {
               const Icon = ACTION_ICONS[d.action] || Target
               const pct = Math.round((d.progress / d.target) * 100)
               return (
-                <Card key={d.id} className={`py-0 ${d.claimed ? 'border-green-500/40 bg-green-500/5' : d.completed ? 'border-amber-400/50 bg-amber-500/5' : ''}`} data-testid={`challenge-${d.id}`}>
+                <Card key={d.id} className={`py-0 ${d.claimed ? 'border-green-500/40 bg-green-500/5' : d.completed ? 'border-amber-400/50 bg-amber-500/5' : ''} carsai-card-glow`} data-testid={`challenge-${d.id}`}>
                   <CardContent className="p-4 space-y-2.5">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
@@ -148,7 +148,7 @@ export function GamificationPage() {
       </div>
 
       {/* Como ganhar pontos */}
-      <Card className="py-0">
+      <Card className="py-0 carsai-card-glow">
         <CardContent className="p-5 space-y-3">
           <h2 className="font-semibold">{t('gm.howTo')}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center text-sm">
@@ -293,7 +293,7 @@ export function AchievementsPage() {
       </div>
 
       {/* Progresso de colecção */}
-      <Card className="py-0 border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-orange-500/5">
+      <Card className="py-0 border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-orange-500/5 carsai-card-glow">
         <CardContent className="p-5 space-y-2.5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="font-semibold">{t('ac.collection')}</p>
@@ -337,7 +337,7 @@ export function AchievementsPage() {
                 const earned = earnedIds.has(b.code)
                 const shape = badgeShapeStyle(b.shape || 'circle')
                 return (
-                  <Card key={b.id} className={`py-0 ${earned ? 'border-amber-400/60 bg-amber-500/5' : 'opacity-60'}`} data-testid={`achv-${b.code}`}>
+                  <Card key={b.id} className={`py-0 ${earned ? 'border-amber-400/60 bg-amber-500/5' : 'opacity-60'} carsai-card-glow`} data-testid={`achv-${b.code}`}>
                     <CardContent className="p-4 text-center space-y-2">
                       <div
                         className={`w-12 h-12 mx-auto flex items-center justify-center ${earned ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-white' : 'bg-muted text-muted-foreground'}`}
@@ -422,7 +422,7 @@ function CategoryPodium() {
       <p className="text-xs text-muted-foreground">{t('pod.hint')}</p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {[...byCat.entries()].filter(([name]) => rows.some((r) => r.category_name === name && r.period_ym === period)).map(([catName, list]) => (
-          <Card key={catName} className="py-0" data-testid={`podium-${catName}`}>
+          <Card key={catName} className="py-0 carsai-card-lift" data-testid={`podium-${catName}`}>
             <CardContent className="p-4 space-y-2.5">
               <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-orange-500" /> {catName}</p>
               {list

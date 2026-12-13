@@ -212,7 +212,7 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
   // v3.0.0 fusão: elevação de cartão do redesign nos cartões de estatística —
   // hover ergue e acende a borda com a primária do tema (sem cores novas)
   return (
-    <Card className="py-0 carsai-card-lift">
+    <Card className="py-0 carsai-card-lift carsai-pattern-bg">
       {/* v2.39: no telemóvel o ícone passa PARA CIMA do texto — cartões pequenos
           com grelhas apertadas faziam o texto quebrar letra a letra ou cortar
           com "…". Sem truncate: o texto quebra por palavras, nunca por letras. */}
@@ -585,7 +585,7 @@ export function Loading({ label }: { label?: string }) {
 export function Empty({ icon: Icon = BookOpen, title, action }: { icon?: React.ComponentType<{ className?: string }>; title: string; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground text-center">
-      <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center">
+      <div className="w-16 h-16 rounded-2xl bg-secondary carsai-pattern-bg flex items-center justify-center">
         <Icon className="w-8 h-8" />
       </div>
       <p className="text-sm max-w-xs">{title}</p>
@@ -601,7 +601,7 @@ export function SectionTitle({ icon: Icon, title }: { icon: React.ComponentType<
   return (
     <div className="flex flex-col items-center text-center gap-2.5 mb-2">
       <span className="carsai-breathe w-11 h-11 rounded-2xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><Icon className="w-5 h-5" /></span>
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h2 className="text-xl font-semibold carsai-reveal-text">{title}</h2>
     </div>
   )
 }

@@ -237,7 +237,7 @@ export function PartnersPage() {
                 <SectionTitle icon={s.icon} title={s.title} />
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
                   {list.map((p) => (
-                    <Card key={p.id} className="py-0"><CardContent className="p-5">
+                    <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-5">
                       <div className="flex items-center gap-3">
                         {p.logo_base64 ? (
                           <B64Image src={p.logo_base64} alt={p.name} className="w-11 h-11 rounded-xl object-contain bg-secondary" />
@@ -267,7 +267,7 @@ export function PartnersPage() {
       )}
 
       {/* Candidatura */}
-      <Card className="py-0 mt-12 border-dashed"><CardContent className="p-8">
+      <Card className="py-0 mt-12 border-dashed carsai-card-glow"><CardContent className="p-8">
         <div className="max-w-xl mx-auto">
           <h2 className="text-xl font-bold text-center">{t('pa.become')}</h2>
           <p className="text-sm text-muted-foreground text-center mt-1.5">{t('pa.becomeSub')}</p>
@@ -396,7 +396,7 @@ export function DonatePage() {
       </div>
 
       {/* Barra de progresso / impacto real */}
-      <Card className="py-0 mt-8 bg-gradient-to-r from-orange-500/10 to-rose-500/10 border-orange-500/20">
+      <Card className="py-0 mt-8 bg-gradient-to-r from-orange-500/10 to-rose-500/10 border-orange-500/20 carsai-card-glow">
         <CardContent className="p-6">
           <div className="grid sm:grid-cols-3 gap-4 text-center">
             <div>
@@ -463,7 +463,7 @@ export function DonatePage() {
               <p className="text-xs text-muted-foreground mt-2">{t('dn.autoHint')}</p>
             </div>
           )}
-          <Card className="py-0 mt-4"><CardContent className="p-6 space-y-4" data-testid="donation-form">
+          <Card className="py-0 mt-4 carsai-card-glow"><CardContent className="p-6 space-y-4" data-testid="donation-form">
             <div>
               <Label>{t('dn.amount')} *</Label>
               <div className="flex flex-wrap gap-2 mt-2">
@@ -538,7 +538,7 @@ export function DonatePage() {
           </CardContent></Card>
 
           {String(settings.donation_info || '') && (
-            <Card className="py-0 mt-6"><CardContent className="p-6">
+            <Card className="py-0 mt-6 carsai-card-glow"><CardContent className="p-6">
               <h3 className="font-semibold flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-600" /> {t('dn.info')}</h3>
               <p className="text-sm text-muted-foreground mt-2 leading-relaxed whitespace-pre-wrap">{String(settings.donation_info)}</p>
             </CardContent></Card>

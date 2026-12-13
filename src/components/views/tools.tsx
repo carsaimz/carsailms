@@ -201,7 +201,7 @@ function NotesTool() {
       {notes.length ? (
         <div className="space-y-2">
           {notes.map((n) => (
-            <Card key={n.id} className="py-0">
+            <Card key={n.id} className="py-0 carsai-card-glow">
               <CardContent className="p-3.5">
                 <p className="text-sm whitespace-pre-wrap leading-relaxed">{n.body}</p>
                 <div className="flex items-center justify-between mt-2.5">
@@ -258,7 +258,7 @@ function VerifyTool() {
       </div>
       {error && <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2">{error}</p>}
       {result && (
-        <Card className={cn('py-0 border-2', result.found ? 'border-emerald-500/40' : 'border-rose-500/40')} data-testid="verify-result">
+        <Card className={cn('py-0 border-2 carsai-card-glow', result.found ? 'border-emerald-500/40' : 'border-rose-500/40')} data-testid="verify-result">
           <CardContent className="p-5">
             {result.found ? (
               <div className="space-y-2.5">
@@ -301,7 +301,7 @@ function CurrencyTool() {
         <div className="flex items-end"><Button variant={dir === 'mzn2usd' ? 'default' : 'outline'} size="sm" className="h-10" onClick={() => setDir('mzn2usd')}>MZN → USD</Button></div>
         <div className="flex items-end"><Button variant={dir === 'usd2mzn' ? 'default' : 'outline'} size="sm" className="h-10" onClick={() => setDir('usd2mzn')}>USD → MZN</Button></div>
       </div>
-      <Card className="py-0 border-primary/30 bg-primary/5"><CardContent className="p-5 text-center">
+      <Card className="py-0 border-primary/30 bg-primary/5 carsai-card-glow"><CardContent className="p-5 text-center">
         <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{t('tl.curResult')}</p>
         <p className="text-3xl font-bold mt-1 tabular-nums" data-testid="currency-result">{dir === 'mzn2usd' ? fmt(out, 'USD') : fmt(out, 'MZN')}</p>
         <p className="text-xs text-muted-foreground mt-2">1 USD = {rate.toLocaleString('pt-PT', { maximumFractionDigits: 4 })} MZN · {t('tl.curRateNote')}</p>
@@ -354,15 +354,15 @@ function GradeTool() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="py-0"><CardContent className="p-4 text-center">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 text-center">
           <p className="text-[11px] text-muted-foreground">{t('tl.gradeDone')}</p>
           <p className="text-2xl font-bold tabular-nums">{avg.toFixed(1)}</p>
           <p className="text-[11px] text-muted-foreground">{doneWeight}% · {totalWeight}%</p>
         </CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 text-center">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 text-center">
           <p className="text-[11px] text-muted-foreground">{t('tl.gradeTarget')}</p>
           <Input type="number" min={0} max={20} step="0.5" value={target} onChange={(e) => setTarget(Math.max(0, Math.min(20, Number(e.target.value) || 10)))} className="mt-1 text-center font-bold" /></CardContent></Card>
-        <Card className={cn('py-0', pass ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-500/40 bg-amber-500/5')}><CardContent className="p-4 text-center">
+        <Card className={cn('py-0 carsai-card-glow', pass ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-500/40 bg-amber-500/5')}><CardContent className="p-4 text-center">
           <p className="text-[11px] text-muted-foreground">{t('tl.gradeNeeded')}</p>
           <p className="text-2xl font-bold tabular-nums" data-testid="grade-needed">{needed === null ? '—' : (Math.max(0, Math.min(20, needed))).toFixed(1)}</p>
           <p className="text-[11px] text-muted-foreground">{restWeight}%</p>
@@ -413,9 +413,9 @@ function ChecklistTool() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Card className="py-0"><CardContent className="p-3 text-center"><p className="text-xl font-bold">{stats.total - stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkPending')}</p></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-3 text-center"><p className="text-xl font-bold text-emerald-600">{stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkDone')}</p></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-3 text-center"><p className={cn('text-xl font-bold', stats.overdue ? 'text-rose-600' : '')}>{stats.overdue}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkOverdue')}</p></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-3 text-center"><p className="text-xl font-bold">{stats.total - stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkPending')}</p></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-3 text-center"><p className="text-xl font-bold text-emerald-600">{stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkDone')}</p></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-3 text-center"><p className={cn('text-xl font-bold', stats.overdue ? 'text-rose-600' : '')}>{stats.overdue}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkOverdue')}</p></CardContent></Card>
       </div>
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-muted-foreground"><span>{t('tl.checkProgress')}</span><span>{stats.pct}%</span></div>
@@ -674,7 +674,7 @@ export function ToolsPage() {
             </div>
           </div>
         )}
-        <Card className="py-0"><CardContent className="p-5 sm:p-6"><View /></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-5 sm:p-6"><View /></CardContent></Card>
       </div>
     )
   }

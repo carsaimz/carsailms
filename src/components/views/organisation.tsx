@@ -109,14 +109,14 @@ export function OrganisationDashboard() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Users className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold">{stats.members}</p><p className="text-[11px] text-muted-foreground">{t('org.statMembers')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><BookOpen className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold">{stats.courses}</p><p className="text-[11px] text-muted-foreground">{t('org.statCourses')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><GraduationCap className="w-7 h-7 text-emerald-500" /><div><p className="text-lg font-bold">{stats.students}</p><p className="text-[11px] text-muted-foreground">{t('org.statStudents')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(stats.institution_amount)}</p><p className="text-[11px] text-muted-foreground">{t('org.statRevenue')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Users className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold">{stats.members}</p><p className="text-[11px] text-muted-foreground">{t('org.statMembers')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><BookOpen className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold">{stats.courses}</p><p className="text-[11px] text-muted-foreground">{t('org.statCourses')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><GraduationCap className="w-7 h-7 text-emerald-500" /><div><p className="text-lg font-bold">{stats.students}</p><p className="text-[11px] text-muted-foreground">{t('org.statStudents')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(stats.institution_amount)}</p><p className="text-[11px] text-muted-foreground">{t('org.statRevenue')}</p></div></CardContent></Card>
       </div>
 
       {isOwner && requests_list.length > 0 && (
-        <Card className="py-0 border-amber-500/40 bg-amber-500/5"><CardContent className="p-5">
+        <Card className="py-0 border-amber-500/40 bg-amber-500/5 carsai-card-glow"><CardContent className="p-5">
           <h3 className="font-semibold mb-3">{t('org.pendingRequests')} ({requests_list.length})</h3>
           <div className="space-y-2">
             {requests_list.map((r) => (
@@ -144,7 +144,7 @@ export function OrganisationDashboard() {
         </CardContent></Card>
       )}
 
-      <Card className="py-0"><CardContent className="p-5">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5">
         <h3 className="font-semibold mb-3">{t('org.recentEnrollments')}</h3>
         {recent_enrollments.length === 0 ? <p className="text-sm text-muted-foreground">{t('org.noneYet')}</p> : (
           <div className="space-y-1.5">
@@ -186,7 +186,7 @@ export function OrganisationMembers() {
       </div>
 
       {isOwner && data.requests_list.length > 0 && (
-        <Card className="py-0 border-amber-500/40"><CardContent className="p-5">
+        <Card className="py-0 border-amber-500/40 carsai-card-glow"><CardContent className="p-5">
           <h3 className="font-semibold mb-3">{t('ins.requests')} ({data.requests_list.length})</h3>
           <div className="space-y-2">
             {data.requests_list.map((r) => (
@@ -337,7 +337,7 @@ function OrgStudentAccounts({ institutionId, institution }: { institutionId: str
   if (rows === null) return <Loading />
   const students = rows.filter((r) => r.member_role === 'student')
   return (
-    <Card className="py-0" data-testid="org-student-accounts">
+    <Card className="py-0 carsai-card-glow" data-testid="org-student-accounts">
       <CardContent className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -489,7 +489,7 @@ function MembersList({ institutionId, onRemove }: { institutionId: string; onRem
   if (!rows) return <Loading />
   if (rows.length === 0) return <Empty icon={Users} title={t('ins.noneYet')} />
   return (
-    <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+    <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
       <table className="w-full text-sm">
         <thead><tr className="border-b bg-secondary/30 text-left">
           <th className="px-4 py-2.5 font-medium">{t('c.name')}</th>
@@ -560,7 +560,7 @@ export function OrganisationCourses() {
       </div>
 
       {filtered.length === 0 ? <Empty icon={BookOpen} title={t('org.noneYet')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-48">{t('tl.course')}</th>
@@ -613,7 +613,7 @@ export function OrganisationLessons() {
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" />
       </div>
       {filtered.length === 0 ? <Empty icon={ListVideo} title={t('org.noneYet')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-44">{t('ls.title')}</th>
@@ -659,7 +659,7 @@ export function OrganisationAudits() {
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('c.search')} className="pl-9" />
       </div>
       {filtered.length === 0 ? <Empty icon={ScrollText} title={t('org.noneYet')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium">{t('mt.date')}</th>
@@ -731,7 +731,7 @@ export function OrganisationCommunication() {
         <p className="text-sm text-muted-foreground mt-1">{t('org.commSub')}</p>
       </div>
 
-      <Card className="py-0"><CardContent className="p-5 space-y-3">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-3">
         <h3 className="font-semibold">{t('org.newMessage')}</h3>
         <div><Label>{t('n.title')} *</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1" /></div>
         <div><Label>{t('c.message')} *</Label><Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} className="mt-1" /></div>
@@ -744,7 +744,7 @@ export function OrganisationCommunication() {
         </TabsList>
         <TabsContent value={tab} className="mt-4">
           {list.length === 0 ? <Empty icon={Users} title={t('org.noneYet')} /> : (
-            <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+            <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
               <table className="w-full text-sm">
                 <thead><tr className="border-b bg-secondary/30 text-left">
                   <th className="px-4 py-2.5 font-medium">{t('c.name')}</th>
@@ -798,12 +798,12 @@ export function OrganisationEarnings() {
         <p className="text-sm text-muted-foreground mt-1">{t('org.earningsSub')}</p>
       </div>
       <div className="grid grid-cols-3 gap-4">
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Percent className="w-7 h-7 text-emerald-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('platform_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.platform')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Building2 className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('institution_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.institution')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('instructor_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.instructor')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Percent className="w-7 h-7 text-emerald-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('platform_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.platform')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Building2 className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('institution_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.institution')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('instructor_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.instructor')}</p></div></CardContent></Card>
       </div>
       {rows.length === 0 ? <Empty icon={Wallet} title={t('cm.noEntries')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-36">{t('cm.item')}</th>
@@ -875,7 +875,7 @@ export function OrganisationSettings() {
         <h1 className="text-2xl font-bold flex items-center gap-2"><Settings className="w-6 h-6 text-teal-500" /> {t('org.settingsTitle')}</h1>
         <p className="text-sm text-muted-foreground mt-1">{t('org.settingsSub')}</p>
       </div>
-      <Card className="py-0"><CardContent className="p-5 space-y-4">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-4">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-secondary/60 flex items-center justify-center overflow-hidden shrink-0">
             {form.logo_base64

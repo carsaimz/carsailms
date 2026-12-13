@@ -289,7 +289,7 @@ export function ShopPage() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><ShoppingBag className="w-6 h-6 text-orange-500" /> {t('shop.title')}</h1>
           <p className="text-muted-foreground mt-1">{t('shop.subtitle')}</p>
         </div>
-        <Card className="py-0">
+        <Card className="py-0 carsai-card-glow">
           <CardContent className="px-5 py-3 flex items-center gap-3">
             <Coins className="w-6 h-6 text-amber-500" />
             <div>
@@ -304,7 +304,7 @@ export function ShopPage() {
       {!items ? <Loading /> : items.length === 0 ? <Empty icon={ShoppingBag} title={t('shop.empty')} /> : (
         <>
           {/* v2.29: filtros — cada aba aplica os seus (categoria/raridade/pesquisa/toggles/ordenação) */}
-          <Card className="py-0" data-testid="shop-filters">
+          <Card className="py-0 carsai-card-glow" data-testid="shop-filters">
             <CardContent className="p-4 space-y-3">
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 <div className="relative">
@@ -583,7 +583,7 @@ export function ShopAdmin() {
       {!items ? <Loading /> : items.length === 0 ? <Empty icon={ShoppingBag} title={t('shop.empty')} /> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((item) => (
-            <Card key={item.id} className="py-0">
+            <Card key={item.id} className="py-0 carsai-card-glow">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -619,7 +619,7 @@ export function ShopAdmin() {
       )}
 
       {/* v2.53 — V-3: pacotes de cosméticos com desconto */}
-      <Card className="py-0">
+      <Card className="py-0 carsai-card-glow">
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-sm flex items-center gap-2"><Gift className="w-4 h-4 text-fuchsia-500" /> {t('shop.bundles')} ({bundles?.length ?? 0})</h2>

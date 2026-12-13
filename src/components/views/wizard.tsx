@@ -210,7 +210,7 @@ export function WizardPage() {
   if (done) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <Card className="max-w-md w-full py-0 text-center" data-testid="wizard-done">
+        <Card className="max-w-md w-full py-0 text-center carsai-card-glow carsai-pattern-bg" data-testid="wizard-done">
           <CardContent className="p-10">
             <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-10 h-10" />
@@ -247,7 +247,7 @@ export function WizardPage() {
           ))}
         </div>
 
-        <Card className="py-0 border-stone-800 bg-stone-900/80 backdrop-blur text-stone-100">
+        <Card className="py-0 border-stone-800 bg-stone-900/80 backdrop-blur text-stone-100 carsai-card-glow">
           <CardContent className="p-6 sm:p-8">
             {/* Passo 0: Vercel (primeiro) */}
             {step === 0 && (

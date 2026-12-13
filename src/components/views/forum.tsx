@@ -241,7 +241,7 @@ export function ForumPage() {
 
       <div className="space-y-2.5">
         {rows?.map((th) => (
-          <Card key={th.id} className={cn('py-0 overflow-hidden transition-colors hover:border-orange-500/40', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-card">
+          <Card key={th.id} className={cn('py-0 overflow-hidden transition-colors carsai-card-glow hover:border-orange-500/40', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-card">
             <CardContent className="p-3 sm:p-4">
               <div className="flex items-start gap-3">
                 <ProfileLink userId={th.author_id} username={th.author_username}><UserAvatar src={th.author_avatar} name={th.author_name} className="w-9 h-9 text-xs shrink-0" /></ProfileLink>
@@ -421,7 +421,7 @@ export function ForumThreadPage({ id }: { id: string }) {
         </div>
       </div>
 
-      <Card className={cn('py-0', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-thread-header">
+      <Card className={cn('py-0 carsai-card-glow', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-thread-header">
         <CardContent className="p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="secondary" className="text-[10px]">{t(`forum.cat.${th.category}`)}</Badge>
@@ -445,7 +445,7 @@ export function ForumThreadPage({ id }: { id: string }) {
         <h2 className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5"><MessageCircle className="w-4 h-4" /> {t('forum.replies')} ({data.replies.length})</h2>
         {data.replies.length === 0 && <Empty icon={MessageCircle} title={t('forum.noReplies')} />}
         {data.replies.map((r) => (
-          <Card key={r.id} className={cn('py-0', r.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-reply">
+          <Card key={r.id} className={cn('py-0 carsai-card-glow', r.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-reply">
             <CardContent className="p-3 sm:p-4">
               <div className="flex items-start gap-2.5">
                 <ProfileLink userId={r.author_id} username={r.author_username}><UserAvatar src={r.author_avatar} name={r.author_name} className="w-7 h-7 text-xs shrink-0" /></ProfileLink>
@@ -471,7 +471,7 @@ export function ForumThreadPage({ id }: { id: string }) {
         ))}
       </div>
 
-      <Card className="py-0" data-testid="forum-reply-box">
+      <Card className="py-0 carsai-card-glow" data-testid="forum-reply-box">
         <CardContent className="p-4">
           {locked ? (
             <p className="text-sm text-muted-foreground flex items-center gap-2"><Lock className="w-4 h-4" /> {t('forum.lockedNotice')}</p>

@@ -880,7 +880,7 @@ export function CourseDetailPage({ id }: { id: string }) {
             )}
           </div>
 
-          <Card className="py-0">
+          <Card className="py-0 carsai-card-glow">
             <CardContent className="p-6">
               <h2 className="font-semibold text-lg mb-3">{t('co.curriculum')}</h2>
               {/* v2.169 (EM): em cursos «live» o currículo É a agenda — ordenado por
@@ -912,7 +912,7 @@ export function CourseDetailPage({ id }: { id: string }) {
           </Card>
 
           {course.description && (
-            <Card className="py-0">
+            <Card className="py-0 carsai-card-glow">
               <CardContent className="p-6">
                 <h2 className="font-semibold text-lg mb-3">{t('in.fullDesc')}</h2>
                 {/* v2.45: descrição manual → tradução instantânea (carsai-mt) */}
@@ -922,7 +922,7 @@ export function CourseDetailPage({ id }: { id: string }) {
           )}
 
           {/* Avaliações */}
-          <Card className="py-0">
+          <Card className="py-0 carsai-card-glow">
             <CardContent className="p-6">
               <h2 className="font-semibold text-lg mb-3">{t('n.reviews')}</h2>
               {(course.reviews || []).length === 0 && <p className="text-sm text-muted-foreground">{t('co.noReviews')}</p>}
@@ -963,7 +963,7 @@ export function CourseDetailPage({ id }: { id: string }) {
 
         {/* Sidebar */}
         <div className="space-y-5 min-w-0">
-          <Card className="sticky top-24 py-0">
+          <Card className="sticky top-24 py-0 carsai-card-glow">
             <CardContent className="p-6">
               <div className="text-center">
                 {shopVip && !course.is_free && !course.enrolled && (
@@ -1034,7 +1034,7 @@ export function CourseDetailPage({ id }: { id: string }) {
           </Card>
 
           {course.instructor && (
-            <Card className="py-0">
+            <Card className="py-0 carsai-card-glow">
               <CardContent className="p-6">
                 <h3 className="font-semibold mb-3">{t('co.aboutInstructor')}</h3>
                 {/* v2.25: clicar no formador abre o perfil público */}
@@ -1135,7 +1135,7 @@ export function InstructorProfilePage({ id }: { id: string }) {
   return (
     <div className="max-w-7xl mx-auto px-4 py-8" data-testid="instructor-profile">
       {/* cabeçalho do perfil */}
-      <Card className="py-0 overflow-hidden mb-8">
+      <Card className="py-0 overflow-hidden mb-8 carsai-card-glow">
         <div className="h-28 bg-gradient-to-r from-orange-500 via-rose-500 to-rose-600" />
         <CardContent className="p-6">
           <div className="flex flex-col items-start sm:flex-row sm:items-end gap-4 -mt-14">
@@ -1514,7 +1514,7 @@ export function TeamSection() {
       <p className="text-sm text-muted-foreground mb-5">{t('team.sub')}</p>
       <div className="grid sm:grid-cols-2 gap-3">
         {team.map((m) => (
-          <Card key={m.id} className="py-0"><CardContent className="p-4">
+          <Card key={m.id} className="py-0 carsai-card-glow"><CardContent className="p-4">
             <div className="flex items-start gap-3">
               {m.photo_base64
                 ? <img src={m.photo_base64} alt={m.name} className="w-14 h-14 rounded-full object-cover shrink-0" />
@@ -1578,7 +1578,7 @@ export function AboutPage() {
           { icon: HeartHandshake, ti: t('ab.valuesT'), de: t('ab.values') },
         ].map((s, i) => (
           <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 110} className="h-full [&>*]:h-full">
-            <Card className="py-0"><CardContent className="p-6">
+            <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
               <s.icon className="w-7 h-7 text-orange-600" />
               <h3 className="font-semibold mt-3">{s.ti}</h3>
               <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
@@ -1594,7 +1594,7 @@ export function AboutPage() {
           { icon: Award, ti: 'h.statsCert', v: stats ? String(stats.certificates) : '…' },
         ].map((s, i) => (
           <Reveal key={i} dir="up" delay={i * 100} className="h-full [&>*]:h-full">
-            <Card className="py-0 bg-secondary/40 border-dashed"><CardContent className="p-6 text-center">
+            <Card className="py-0 bg-secondary/40 border-dashed carsai-card-glow"><CardContent className="p-6 text-center">
               <s.icon className="w-7 h-7 mx-auto text-orange-600" />
               <p className="text-2xl font-bold mt-2" data-testid={`stat-${i}`}>{s.v}</p>
               <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
@@ -1697,7 +1697,7 @@ export function ContactPage() {
             {settings.youtube ? <a href={String(settings.youtube)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Youtube className="w-5 h-5" /></a> : null}
           </div>
         </div>
-        <Card className="py-0"><CardContent className="p-6 space-y-4">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
           <div><Label>{t('ct.subject')}</Label>
             <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5" data-testid="contact-subject" /></div>
           <div><Label>{t('ct.message')}</Label>
@@ -1821,7 +1821,7 @@ export function BecomeInstructorPage() {
           { icon: Users, ti: t('bi.b2t'), de: t('bi.b2d') },
           { icon: Wallet, ti: t('bi.b3t'), de: t('bi.b3d') },
         ].map((s, i) => (
-          <Card key={i} className="py-0"><CardContent className="p-6">
+          <Card key={i} className="py-0 carsai-card-glow"><CardContent className="p-6">
             <s.icon className="w-8 h-8 text-orange-600" />
             <h3 className="font-semibold mt-3">{s.ti}</h3>
             <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
@@ -2143,7 +2143,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
             </Button>
           </div>
         ) : null}
-        <Card className="py-0 border-border/60 shadow-2xl" data-testid="auth-card">
+        <Card className="py-0 border-border/60 shadow-2xl carsai-card-glow" data-testid="auth-card">
           <CardContent className="p-6 sm:p-8">
             {mode === 'verifyEmail' ? (
               <div className="space-y-4 text-center" data-testid="verify-email">
@@ -2347,7 +2347,7 @@ export function ResetPasswordPage({ token }: { token?: string }) {
   if (!token) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-        <Card className="py-0 border-border/60 shadow-xl max-w-md w-full" data-testid="reset-invalid">
+        <Card className="py-0 border-border/60 shadow-xl max-w-md w-full carsai-card-glow" data-testid="reset-invalid">
           <CardContent className="p-6 sm:p-8 text-center space-y-4">
             <h2 className="text-lg font-bold">{t('au.resetTitle')}</h2>
             <p className="text-sm text-muted-foreground">{t('au.resetNoToken')}</p>
@@ -2379,7 +2379,7 @@ export function ResetPasswordPage({ token }: { token?: string }) {
             <BrandMark variant="red" className="h-full w-auto" />
           </div>
         </div>
-        <Card className="py-0 border-border/60 shadow-2xl" data-testid="reset-card">
+        <Card className="py-0 border-border/60 shadow-2xl carsai-card-glow" data-testid="reset-card">
           <CardContent className="p-6 sm:p-8">
             {done ? (
               <div className="space-y-4 text-center">
@@ -2529,7 +2529,7 @@ export function PremiumPage() {
 
       {/* v2.26: estado dos benefícios — quota + cupão gerado */}
       {(isVip || grant) && (
-        <Card className="py-0 mt-8 border-emerald-500/30 bg-emerald-500/5" data-testid="premium-active">
+        <Card className="py-0 mt-8 border-emerald-500/30 bg-emerald-500/5 carsai-card-glow" data-testid="premium-active">
           <CardContent className="p-5 space-y-4">
             <div className="text-center">
               <p className="font-semibold text-emerald-700 dark:text-emerald-400">{t('prem.activeTitle')}</p>
@@ -2597,12 +2597,12 @@ export function PremiumPage() {
       </div>
 
       {!enabled ? (
-        <Card className="py-0 mt-10"><CardContent className="p-6 text-center text-sm text-muted-foreground">{t('prem.disabled')}</CardContent></Card>
+        <Card className="py-0 mt-10 carsai-card-glow"><CardContent className="p-6 text-center text-sm text-muted-foreground">{t('prem.disabled')}</CardContent></Card>
       ) : (
         <div className="mt-10 grid md:grid-cols-2 gap-6">
           {/* métodos automáticos */}
           {autoMethods.length > 0 && (
-            <Card className="py-0"><CardContent className="p-6 space-y-3">
+            <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-3">
               <p className="font-semibold flex items-center gap-2"><Zap className="w-4 h-4 text-amber-500" /> {t('prem.payAuto')}</p>
               {autoMethods.map((m) => (
                 <Button key={m.id} variant="outline" className="w-full justify-between" disabled={!!autoBusy}
@@ -2614,7 +2614,7 @@ export function PremiumPage() {
             </CardContent></Card>
           )}
           {/* transferência manual */}
-          <Card className="py-0"><CardContent className="p-6 space-y-3">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-3">
             <p className="font-semibold flex items-center gap-2"><Landmark className="w-4 h-4" /> {t('prem.payManual')}</p>
             <p className="text-xs text-muted-foreground">{t('prem.manualHint')}</p>
             {methods.length > 0 && (
@@ -2871,7 +2871,7 @@ function PodiumHistory() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           {[...byCat.entries()].map(([catName, list]) => (
-            <Card key={catName} className="py-0" data-testid={`podium-history-${catName}`}>
+            <Card key={catName} className="py-0 carsai-card-glow" data-testid={`podium-history-${catName}`}>
               <CardContent className="p-4 space-y-2.5">
                 <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-orange-500" /> {catName}</p>
                 {list.sort((a, b) => a.rank - b.rank).map((r) => (
@@ -2958,7 +2958,7 @@ export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
       </div>
 
       {res === null && (
-        <Card className="py-0 mt-6 border-rose-500/40 bg-rose-500/5" data-testid="verify-invalid">
+        <Card className="py-0 mt-6 border-rose-500/40 bg-rose-500/5 carsai-card-glow" data-testid="verify-invalid">
           <CardContent className="p-5 flex items-start gap-3">
             <ShieldX className="w-6 h-6 text-rose-600 shrink-0" />
             <div>
@@ -2970,7 +2970,7 @@ export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
       )}
 
       {res && (
-        <Card className="py-0 mt-6 border-emerald-500/40 bg-emerald-500/5" data-testid="verify-valid">
+        <Card className="py-0 mt-6 border-emerald-500/40 bg-emerald-500/5 carsai-card-glow" data-testid="verify-valid">
           <CardContent className="p-6">
             <div className="flex items-center gap-3">
               <BadgeCheck className="w-8 h-8 text-emerald-600 shrink-0" />

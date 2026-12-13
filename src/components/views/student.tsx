@@ -151,7 +151,7 @@ export function StudentDashboard() {
       {/* v3.0.0 fusão: textura capulana do redesign sobre o cartão original —
           só forma, cores continuam a ler as variáveis do tema */}
       {active && (
-        <Card className="py-0 overflow-hidden border-orange-500/30 carsai-pattern-bg" data-testid="continue-hero">
+        <Card className="py-0 overflow-hidden border-orange-500/30 carsai-pattern-bg carsai-card-glow" data-testid="continue-hero">
           <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
             <div className="sm:w-56 aspect-video sm:aspect-auto shrink-0">
               <B64Image src={active.thumbnail_base64} alt={active.course_title || ''} seed={active.course_id} className="w-full h-full object-cover" />
@@ -177,7 +177,7 @@ export function StudentDashboard() {
       {/* v2.50 — Backlog: recomendação "próximo curso" (só quando não há curso a meio) */}
       {/* v3.0.0 fusão: mesma textura capulana no cartão «próximo curso» */}
       {!active && rec && (
-        <Card className="py-0 overflow-hidden border-sky-500/30 carsai-pattern-bg" data-testid="next-course-rec">
+        <Card className="py-0 overflow-hidden border-sky-500/30 carsai-pattern-bg carsai-card-glow" data-testid="next-course-rec">
           <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
             <div className="sm:w-48 aspect-video sm:aspect-auto shrink-0">
               <B64Image src={rec.thumbnail_base64} alt={rec.title} seed={rec.id} className="w-full h-full object-cover" />
@@ -295,7 +295,7 @@ export function StudentDashboard() {
           <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Heart className="w-5 h-5 text-rose-600 fill-rose-600" /> {t('st.favorites')}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {favs.map((f) => f.course ? (
-              <Card key={f.id} className="py-0">
+              <Card key={f.id} className="py-0 carsai-card-glow">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium text-sm line-clamp-2 flex-1 min-w-0">{f.course.title}</p>
@@ -1063,7 +1063,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       <div className="grid lg:grid-cols-4 gap-6">
         {/* player */}
         <div className="lg:col-span-3 space-y-5">
-          <Card className="py-0 overflow-hidden" data-testid={courseQuizOpen ? 'quiz-player' : 'lesson-player'}>
+          <Card className="py-0 overflow-hidden carsai-card-glow" data-testid={courseQuizOpen ? 'quiz-player' : 'lesson-player'}>
             <CardContent className="p-0">
               {/* v2.117: teste do curso aberto → o card mostra SÓ o runner do teste */}
               {/* v2.140 (AO): aula ainda fechada pela liberação programada — o card mostra só o aviso com a data de abertura */}
@@ -1405,7 +1405,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
 
         {/* lista de aulas */}
         <div className="lg:col-span-1">
-          <Card className="py-0 lg:sticky lg:top-24">
+          <Card className="py-0 lg:sticky lg:top-24 carsai-card-glow">
             <CardContent className="p-3">
               <p className="text-xs font-semibold text-muted-foreground uppercase px-2 py-1.5">{t('co.curriculum')}</p>
               <div className="space-y-1 max-h-[60vh] overflow-y-auto">
@@ -1936,7 +1936,7 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
 
       <div className="grid lg:grid-cols-5 gap-6">
         {/* resumo do pedido */}
-        <Card className="py-0 lg:col-span-2 h-fit"><CardContent className="p-5">
+        <Card className="py-0 lg:col-span-2 h-fit carsai-card-glow"><CardContent className="p-5">
           <h2 className="font-semibold mb-4">{t('ck.summary')}</h2>
           <div className="flex gap-3">
             <B64Image src={course.thumbnail_base64} alt={course.title} seed={course.id} className="w-24 h-16 rounded-lg object-cover shrink-0" />
@@ -1969,7 +1969,7 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
         </CardContent></Card>
 
         {/* métodos de pagamento */}
-        <Card className="py-0 lg:col-span-3"><CardContent className="p-5">
+        <Card className="py-0 lg:col-span-3 carsai-card-glow"><CardContent className="p-5">
           <h2 className="font-semibold mb-1">{t('ck.method')}</h2>
           <p className="text-xs text-muted-foreground mb-4 flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> {t('ck.secure')}</p>
 
@@ -2298,7 +2298,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
       <h1 className="text-2xl font-bold">{t('st.myPayments')}</h1>
 
       {/* novo pagamento */}
-      <Card className="py-0"><CardContent className="p-6">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
         <h2 className="font-semibold mb-4">{t('st.payFor')}</h2>
         {/* v2.107: [&>*]:min-w-0 — células da grelha podem ENCOLHER (por omissão
             min-width:auto estica a coluna com títulos longos e o conteúdo SAI do
@@ -2446,7 +2446,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
         {!pays ? <Loading /> : pays.length === 0 ? <Empty icon={CreditCard} title={t('st.noPayments')} /> : (
           <div className="space-y-3">
             {pays.map((p) => (
-              <Card key={p.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
+              <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><CreditCard className="w-5 h-5" /></div>
                 <div className="flex-1 min-w-40">
                   <p className="font-medium text-sm">{p.course_title || '—'}</p>
@@ -2644,7 +2644,7 @@ export function CertificatesPage() {
       {certs.length === 0 ? <Empty icon={Award} title={t('st.noCerts')} /> : (
         <div className="grid sm:grid-cols-2 gap-4">
           {certs.map((c) => (
-            <Card key={c.id} className="py-0 overflow-hidden">
+            <Card key={c.id} className="py-0 overflow-hidden carsai-card-glow">
               <div className="bg-gradient-to-br from-orange-500 to-rose-600 p-6 text-white relative">
                 <Award className="w-9 h-9 mb-3" />
                 <p className="text-xs uppercase tracking-widest text-white/75">Certificado</p>
@@ -2994,7 +2994,7 @@ export function SupportPage() {
       {!tickets ? <Loading /> : tickets.length === 0 ? <Empty icon={LifeBuoy} title={t('st.noTickets')} /> : (
         <div className="space-y-3">
           {tickets.map((tk) => (
-            <Card key={tk.id} className="py-0 cursor-pointer hover:shadow-md transition-shadow" onClick={() => openTicket(tk.id)}>
+            <Card key={tk.id} className="py-0 cursor-pointer hover:shadow-md transition-shadow carsai-card-lift" onClick={() => openTicket(tk.id)}>
               <CardContent className="p-4 flex flex-wrap items-center gap-3">
                 <LifeBuoy className="w-5 h-5 text-orange-600 shrink-0" />
                 <div className="flex-1 min-w-40">
@@ -3167,7 +3167,7 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
         const isUnread = !n.read_at && !!n.user_id
         const link = String(n.link || '')
         return (
-          <Card key={String(n.id)} className={`py-0 transition-colors cursor-pointer hover:shadow-md ${isUnread ? 'border-orange-500/40' : ''}`} onClick={() => open(n)}>
+          <Card key={String(n.id)} className={`py-0 transition-colors cursor-pointer hover:shadow-md ${isUnread ? 'border-orange-500/40' : ''} carsai-card-lift`} onClick={() => open(n)}>
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
                 <Badge variant="outline" className={`shrink-0 ${typeStyle(String(n.type || 'info'))}`}>{nfBadge(t, String(n.type || 'info'))}</Badge>
@@ -3281,7 +3281,7 @@ export function ReferralsPage() {
         <StatCard icon={Star} label={t('rf.earned')} value={data ? data.points : '—'} tone="amber" />
       </div>
 
-      <Card className="py-0"><CardContent className="p-5 space-y-4">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-4">
         <div>
           <Label>{t('rf.link')}</Label>
           <div className="flex gap-2 mt-1.5">
@@ -3399,7 +3399,7 @@ export function StudentLive() {
       countdown = days > 0 ? `${days}d ${hours}h ${pad2(mins % 60)}m` : hours > 0 ? `${hours}h ${pad2(mins % 60)}m` : `${mins}m`
     }
     return (
-      <Card key={r.id} className={`py-0 ${isOngoing ? 'border-rose-500/40 bg-rose-500/5' : ''}`}>
+      <Card key={r.id} className={`py-0 ${isOngoing ? 'border-rose-500/40 bg-rose-500/5' : ''} carsai-card-glow`}>
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <Badge className={isOngoing ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : 'bg-orange-500/10 text-orange-600 border-orange-500/30'}>
@@ -3591,7 +3591,7 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
   }
 
   return (
-    <Card className="py-0" data-testid="lesson-qa">
+    <Card className="py-0 carsai-card-glow" data-testid="lesson-qa">
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.title')}</h3>
@@ -3741,7 +3741,7 @@ export function LessonNotebook({ courseId, lessonId, lessons, onJump }: {
   }
 
   return (
-    <Card className="py-0" data-testid="lesson-notebook">
+    <Card className="py-0 carsai-card-glow" data-testid="lesson-notebook">
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h3 className="font-semibold text-sm flex items-center gap-2"><Notebook className="w-4 h-4 text-sky-500" /> {t('notes.title')}</h3>
@@ -3883,7 +3883,7 @@ export function StudentCalendarPage() {
           </Button>
         </div>
       </div>
-      <Card className="py-0">
+      <Card className="py-0 carsai-card-glow">
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-3">
             <Button variant="outline" size="sm" onClick={() => shift(-1)} aria-label={t('cal.prev')} data-testid="cal-prev"><ArrowLeft className="w-4 h-4" /></Button>
@@ -3926,7 +3926,7 @@ export function StudentCalendarPage() {
           </div>
         </CardContent>
       </Card>
-      <Card className="py-0" data-testid="cal-day-list">
+      <Card className="py-0 carsai-card-glow" data-testid="cal-day-list">
         <CardContent className="p-4">
           <p className="font-semibold text-sm mb-2">
             {selected ? new Date(`${selected}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : t('cal.pickDay')}

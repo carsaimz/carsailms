@@ -156,7 +156,7 @@ export function FriendsPage() {
 
       {/* pedidos recebidos */}
       {pendingIn.length > 0 && (
-        <Card className="py-0 border-orange-500/30">
+        <Card className="py-0 border-orange-500/30 carsai-card-glow carsai-pattern-bg">
           <CardContent className="p-4 space-y-2.5">
             <p className="text-sm font-semibold">{t('fr.requestsIn')} ({pendingIn.length})</p>
             {pendingIn.map((r) => (
@@ -180,7 +180,7 @@ export function FriendsPage() {
       ) : (
         <div className="grid sm:grid-cols-2 gap-3">
           {friends.map((f) => (
-            <Card key={f.fid} className="py-0">
+            <Card key={f.fid} className="py-0 carsai-card-glow">
               <CardContent className="p-4 flex items-center gap-3">
                 <ProfileLink userId={f.id} username={f.username || null}><UserAvatar src={f.avatar_base64 || undefined} name={f.full_name || 'U'} className="w-10 h-10 text-sm" frame={f.frame || null} /></ProfileLink>
                 <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`u/${f.username || f.id}`)} data-testid={`friend-${f.fid}`}>
@@ -306,7 +306,7 @@ export function PublicProfilePage({ username }: { username: string }) {
   return (
     // v2.40: px-4 + min-w-0 — o perfil público não tinha espaçamento lateral no telemóvel
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-5 min-w-0" data-testid="public-profile">
-      <Card className="py-0 overflow-hidden">
+      <Card className="py-0 overflow-hidden carsai-card-glow">
         {/* v2.40: capa (banner) do perfil — upload próprio (VIP/verificado) ou capa da loja;
             sem capa, mantém o gradiente suave de sempre */}
         {data.cover ? (
@@ -364,7 +364,7 @@ export function PublicProfilePage({ username }: { username: string }) {
         ) : (
           <div className="grid sm:grid-cols-2 gap-3">
             {(data.courses || []).map((c) => (
-              <Card key={c.course_id} className="py-0 cursor-pointer hover:shadow-md transition-shadow" onClick={() => c.slug && navigate(`course/${c.slug}`)}>
+              <Card key={c.course_id} className="py-0 cursor-pointer hover:shadow-md transition-shadow carsai-card-lift" onClick={() => c.slug && navigate(`course/${c.slug}`)}>
                 <CardContent className="p-4">
                   <p className="text-sm font-medium line-clamp-2 break-words">{c.title}</p>
                   <div className="mt-2 h-1.5 rounded-full bg-secondary overflow-hidden">
@@ -679,7 +679,7 @@ export function GroupsPage() {
         ) : (
           <div className="grid sm:grid-cols-2 gap-3">
             {groups.map((g) => (
-              <Card key={g.id} className="py-0 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setSel(g.id)} data-testid={`group-${g.id}`}>
+              <Card key={g.id} className="py-0 cursor-pointer hover:shadow-md transition-shadow carsai-card-lift" onClick={() => setSel(g.id)} data-testid={`group-${g.id}`}>
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold text-sm break-words">{g.name}</p>

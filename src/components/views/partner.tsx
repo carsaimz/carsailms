@@ -174,13 +174,13 @@ export function PartnerDashboard() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Megaphone className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold">{stats.ads_active}/{plan_limit}</p><p className="text-[11px] text-muted-foreground">{t('pt.statActiveAds')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><BarChart3 className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold">{fmtNum(stats.impressions)}</p><p className="text-[11px] text-muted-foreground">{t('pt.statImpressions')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><MousePointerClick className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold">{fmtNum(stats.clicks)}</p><p className="text-[11px] text-muted-foreground">{t('pt.statClicks')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Newspaper className="w-7 h-7 text-rose-500" /><div><p className="text-lg font-bold">{stats.posts_published}</p><p className="text-[11px] text-muted-foreground">{t('pt.statPosts')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Megaphone className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold">{stats.ads_active}/{plan_limit}</p><p className="text-[11px] text-muted-foreground">{t('pt.statActiveAds')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><BarChart3 className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold">{fmtNum(stats.impressions)}</p><p className="text-[11px] text-muted-foreground">{t('pt.statImpressions')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><MousePointerClick className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold">{fmtNum(stats.clicks)}</p><p className="text-[11px] text-muted-foreground">{t('pt.statClicks')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Newspaper className="w-7 h-7 text-rose-500" /><div><p className="text-lg font-bold">{stats.posts_published}</p><p className="text-[11px] text-muted-foreground">{t('pt.statPosts')}</p></div></CardContent></Card>
       </div>
 
-      <Card className="py-0 border-emerald-500/30 bg-emerald-500/5"><CardContent className="p-5">
+      <Card className="py-0 border-emerald-500/30 bg-emerald-500/5 carsai-card-glow"><CardContent className="p-5">
         <h3 className="font-semibold mb-2">{t('pt.plansTitle')}</h3>
         <div className="grid gap-2 text-sm sm:grid-cols-3">
           <div className="rounded-xl border p-3"><p className="font-semibold">{t('pt.planFree')}</p><p className="text-xs text-muted-foreground mt-1">{t('pt.planFreeDesc')}</p></div>
@@ -433,7 +433,7 @@ export function PartnerAds() {
 
       {/* v2.61 (Lote P-1): estatísticas — série diária + CTR
           v2.64 (S-3): exportação da série diária em CSV */}
-      <Card className="py-0 border-violet-500/30" data-testid="partner-ad-stats"><CardContent className="p-4">
+      <Card className="py-0 border-violet-500/30 carsai-card-glow" data-testid="partner-ad-stats"><CardContent className="p-4">
         <h3 className="font-semibold text-sm flex items-center gap-2 flex-wrap">
           <BarChart3 className="w-4 h-4 text-violet-500" /> {t('ads.statsTitle')}
           {stats && <Badge variant="secondary" className="text-[10px]">{t('ads.statsCtr')} {String(stats.totals.ctr).replace('.', ',')}%</Badge>}
@@ -479,7 +479,7 @@ export function PartnerAds() {
 
       {/* v2.62 (Q-4): ranking de anúncios — por impressões/cliques/CTR, período filtrável */}
       {stats?.perAd && stats.perAd.length > 0 && (
-        <Card className="py-0 border-amber-500/30" data-testid="partner-ad-ranking"><CardContent className="p-4">
+        <Card className="py-0 border-amber-500/30 carsai-card-glow" data-testid="partner-ad-ranking"><CardContent className="p-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h3 className="font-semibold text-sm flex items-center gap-2"><Trophy className="w-4 h-4 text-amber-500" /> {t('ads.rankTitle')}</h3>
             <div className="flex items-center gap-2">
@@ -572,7 +572,7 @@ export function PartnerAds() {
       )}
 
       {/* v2.63 (R-1): preferência de relatório — diário/semanal/desligado */}
-      <Card className="py-0 border-emerald-500/30" data-testid="partner-report-pref"><CardContent className="p-4 flex flex-wrap items-center gap-3 justify-between">
+      <Card className="py-0 border-emerald-500/30 carsai-card-glow" data-testid="partner-report-pref"><CardContent className="p-4 flex flex-wrap items-center gap-3 justify-between">
         <div className="min-w-0">
           <h3 className="font-semibold text-sm">{t('ads.repPrefTitle')}</h3>
           <p className="text-[11px] text-muted-foreground mt-0.5">{t('ads.repPrefHint')}</p>
@@ -591,7 +591,7 @@ export function PartnerAds() {
       {/* v2.65 (T-2): relatório mensal imprimível — resumo do mês escolhido com
           gráfico diário, totais, ranking por anúncio e valor simulado; PDF via
           "Guardar como PDF" (só esta área aparece no @media print) */}
-      <Card className="py-0 border-violet-500/30" data-testid="partner-monthly-report"><CardContent className="p-4">
+      <Card className="py-0 border-violet-500/30 carsai-card-glow" data-testid="partner-monthly-report"><CardContent className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-sm flex items-center gap-2"><CalendarDays className="w-4 h-4 text-violet-500" /> {t('ads.monthlyTitle')}</h3>
           <div className="flex items-center gap-2 flex-wrap">
@@ -679,7 +679,7 @@ export function PartnerAds() {
       {/* v2.63 (R-2): recibo/factura SIMULADA da campanha — imprimível (PDF via
           "Guardar como PDF" do sistema); nada é cobrado, valores estimados */}
       {stats && (
-        <Card className="py-0" data-testid="partner-invoice"><CardContent className="p-4">
+        <Card className="py-0 carsai-card-glow" data-testid="partner-invoice"><CardContent className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold text-sm flex items-center gap-2"><Receipt className="w-4 h-4 text-sky-500" /> {t('ads.invoiceTitle')}</h3>
             <Button size="sm" variant="outline" onClick={() => { try { const b = document.body as { dataset: Record<string, string> }; b.dataset.printTarget = 'invoice'; const cleanup = () => { try { delete b.dataset.printTarget } catch { /* ignora */ } window.removeEventListener('afterprint', cleanup) }; window.addEventListener('afterprint', cleanup); window.print(); setTimeout(cleanup, 60_000) } catch { /* ignora */ } }} data-testid="partner-invoice-print">
@@ -741,7 +741,7 @@ export function PartnerAds() {
       )}
 
       {/* v2.60: o teu plano inclui — formatos e locais disponíveis no plano actual */}
-      <Card className="py-0 border-sky-500/30 bg-sky-500/5" data-testid="partner-plan-caps"><CardContent className="p-4">
+      <Card className="py-0 border-sky-500/30 bg-sky-500/5 carsai-card-glow" data-testid="partner-plan-caps"><CardContent className="p-4">
         <h3 className="font-semibold text-sm flex items-center gap-2 flex-wrap">
           {t('pt.planCapabilities')}
           <Badge className="bg-sky-500/10 text-sky-600 dark:text-sky-400">{t(planKey)}</Badge>
@@ -767,7 +767,7 @@ export function PartnerAds() {
           {data.ads.map((a) => {
             const st = AD_ST[a.status] || AD_ST.pending
             return (
-              <Card key={a.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
+              <Card key={a.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-3">
                 <div className="flex-1 min-w-48">
                   <p className="font-medium text-sm flex items-center gap-2 flex-wrap">
                     {a.name}
@@ -1154,7 +1154,7 @@ export function PartnerBlog() {
       {data.posts.length === 0 ? <Empty icon={Newspaper} title={t('pt.noPosts')} /> : (
         <div className="space-y-2">
           {data.posts.map((p) => (
-            <Card key={p.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
+            <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-48">
                 <p className="font-medium text-sm flex items-center gap-2 flex-wrap">
                   {p.title}

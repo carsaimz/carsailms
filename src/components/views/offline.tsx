@@ -67,7 +67,7 @@ export function OfflineReaderPage() {
         <>
           <h2 className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5 pt-1"><FileText className="w-4 h-4" /> {t('off.pdfTitle')} ({pdfs.length}/{MAX_PDFS})</h2>
           {pdfs.map((p) => (
-            <Card key={p.id} className="overflow-hidden">
+            <Card key={p.id} className="overflow-hidden carsai-card-glow">
               <div className="p-4 flex items-start justify-between gap-3">
                 <button className="min-w-0 text-left flex-1" onClick={() => (openId === p.id ? setOpenId(null) : openPdf(p))} aria-expanded={openId === p.id} data-testid={`offline-pdf-${p.id}`}>
                   <p className="text-xs text-muted-foreground truncate">{p.course}</p>
@@ -101,7 +101,7 @@ export function OfflineReaderPage() {
       {list && list.length === 0 && pdfs !== null && pdfs.length === 0 && <Empty icon={WifiOff} title={t('off.empty')} />}
 
       {list && list.map((l) => (
-        <Card key={l.id} className="overflow-hidden">
+        <Card key={l.id} className="overflow-hidden carsai-card-glow">
           <div className="p-4 flex items-start justify-between gap-3">
             <button className="min-w-0 text-left flex-1" onClick={() => setOpenId(openId === l.id ? null : l.id)} aria-expanded={openId === l.id}>
               <p className="text-xs text-muted-foreground truncate">{l.course}</p>

@@ -164,7 +164,7 @@ export function ProfileIdentityCard({ core, stats }: { core: ProfileCore; stats?
   const { frame, tag, isVip } = equippedOf(core.mine)
   const cover = coverStyle(core.mine)
   return (
-    <Card className="py-0 overflow-hidden"><CardContent className="p-6">
+    <Card className="py-0 overflow-hidden carsai-card-glow"><CardContent className="p-6">
       {/* v2.40: capa (banner) do perfil — loja ou upload próprio (VIP/verificados) */}
       {cover && <div className="-m-6 mb-5 h-24 sm:h-28" style={cover} aria-hidden data-testid="profile-cover" />}
       <div className="flex flex-wrap items-center gap-4">
@@ -222,7 +222,7 @@ export function MyCosmeticsSection({ core, shopHref }: { core: ProfileCore; shop
           {mine.items.map((item) => {
             const equipped = item.kind === 'tag' ? mine.equipped_tag_id === item.id : item.kind === 'frame' ? mine.equipped_frame_id === item.id : item.kind === 'cover' ? mine.equipped_cover_id === item.id : false
             return (
-              <Card key={item.id} className="py-0">
+              <Card key={item.id} className="py-0 carsai-card-glow">
                 <CardContent className="p-4 flex flex-col items-center gap-2 text-center">
                   {cosmeticPreview(item)}
                   <div className="min-w-0">
@@ -275,7 +275,7 @@ export function CollectionsSection({ certs, pathCerts, badges, empty, verifyRout
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">{t('n.certificates')} ({certs!.length})</p>
               {certs!.map((c) => (
-                <Card key={c.id} className="py-0">
+                <Card key={c.id} className="py-0 carsai-card-glow">
                   <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                     <span className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></span>
                     <div className="flex-1 min-w-40">
@@ -292,7 +292,7 @@ export function CollectionsSection({ certs, pathCerts, badges, empty, verifyRout
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">{t('pf.pathCerts')} ({pathCerts!.length})</p>
               {pathCerts!.map((c) => (
-                <Card key={c.id} className="py-0">
+                <Card key={c.id} className="py-0 carsai-card-glow">
                   <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                     <span className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0"><Trophy className="w-5 h-5" /></span>
                     <div className="flex-1 min-w-40">
@@ -379,7 +379,7 @@ export function PushCard() {
   }, [settings.push_vapid_public])
 
   return (
-    <Card className="py-0" data-testid="profile-push"><CardContent className="p-6 space-y-3">
+    <Card className="py-0 carsai-card-glow" data-testid="profile-push"><CardContent className="p-6 space-y-3">
       <h2 className="font-semibold flex items-center gap-2"><Bell className="w-4 h-4 text-orange-500" /> {t('push.title')}</h2>
       <p className="text-sm text-muted-foreground">{t('push.auto')}</p>
       {state === 'checking' ? (
@@ -443,7 +443,7 @@ export function ProfileEditCard({ core, shopHref }: { core: ProfileCore; shopHre
 
   return (
     <div className="space-y-5">
-    <Card className="py-0"><CardContent className="p-6 space-y-4">
+    <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
       <h2 className="font-semibold flex items-center gap-2"><Pencil className="w-4 h-4 text-muted-foreground" /> {t('pf.editProfile')}</h2>
       <div className="flex items-center gap-4">
         <UserAvatar src={core.avatar} name={core.form.full_name} rounded="rounded-2xl" className="w-14 h-14 text-xl" />
@@ -536,7 +536,7 @@ export function WebCalCard() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusy(null) }
   }
   return (
-    <Card className="py-0" data-testid="pf-webcal">
+    <Card className="py-0 carsai-card-glow" data-testid="pf-webcal">
       <CardContent className="p-4 space-y-2">
         <h2 className="font-semibold text-sm flex items-center gap-2"><CalendarClock className="w-4 h-4 text-emerald-500" /> {t('pf.webcalT')}</h2>
         <div className="flex gap-2 flex-wrap">
@@ -581,7 +581,7 @@ export function DigestPrefCard() {
   if (!profile) return null
   const opts = ['weekly', 'monthly', 'off'] as const
   return (
-    <Card className="py-0" data-testid="pf-digest">
+    <Card className="py-0 carsai-card-glow" data-testid="pf-digest">
       <CardContent className="p-4 space-y-2">
         <h2 className="font-semibold text-sm flex items-center gap-2"><Bell className="w-4 h-4 text-orange-500" /> {t('pf.digestPref')}</h2>
         <div className="flex gap-2 flex-wrap">

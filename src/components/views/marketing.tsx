@@ -249,7 +249,7 @@ export function AdsAdmin() {
               v2.84: secção SEMPRE visível — antes só aparecia quando já
               existiam denúncias, e o requisito «não via página de denúncias» */}
           {(reports) && (
-            <Card className="py-0 border-rose-500/30 bg-rose-500/5" data-testid="admin-ad-reports">
+            <Card className="py-0 border-rose-500/30 bg-rose-500/5 carsai-card-glow" data-testid="admin-ad-reports">
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-center gap-2 justify-between">
                   <h3 className="font-semibold text-sm flex items-center gap-2">
@@ -323,7 +323,7 @@ export function AdsAdmin() {
             // v2.67 (V-3): estatísticas A/B do anúncio para os selos no admin
             const st = perAd.find((x) => x.id === ad.id)
             return (
-            <Card key={ad.id} className="py-0">
+            <Card key={ad.id} className="py-0 carsai-card-glow">
               <CardContent className="p-4 flex flex-wrap items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><Megaphone className="w-5 h-5" /></div>
                 <div className="flex-1 min-w-48">

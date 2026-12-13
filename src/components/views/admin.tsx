@@ -104,7 +104,7 @@ export function AdminDashboard() {
       </div>
 
       {data.pending_payments > 0 && (
-        <Card className="py-0 border-amber-500/40 bg-amber-500/5">
+        <Card className="py-0 border-amber-500/40 bg-amber-500/5 carsai-card-glow">
           <CardContent className="p-4 flex items-center gap-3">
             <Wallet className="w-5 h-5 text-amber-600" />
             <p className="text-sm flex-1">{data.pending_payments} {t('ad.pendingPayments').toLowerCase()}</p>
@@ -116,7 +116,7 @@ export function AdminDashboard() {
       <div className="grid lg:grid-cols-2 gap-6">
         {/* v3.0.0 fusão: textura capulana do redesign nos gráficos do painel —
             mesma linguagem da secção «Cursos em destaque» do portal público */}
-        <Card className="py-0 carsai-pattern-bg"><CardContent className="p-6">
+        <Card className="py-0 carsai-pattern-bg carsai-card-glow"><CardContent className="p-6">
           <h3 className="font-semibold mb-4">{t('ad.totalRevenue')}</h3>
           {revEmpty ? (
             <div className="h-40 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
@@ -138,7 +138,7 @@ export function AdminDashboard() {
           )}
         </CardContent></Card>
 
-        <Card className="py-0 carsai-pattern-bg"><CardContent className="p-6">
+        <Card className="py-0 carsai-pattern-bg carsai-card-glow"><CardContent className="p-6">
           <h3 className="font-semibold mb-4">{t('n.enrollments')}</h3>
           {enrEmpty ? (
             <div className="h-40 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
@@ -160,7 +160,7 @@ export function AdminDashboard() {
         </CardContent></Card>
       </div>
 
-      <Card className="py-0"><CardContent className="p-6">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
         <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
         <div className="space-y-3">
           {(data.top_courses || []).map((c, i) => (
@@ -235,7 +235,7 @@ export function BulkEnrollPage() {
         <p className="text-sm text-muted-foreground mt-1">{t('be.subtitle')}</p>
       </div>
 
-      <Card className="py-0"><CardContent className="p-5 space-y-4">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-4">
         <div className="space-y-1.5">
           <Label>{t('be.course')}</Label>
           <Select value={courseId} onValueChange={setCourseId}>
@@ -276,7 +276,7 @@ export function BulkEnrollPage() {
             {summary.failed > 0 && <Badge variant="destructive">{t('be.failed')}: {summary.failed}</Badge>}
             {summary.emailed > 0 && <Badge variant="outline" className="text-sky-700 dark:text-sky-400 border-sky-500/40">{t('be.emailed')}: {summary.emailed}</Badge>}
           </div>
-          <Card className="py-0"><CardContent className="p-0">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-0">
             {results.map((r, i) => (
               <div key={`${r.email}-${i}`} className="flex flex-wrap items-center gap-2 p-3 border-b last:border-b-0 text-sm" data-testid="be-result-row">
                 <div className="min-w-0 flex-1">
@@ -523,7 +523,7 @@ export function UsersAdmin() {
       {/* v2.150 (BP): a faixa do MODELO e o DIÁLOGO dos crachás vivem na
           PÁGINA DA EQUIPA (gestão de membros, só membros activos); esta página
           segue as CONTAS — pesquisa, filtro por cargo e acções por linha */}
-      <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+      <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
         <table className="w-full text-sm" data-testid="users-table">
           <thead><tr className="border-b bg-muted/50 text-left">
             <th className="px-4 py-3 font-medium">{t('c.name')}</th>
@@ -780,7 +780,7 @@ export function InstructorsAdmin() {
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {filtered.map((r) => (
-            <Card key={r.id} className="py-0" data-testid={`instructor-card-${r.id}`}>
+            <Card key={r.id} className="py-0 carsai-card-lift" data-testid={`instructor-card-${r.id}`}>
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-center gap-3">
                   <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-11 h-11 text-base" />
@@ -881,7 +881,7 @@ export function CoursesAdmin() {
       <h1 className="text-2xl font-bold">{t('ad.manageCourses')} ({courses.length})</h1>
       <div className="space-y-3">
         {courses.map((c) => (
-          <Card key={c.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+          <Card key={c.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
             <div className="flex-1 min-w-52">
               <p className="font-semibold flex items-center gap-2 flex-wrap">
                 {c.title}
@@ -1113,7 +1113,7 @@ export function LessonsAdmin() {
         </div>
       </div>
       {filtered.length === 0 ? <Empty icon={BookOpen} title={t('c.noData')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm" data-testid="lessons-table">
             <thead><tr className="border-b bg-muted/50 text-left">
               <th className="px-4 py-3 font-medium">{t('in.lessonTitle')}</th>
@@ -1318,7 +1318,7 @@ export function QuizzesAdmin() {
       {filtered.length === 0 ? <Empty icon={HelpCircle} title={t('c.noData')} /> : (
         <div className="space-y-3">
           {filtered.map((x) => (
-            <Card key={x.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+            <Card key={x.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
               <span className="text-orange-600"><HelpCircle className="w-5 h-5" /></span>
               <div className="flex-1 min-w-52">
                 <p className="font-semibold">{x.title}</p>
@@ -1388,7 +1388,7 @@ export function CategoriesAdmin() {
       <h1 className="text-2xl font-bold">{t('n.categories')}</h1>
       {/* v2.153 (BU): nome + descrição no formulário (textarea abaixo do nome;
           botão de guardar permanece na linha do nome) */}
-      <Card className="py-0"><CardContent className="p-4 space-y-2.5">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-4 space-y-2.5">
         <div className="flex gap-2">
           <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('ad.catName')} data-testid="category-name" />
           <Button onClick={save}>{editing ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}</Button>
@@ -1398,7 +1398,7 @@ export function CategoriesAdmin() {
       </CardContent></Card>
       <div className="grid sm:grid-cols-2 gap-3">
         {cats.map((c) => (
-          <Card key={c.id} className="py-0"><CardContent className="p-4 flex items-center gap-3">
+          <Card key={c.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3">
             <Tag className="w-4 h-4 text-orange-600" />
             <div className="flex-1"><p className="font-medium text-sm">{c.name}</p><p className="text-xs text-muted-foreground">{c.description}</p></div>
             <Button size="icon" variant="ghost" onClick={() => { setEditing(c.id); setForm(c) }}><Pencil className="w-4 h-4" /></Button>
@@ -1500,7 +1500,7 @@ export function PaymentsAdmin() {
       {byType.length === 0 ? <Empty icon={Wallet} title={t('st.noPayments')} /> : (
         <div className="space-y-3">
           {byType.map((p) => (
-            <Card key={p.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
+            <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-52">
                 <p className="font-medium text-sm flex items-center gap-1.5">
                   {p.course_title || (typeOf(p) === 'premium' ? t('inv.premMonthly') : '—')}
@@ -1580,7 +1580,7 @@ export function CouponsAdmin() {
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="admin-coupons">
       <h1 className="text-2xl font-bold">{t('ad.manageCoupons')}</h1>
-      <Card className="py-0"><CardContent className="p-4 space-y-2">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-4 space-y-2">
         {/* v2.78.0: 2 tipos de cupão (pedido do produto) — Geral (qualquer compra) ou Curso específico; categoria/trilha continuam válidas nos cupões antigos, mas já não se criam aqui */}
         <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
           <Select value={kind} onValueChange={(v) => setKind(v === 'course' ? 'course' : 'general')}>
@@ -1606,7 +1606,7 @@ export function CouponsAdmin() {
       </CardContent></Card>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {coupons.map((c) => (
-          <Card key={c.id} className="py-0"><CardContent className="p-4">
+          <Card key={c.id} className="py-0 carsai-card-glow"><CardContent className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono font-bold text-lg">{c.code}</p>
               <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(c)}><Trash2 className="w-4 h-4" /></Button>
@@ -1625,7 +1625,7 @@ export function CouponsAdmin() {
       <div>
         <h2 className="font-semibold text-lg mb-3">{t('ad.couponReport')}</h2>
         {!usage ? <Loading /> : usage.length === 0 ? <Empty icon={TicketPercent} title={t('ad.couponNoUsage')} /> : (
-          <Card className="py-0"><CardContent className="p-0 overflow-x-auto">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-0 overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-muted/50 text-left">
                 <th className="px-4 py-3 font-medium">{t('c.date')}</th>
@@ -1735,7 +1735,7 @@ export function CertificatesAdmin() {
         {tab === 'issued' && certs.length > 0 && <Button variant="outline" size="sm" onClick={exportCsv}><Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}</Button>}
       </div>
       {/* v2.145 (BE): MODELO do certificado — escolha directa na página, com miniaturas */}
-      <Card className="py-0" data-testid="admin-cert-designs"><CardContent className="p-4">
+      <Card className="py-0 carsai-card-glow" data-testid="admin-cert-designs"><CardContent className="p-4">
         <p className="text-sm font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-orange-500" /> {t('set.certDesignTitle')}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{t('set.certDesignHint')}</p>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 mt-3">
@@ -1769,7 +1769,7 @@ export function CertificatesAdmin() {
         </TabsList>
       </Tabs>
       {tab === 'issued' && (certs.length === 0 ? <Empty icon={Award} title={t('c.noData')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-muted/50 text-left">
               <th className="px-4 py-3 font-medium">{t('r.student')}</th>
@@ -1798,7 +1798,7 @@ export function CertificatesAdmin() {
         </CardContent></Card>
       ))}
       {tab === 'eligible' && (elig.length === 0 ? <Empty icon={Award} title={t('cert.noEligible')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm" data-testid="cert-eligible-table">
             <thead><tr className="border-b bg-muted/50 text-left">
               <th className="px-4 py-3 font-medium">{t('r.student')}</th>
@@ -1879,7 +1879,7 @@ export function PostsAdmin() {
       </div>
       <div className="space-y-3">
         {posts.map((p) => (
-          <Card key={p.id} className="py-0"><CardContent className="p-4 flex flex-wrap items-center gap-3">
+          <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-3">
             {/* v2.43: miniatura do post (se existir) */}
             {(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 ? (
               <img src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || ''} alt="" className="w-14 h-10 rounded-lg object-cover shrink-0 border" />
@@ -1967,7 +1967,7 @@ export function CommentsAdmin() {
       {comments.length === 0 ? <Empty title={t('c.noData')} /> : (
         <div className="space-y-3">
           {comments.map((c) => (
-            <Card key={c.id} className="py-0"><CardContent className="p-4 flex items-start gap-3">
+            <Card key={c.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-start gap-3">
               <div className="flex-1">
                 <p className="text-sm"><span className="font-medium">{c.user_name}</span> <span className="text-muted-foreground">· {c.post_title} · {fmtDate(c.created_at)}</span></p>
                 <p className="text-sm text-muted-foreground mt-1">{c.body}</p>
@@ -2077,7 +2077,7 @@ export function QAModerationPage() {
       {rows.length === 0 ? <Empty title={t('qaMod.noData')} /> : (
         <div className="space-y-3">
           {rows.filter((r) => status === 'all' || (status === 'ai' ? (r.hidden && r.mod_source === 'ai') : (status === 'user' ? (r.hidden && r.mod_source === 'user_report') : (status === 'hidden' ? r.hidden : (status === 'unanswered' ? !r.answer && !r.hidden : !!r.answer && !r.hidden))))).map((row) => (
-            <Card key={row.id} className={`py-0 ${row.hidden ? 'opacity-60' : ''}`}>
+            <Card key={row.id} className={`py-0 ${row.hidden ? 'opacity-60' : ''} carsai-card-glow`}>
               <CardContent className="p-4 space-y-2">
                 <div className="flex items-start gap-3">
                   <Checkbox checked={selected.has(row.id)} onCheckedChange={() => toggleSel(row.id)} className="mt-1 shrink-0" />
@@ -2278,7 +2278,7 @@ export function NotificationsAdmin() {
           {!sent ? <Loading /> : sent.length === 0 ? <Empty icon={Bell} title={t('nf.emptySent')} /> : (
             <div className="space-y-2">
               {sent.map((n) => (
-                <Card key={String(n.id)} className="py-0 cursor-pointer hover:bg-secondary/40 transition-colors" onClick={() => setDetailN(n)} data-testid="notif-sent-row"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                <Card key={String(n.id)} className="py-0 cursor-pointer hover:bg-secondary/40 transition-colors carsai-card-lift" onClick={() => setDetailN(n)} data-testid="notif-sent-row"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                   <Badge variant="outline" className="shrink-0">{nfBadge(t, String(n.type || 'info'))}</Badge>
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium truncate">{String(n.title)}</p>
@@ -2298,7 +2298,7 @@ export function NotificationsAdmin() {
 
         {/* Enviar */}
         <TabsContent value="compose" className="mt-4">
-          <Card className="py-0"><CardContent className="p-6 space-y-4">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
             <div><Label>{t('ad.notifTitle')} *</Label>
               <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1.5" data-testid="notif-title" maxLength={160} /></div>
             <div><Label>{t('ad.notifMsg')}</Label>
@@ -2574,7 +2574,7 @@ export function TicketsAdmin() {
       <h1 className="text-2xl font-bold">{t('n.tickets')} ({tickets.filter((x) => x.status !== 'closed').length} {t('s.open').toLowerCase()})</h1>
       <div className="space-y-3">
         {tickets.map((tk) => (
-          <Card key={tk.id} className="py-0 cursor-pointer hover:shadow-md transition-shadow" onClick={() => openTicket(tk.id)}>
+          <Card key={tk.id} className="py-0 cursor-pointer hover:shadow-md transition-shadow carsai-card-lift" onClick={() => openTicket(tk.id)}>
             <CardContent className="p-4 flex flex-wrap items-center gap-3">
               <LifeBuoy className="w-5 h-5 text-orange-600" />
               <div className="flex-1 min-w-48"><p className="font-medium text-sm">{tk.subject}</p>
@@ -2695,7 +2695,7 @@ export function LogsAdmin() {
           </div>
         )}
       </div>
-      <Card className="py-0"><CardContent className="p-0 max-h-[70vh] overflow-y-auto">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-0 max-h-[70vh] overflow-y-auto">
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-background"><tr className="border-b bg-muted/50 text-left">
@@ -2815,7 +2815,7 @@ export function ErrorsAdmin() {
         </div>
       </div>
 
-      <Card className="py-0"><CardContent className="p-0 max-h-[70vh] overflow-y-auto">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-0 max-h-[70vh] overflow-y-auto">
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-background"><tr className="border-b bg-muted/50 text-left">
@@ -3179,7 +3179,7 @@ export function SettingsAdmin() {
         </TabsList>
 
         <TabsContent value="general" className="mt-4">
-          <Card className="py-0"><CardContent className="p-6 space-y-4">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
             <div className="flex items-center gap-4">
               {logo ? <img src={logo} alt="logo" className="w-14 h-14 rounded-xl object-cover" />
                 : <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center text-white font-bold text-xl">C</div>}
@@ -3289,7 +3289,7 @@ export function SettingsAdmin() {
         </TabsContent>
 
         <TabsContent value="email" className="mt-4">
-          <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="smtp-settings">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4" data-testid="smtp-settings">
             <p className="text-sm text-muted-foreground">{t('em.smtpNote')}</p>
             <div className="grid sm:grid-cols-3 gap-4">
               <div><Label>{t('em.smtpHost')}</Label><Input value={String(form.smtp_host || '')} onChange={(e) => upd('smtp_host', e.target.value)} className="mt-1.5" placeholder="smtp.gmail.com" /></div>
@@ -3310,7 +3310,7 @@ export function SettingsAdmin() {
           </CardContent></Card>
 
           {/* v2.135: e-mails de INATIVIDADE — cron diário (03:20 UTC); v2.167: cadência 7-em-7-dias */}
-          <Card className="py-0 mt-4"><CardContent className="p-6 space-y-4" data-testid="inactivity-settings">
+          <Card className="py-0 mt-4 carsai-card-glow"><CardContent className="p-6 space-y-4" data-testid="inactivity-settings">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="font-semibold text-sm flex items-center gap-2"><Hourglass className="w-4 h-4 text-orange-500 shrink-0" /> {t('set.inactT')}</h3>
@@ -3325,7 +3325,7 @@ export function SettingsAdmin() {
         </TabsContent>
 
         <TabsContent value="payments" className="mt-4">
-          <Card className="py-0"><CardContent className="p-6 space-y-4">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
             {/* v2.18: métodos automáticos — Stripe / PayPal / M-Pesa / e-Mola */}
             <div className="rounded-xl border p-4 space-y-3" data-testid="auto-payments">
               <p className="text-sm font-semibold">{t('pay.autoAdminTitle')}</p>
@@ -3518,7 +3518,7 @@ export function SettingsAdmin() {
         </TabsContent>
 
         <TabsContent value="chatbot" className="mt-4">
-          <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="chatbot-settings">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4" data-testid="chatbot-settings">
             <label className="flex items-center gap-2 text-sm"><Switch checked={form.chatbot_enabled !== false} onCheckedChange={(v) => upd('chatbot_enabled', v)} /> {t('ad.chatbotOn')}</label>
             {/* v2.166 (EJ): MULTI-PROVEDORES — lista na BD, prioritário + fallback */}
             <ChatbotProvidersEditor form={form} upd={upd} />
@@ -3569,7 +3569,7 @@ export function SettingsAdmin() {
 
         {/* v2.38: integração com Discord — webhook, convite público e eventos · v2.85: bot integrado /lms */}
         <TabsContent value="discord" className="mt-4">
-          <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="discord-settings">
+          <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4" data-testid="discord-settings">
             <p className="text-sm text-muted-foreground">{t('dis.sub')}</p>
             <div><Label>{t('dis.invite')}</Label>
               <Input value={String(form.discord_invite_url || '')} onChange={(e) => upd('discord_invite_url', e.target.value)} className="mt-1.5" placeholder="https://discord.gg/…" dir="ltr" />
@@ -3863,7 +3863,7 @@ function MfaSection() {
 
   return (
     <>
-    <Card className="py-0"><CardContent className="p-6 space-y-4" data-testid="mfa-settings">
+    <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4" data-testid="mfa-settings">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold">{t('mfa.title')}</p>
@@ -4251,7 +4251,7 @@ export function EmailAdmin() {
       )}
 
       {/* v2.55 — X-2: pré-visualizar o digest de um utilizador antes de enviar */}
-      <Card className="py-0"><CardContent className="p-6 space-y-3" data-testid="digest-preview">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-3" data-testid="digest-preview">
         <h2 className="font-semibold flex items-center gap-2"><Eye className="w-4 h-4 text-orange-500" /> {t('ad.digestPreviewT')}</h2>
         <p className="text-xs text-muted-foreground">{t('ad.digestPreviewHint')}</p>
         <Input value={prevQ} onChange={(e) => setPrevQ(e.target.value)} placeholder={t('ad.digestPreviewSearch')} data-testid="digest-preview-search" />
@@ -4294,7 +4294,7 @@ export function EmailAdmin() {
         )}
       </CardContent></Card>
 
-      <Card className="py-0"><CardContent className="p-6 space-y-4">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
         <h2 className="font-semibold">{t('em.composeT')}</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
@@ -4408,7 +4408,7 @@ export function BrandLogosAdmin() {
       {!items ? <Loading /> : list.length === 0 ? <Empty icon={Images} title={t('col.empty')} /> : (
         <div className="space-y-2">
           {list.map((it) => (
-            <Card key={it.id} className="py-0"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+            <Card key={it.id} className="py-0 carsai-card-glow"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
               {it.logo_base64
                 ? <img src={it.logo_base64} alt={it.name} className="h-10 w-20 object-contain rounded-lg border bg-card shrink-0" />
                 : <div className="h-10 w-20 rounded-lg border bg-secondary flex items-center justify-center text-xs text-muted-foreground shrink-0">{t('col.noLogo')}</div>}
@@ -4510,7 +4510,7 @@ function StudentProfile() {
         {courses === null ? <Loading /> : courses.length === 0 ? <Empty icon={BookOpen} title={t('pf.noCourses')} action={<Button onClick={() => navigate('courses')}>{t('live.browseCourses')}</Button>} /> : (
           <div className="space-y-2.5">
             {courses.map((e) => (
-              <Card key={e.id} className="py-0">
+              <Card key={e.id} className="py-0 carsai-card-glow">
                 <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                   <div className="w-16 h-11 rounded-lg overflow-hidden bg-secondary shrink-0">
                     {e.thumbnail_base64 ? <img src={e.thumbnail_base64} alt={e.course_title || ''} className="w-full h-full object-cover" /> : null}
@@ -4592,7 +4592,7 @@ function AdminProfile() {
             </button>
           ))}
         </div>
-        <Card className="py-0 mt-3"><CardContent className="p-4 flex items-start gap-3">
+        <Card className="py-0 mt-3 carsai-card-glow"><CardContent className="p-4 flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div className="min-w-0">
             <p className="text-sm font-semibold">{t('pf.security')}</p>
@@ -4654,7 +4654,7 @@ export function TestimonialsAdmin() {
       {list.length === 0 ? <Empty icon={MessageSquareQuote} title={t('team.empty')} /> : (
         <div className="space-y-3">
           {list.map((row) => (
-            <Card key={row.id} className="py-0"><CardContent className="p-4 space-y-2">
+            <Card key={row.id} className="py-0 carsai-card-glow"><CardContent className="p-4 space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-sm">{row.name} <span className="font-normal text-muted-foreground">· {row.role || t('tm.student')}</span></p>
@@ -4815,7 +4815,7 @@ export function TeamAdmin() {
       {/* v2.150 (BP): MODELO DOS CRACHÁS — escolha directa NA PÁGINA DA EQUIPA
           (movido da página de Utilizadores, que fica só com CONTAS por cargo);
           grava na plataforma na hora + prévia «em grande» por modelo */}
-      <Card className="py-0" data-testid="team-idcard-designs"><CardContent className="p-4">
+      <Card className="py-0 carsai-card-glow" data-testid="team-idcard-designs"><CardContent className="p-4">
         <div className="space-y-2">
           <div>
             <p className="text-sm font-semibold flex items-center gap-2"><IdCard className="w-4 h-4 text-sky-500" /> {t('set.idcardTitle')}</p>
@@ -4852,7 +4852,7 @@ export function TeamAdmin() {
           {items.map((m) => {
             const acct = usersLite.find((u) => u.id === m.user_id)
             return (
-              <Card key={m.id} className="py-0"><CardContent className="p-4">
+              <Card key={m.id} className="py-0 carsai-card-glow"><CardContent className="p-4">
                 <div className="flex items-start gap-3">
                   {m.photo_base64
                     ? <img src={m.photo_base64} alt={m.name} className="w-12 h-12 rounded-full object-cover shrink-0" />
@@ -5051,7 +5051,7 @@ export function PartnersAdmin() {
 
       {/* Candidaturas novas */}
       {newApps.length > 0 && (
-        <Card className="py-0 border-amber-500/40 bg-amber-500/5"><CardContent className="p-4 space-y-3">
+        <Card className="py-0 border-amber-500/40 bg-amber-500/5 carsai-card-glow"><CardContent className="p-4 space-y-3">
           <p className="font-semibold text-sm flex items-center gap-2"><Quote className="w-4 h-4 text-amber-600" /> {t('ad.newApplications')} ({newApps.length})</p>
           {newApps.map((a) => (
             <div key={a.id} className="rounded-xl border bg-background p-3 space-y-1">
@@ -5067,7 +5067,7 @@ export function PartnersAdmin() {
       {items.length === 0 ? <Empty icon={Handshake} title={t('pa.empty')} /> : (
         <div className="grid sm:grid-cols-2 gap-3">
           {items.map((p) => (
-            <Card key={p.id} className="py-0"><CardContent className="p-4">
+            <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-4">
               <div className="flex items-center gap-3">
                 {p.logo_base64 ? <img src={p.logo_base64} alt={p.name} className="w-10 h-10 rounded-lg object-contain bg-secondary" /> : <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center font-bold">{p.name.charAt(0)}</div>}
                 <div className="min-w-0 flex-1">
@@ -5227,7 +5227,7 @@ export function DonationsAdmin() {
       {list.length === 0 ? <Empty icon={Heart} title={t('dn.empty')} /> : (
         <div className="space-y-3">
           {list.map((row) => (
-            <Card key={row.id} className="py-0"><CardContent className="p-4 space-y-2">
+            <Card key={row.id} className="py-0 carsai-card-glow"><CardContent className="p-4 space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-sm truncate">
@@ -5315,7 +5315,7 @@ export function GamificationAdmin() {
 
       {/* Top 10 + últimas concessões */}
       <div className="grid lg:grid-cols-2 gap-4">
-        <Card className="py-0"><CardContent className="p-5 space-y-2">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-2">
           <h2 className="font-semibold">{t('ad.gamTop')}</h2>
           {data.top.length === 0 ? <p className="text-sm text-muted-foreground">{t('c.noData')}</p> : data.top.map((u, i) => (
             <div key={u.user_id} className="flex items-center gap-2 text-sm">
@@ -5325,7 +5325,7 @@ export function GamificationAdmin() {
             </div>
           ))}
         </CardContent></Card>
-        <Card className="py-0"><CardContent className="p-5 space-y-2">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-2">
           <h2 className="font-semibold">{t('ad.gamRecent')}</h2>
           {data.recent_ledger.length === 0 ? <p className="text-sm text-muted-foreground">{t('c.noData')}</p> : data.recent_ledger.slice(0, 10).map((l, i) => (
             <div key={i} className="flex items-center gap-2 text-sm">
@@ -5425,7 +5425,7 @@ export function AchievementsAdmin() {
       </div>
 
       {/* Atribuição manual */}
-      <Card className="py-0"><CardContent className="p-5 space-y-3">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-3">
         <h2 className="font-semibold">{t('ad.gamAwardManual')}</h2>
         <div className="grid sm:grid-cols-3 gap-3">
           <Select value={manual.userId} onValueChange={(v) => setManual({ ...manual, userId: v })}>
@@ -5615,7 +5615,7 @@ export function MeritAdmin() {
       </div>
 
       {/* formulário */}
-      <Card className="py-0"><CardContent className="p-4 space-y-3">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-4 space-y-3">
         <p className="text-sm font-semibold">{editing ? t('merit.edit') : t('merit.new')}</p>
         <div className="grid sm:grid-cols-2 gap-3">
           <div><Label>{t('merit.name')}</Label>
@@ -5682,7 +5682,7 @@ export function MeritAdmin() {
       ) : (
         <div className="grid sm:grid-cols-2 gap-3">
           {rules.map((r) => (
-            <Card key={r.id} className="py-0"><CardContent className="p-4">
+            <Card key={r.id} className="py-0 carsai-card-glow"><CardContent className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{r.name}</p>
@@ -5707,7 +5707,7 @@ export function MeritAdmin() {
       )}
 
       {/* pré-visualização de elegibilidade */}
-      <Card className="py-0"><CardContent className="p-4 space-y-3">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-4 space-y-3">
         <p className="text-sm font-semibold">{t('merit.test')}</p>
         <p className="text-xs text-muted-foreground">{t('merit.testHint')}</p>
         <div className="grid sm:grid-cols-2 gap-2">

@@ -170,7 +170,7 @@ export function MemberCardTeaser({ testid = 'my-card-teaser' }: { testid?: strin
   if (!profile) return null
   return (
     <>
-      <Card className="py-0" data-testid={testid}>
+      <Card className="py-0 carsai-card-glow" data-testid={testid}>
         <CardContent className="p-4 flex flex-wrap items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center shrink-0">
             <IdCard className="w-5 h-5 text-orange-500" />

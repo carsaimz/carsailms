@@ -412,7 +412,7 @@ export function InstallCard({ title, desc, session, testId }: {
   const { t } = useI18n()
   const { status, installing, progress, error, install } = session
   return (
-    <Card className="carsai-panel rounded-2xl" data-testid={testId}>
+    <Card className="carsai-panel rounded-2xl carsai-card-glow" data-testid={testId}>
       <CardContent className="p-6 space-y-3">
         <h3 className="flex items-center gap-2 font-semibold"><HardDriveDownload className="w-4 h-4 text-primary" /> {title}</h3>
         <p className="text-sm text-muted-foreground leading-relaxed">{desc}</p>
@@ -441,7 +441,7 @@ export function WebGateCard({ title, note, testId }: { title: string; note: stri
   const { t } = useI18n()
   const router = useRouter()
   return (
-    <Card className="carsai-panel rounded-2xl" data-testid={testId}>
+    <Card className="carsai-panel rounded-2xl carsai-card-glow" data-testid={testId}>
       <CardContent className="p-6 space-y-3">
         <h3 className="flex items-center gap-2 font-semibold"><MonitorSmartphone className="w-4 h-4 text-primary" /> {title}</h3>
         <p className="text-sm text-muted-foreground leading-relaxed">{note}</p>

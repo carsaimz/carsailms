@@ -140,7 +140,7 @@ export function StudentMaterials() {
               const Icon = MATERIAL_TYPE_ICONS[m.material_type] || FileText
               const st = MATERIAL_STATUS_BADGE[m.status]
               return (
-                <Card key={m.id} className="py-0 flex flex-col" data-testid={`material-${m.id}`}>
+                <Card key={m.id} className="py-0 flex flex-col carsai-card-lift" data-testid={`material-${m.id}`}>
                   <CardContent className="p-4 flex-1 flex flex-col">
                     <div className="flex items-start gap-3">
                       <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary/40 shrink-0 flex items-center justify-center">
@@ -196,7 +196,7 @@ export function StudentMaterials() {
       <section>
         <h2 className="font-semibold mb-3">{t('mt.myPurchases')}</h2>
         {mine.length === 0 ? <Empty icon={Wallet} title={t('mt.noPurchases')} /> : (
-          <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-secondary/30 text-left">
                 <th className="px-4 py-2.5 font-medium">{t('mt.fTitle')}</th>
@@ -335,19 +335,19 @@ export function InstructorMaterials() {
       </div>
 
       {!verified && (
-        <Card className="py-0 border-amber-500/30 bg-amber-500/5"><CardContent className="p-4">
+        <Card className="py-0 border-amber-500/30 bg-amber-500/5 carsai-card-glow"><CardContent className="p-4">
           <p className="text-sm text-amber-700 dark:text-amber-400">{t('mt.unverifiedNote')}</p>
         </CardContent></Card>
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Package className="w-8 h-8 text-primary" /><div><p className="text-xl font-bold">{rows.length}</p><p className="text-xs text-muted-foreground">{t('mt.count')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Users className="w-8 h-8 text-violet-500" /><div><p className="text-xl font-bold">{totalSales}</p><p className="text-xs text-muted-foreground">{t('mt.sales')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-8 h-8 text-emerald-500" /><div><p className="text-xl font-bold">{fmtMoney(totalRev)}</p><p className="text-xs text-muted-foreground">{t('mt.revenue')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Package className="w-8 h-8 text-primary" /><div><p className="text-xl font-bold">{rows.length}</p><p className="text-xs text-muted-foreground">{t('mt.count')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Users className="w-8 h-8 text-violet-500" /><div><p className="text-xl font-bold">{totalSales}</p><p className="text-xs text-muted-foreground">{t('mt.sales')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-8 h-8 text-emerald-500" /><div><p className="text-xl font-bold">{fmtMoney(totalRev)}</p><p className="text-xs text-muted-foreground">{t('mt.revenue')}</p></div></CardContent></Card>
       </div>
 
       {rows.length === 0 ? <Empty icon={Package} title={t('mt.emptyMine')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-40">{t('mt.fTitle')}</th>
@@ -500,7 +500,7 @@ export function MaterialsAdmin() {
 
       {tab === 'materials' && (
         data.materials.length === 0 ? <Empty icon={Package} title={t('mt.noMaterials')} /> : (
-          <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-secondary/30 text-left">
                 <th className="px-4 py-2.5 font-medium min-w-40">{t('mt.fTitle')}</th>
@@ -536,7 +536,7 @@ export function MaterialsAdmin() {
 
       {tab === 'purchases' && (
         data.purchases.length === 0 ? <Empty icon={Wallet} title={t('mt.noPurchases')} /> : (
-          <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-secondary/30 text-left">
                 <th className="px-4 py-2.5 font-medium min-w-32">{t('mt.material')}</th>

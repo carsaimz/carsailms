@@ -264,7 +264,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* Atividade 30 dias — v2.87.1: ChartGuard (gráfico morto ≠ página morta) + sem animação (rAF de WebView lento/aba ao fundo deixava o gráfico invisível) */}
-      <Card className="py-0">
+      <Card className="py-0 carsai-card-glow">
         <CardContent className="p-5">
           <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
             <h3 className="font-semibold">{t(actAll ? 'an.activityAll' : 'an.activity')}</h3>
@@ -333,7 +333,7 @@ export function AnalyticsPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Receita por mês */}
-        <Card className="py-0">
+        <Card className="py-0 carsai-card-glow">
           <CardContent className="p-5">
             <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
               <h3 className="font-semibold">{t(data.revenue_window === '12m' && !revEmpty ? 'an.revenue12' : 'an.revenueByMonth')}</h3>
@@ -392,7 +392,7 @@ export function AnalyticsPage() {
         </Card>
 
         {/* Utilizadores por perfil */}
-        <Card className="py-0">
+        <Card className="py-0 carsai-card-glow">
           <CardContent className="p-5">
             <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
               <h3 className="font-semibold">{t('an.usersByRole')}</h3>
@@ -427,7 +427,7 @@ export function AnalyticsPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Top cursos */}
-        <Card className="py-0">
+        <Card className="py-0 carsai-card-glow">
           <CardContent className="p-5 space-y-3">
             <h3 className="font-semibold">{t('an.topCourses')}</h3>
             {(data.top_courses || []).length === 0 && <p className="text-sm text-muted-foreground">{t('an.noData')}</p>}
@@ -450,7 +450,7 @@ export function AnalyticsPage() {
 
         {/* Pagamentos por método + mais métricas */}
         <div className="space-y-6">
-          <Card className="py-0">
+          <Card className="py-0 carsai-card-glow">
             <CardContent className="p-5 space-y-2.5">
               <h3 className="font-semibold">{t('an.payMethods')}</h3>
               {(data.pay_methods || []).length === 0 && <p className="text-sm text-muted-foreground">{t('an.noData')}</p>}
@@ -815,7 +815,7 @@ export function DatabaseAdmin() {
 
       {/* v2.26: Reparar schema — aplica o supabase/schema.sql sem SQL Editor
           (resolve o erro “A função exec_sql ainda não existe na base de dados”) */}
-      <Card className="py-0 border-amber-500/40" data-testid="admin-repair-schema">
+      <Card className="py-0 border-amber-500/40 carsai-card-glow" data-testid="admin-repair-schema">
         <CardContent className="p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-amber-600/10 text-amber-600 flex items-center justify-center shrink-0">
@@ -877,7 +877,7 @@ export function DatabaseAdmin() {
       </Card>
 
       {/* v2.24: Backup completo — descarrega todas as tabelas em JSON */}
-      <Card className="py-0" data-testid="admin-backup">
+      <Card className="py-0 carsai-card-glow" data-testid="admin-backup">
         <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-emerald-600/10 text-emerald-600 flex items-center justify-center shrink-0">
@@ -895,7 +895,7 @@ export function DatabaseAdmin() {
       </Card>
 
       {/* v2.20: Editor SQL — executa consultas sem sair da plataforma */}
-      <Card className="py-0" data-testid="admin-sql-editor">
+      <Card className="py-0 carsai-card-glow" data-testid="admin-sql-editor">
         <CardContent className="p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-rose-600/10 text-rose-600 flex items-center justify-center shrink-0">
@@ -1034,7 +1034,7 @@ export function DatabaseAdmin() {
 
       {/* browser da tabela seleccionada */}
       {sel && (
-        <Card className="py-0">
+        <Card className="py-0 carsai-card-glow">
           <CardContent className="p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <h3 className="font-semibold flex items-center gap-2">

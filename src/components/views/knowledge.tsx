@@ -121,14 +121,14 @@ export function KnowledgeAdmin() {
         <StatCard icon={BrainCircuit} label={t('kn.mode')} value={lexicalOnly ? t('kn.modeLexical') : t('kn.modeSemantic')} tone="red" />
       </div>
 
-      <Card className="py-0">
+      <Card className="py-0 carsai-card-glow">
         <CardContent className="p-4 text-sm text-muted-foreground leading-relaxed">
           {lexicalOnly ? t('kn.embOffHint') : t('kn.embOnHint')}
         </CardContent>
       </Card>
 
       {/* v2.18: ficheiros (PDF/TXT/MD) — conhecimento extra do bot */}
-      <Card className="py-0">
+      <Card className="py-0 carsai-card-glow">
         <CardContent className="p-5 space-y-3" data-testid="knowledge-files">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
@@ -165,7 +165,7 @@ export function KnowledgeAdmin() {
           <Empty icon={Layers} title={t('kn.empty')} />
         )}
         {data.courses.map((c) => (
-          <Card key={c.id} className="py-0">
+          <Card key={c.id} className="py-0 carsai-card-glow">
             <CardContent className="p-4 flex items-center gap-3 flex-wrap">
               <div className="flex-1 min-w-48">
                 <p className="font-medium text-sm truncate">{c.title}</p>

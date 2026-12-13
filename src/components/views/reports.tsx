@@ -87,7 +87,7 @@ export function ReportsAdmin() {
         <p className="text-xs text-muted-foreground no-print">{t('rep.generated')}: {generated}</p>
 
         {/* KPIs */}
-        <Card className="py-0 print-break"><CardContent className="p-5">
+        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.kpis')}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
             {[
@@ -109,7 +109,7 @@ export function ReportsAdmin() {
         </CardContent></Card>
 
         {/* receita por mês */}
-        <Card className="py-0 print-break"><CardContent className="p-5">
+        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.revenueByMonth')}</h2>
           <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -124,7 +124,7 @@ export function ReportsAdmin() {
         </CardContent></Card>
 
         {/* top cursos */}
-        <Card className="py-0 print-break"><CardContent className="p-5">
+        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.topCourses')}</h2>
           {data.top_courses.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
             <div className="overflow-x-auto">
@@ -141,7 +141,7 @@ export function ReportsAdmin() {
         </CardContent></Card>
 
         {/* pagamentos recentes */}
-        <Card className="py-0 print-break"><CardContent className="p-5">
+        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.recentPayments')}</h2>
           {payments.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
             <div className="overflow-x-auto">
@@ -164,7 +164,7 @@ export function ReportsAdmin() {
         </CardContent></Card>
 
         {/* utilizadores recentes */}
-        <Card className="py-0 print-break"><CardContent className="p-5">
+        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.recentUsers')}</h2>
           {users.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
             <div className="overflow-x-auto">
@@ -186,7 +186,7 @@ export function ReportsAdmin() {
         </CardContent></Card>
 
         {/* certificados */}
-        <Card className="py-0 print-break"><CardContent className="p-5">
+        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
           <h2 className="font-semibold mb-3">{t('rep.certificatesList')}</h2>
           {certs.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
             <div className="overflow-x-auto">

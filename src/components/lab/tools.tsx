@@ -516,7 +516,7 @@ export function ToolsBench() {
             <p className="text-sm text-muted-foreground max-w-md">{t(tool.descKey)}</p>
           </div>
         </div>
-        <Card className="carsai-panel py-0 rounded-2xl" data-testid={`lab-tool-${tool.id}`}>
+        <Card className="carsai-panel py-0 rounded-2xl carsai-card-glow" data-testid={`lab-tool-${tool.id}`}>
           <CardContent className="p-5"><View /></CardContent>
         </Card>
       </div>

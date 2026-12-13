@@ -222,7 +222,7 @@ export function SettingsPage({ area }: { area: string }) {
       </div>
 
       {/* ── Aparência ── */}
-      <Card data-testid="settings-appearance">
+      <Card className="carsai-card-glow" data-testid="settings-appearance">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><Palette className="w-4 h-4 text-primary" /> {t('st.appearance')}</CardTitle>
           <CardDescription>{t('st.appearanceHint')}</CardDescription>
@@ -251,7 +251,7 @@ export function SettingsPage({ area }: { area: string }) {
       </Card>
 
       {/* ── Idioma ── */}
-      <Card data-testid="settings-language">
+      <Card className="carsai-card-glow" data-testid="settings-language">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><Languages className="w-4 h-4 text-primary" /> {t('c.language')}</CardTitle>
           <CardDescription>{t('st.languageHint')}</CardDescription>
@@ -273,7 +273,7 @@ export function SettingsPage({ area }: { area: string }) {
       </Card>
 
       {/* ── v2.136 (AE): Notificações — canais externos ligados/desligados ── */}
-      <Card data-testid="settings-notifications">
+      <Card className="carsai-card-glow" data-testid="settings-notifications">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><Bell className="w-4 h-4 text-primary" /> {t('n.notifications')}</CardTitle>
           <CardDescription>{t('st.notifHint')}</CardDescription>
@@ -298,7 +298,7 @@ export function SettingsPage({ area }: { area: string }) {
       </Card>
 
       {/* ── Conta ── */}
-      <Card data-testid="settings-account">
+      <Card className="carsai-card-glow" data-testid="settings-account">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><User className="w-4 h-4 text-primary" /> {t('st.account')}</CardTitle>
           <CardDescription>{t('st.accountHint')}</CardDescription>
@@ -345,7 +345,7 @@ export function SettingsPage({ area }: { area: string }) {
 
       {/* ── v2.104: Atualização (SÓ na app instalada) ── */}
       {APP_BUNDLE && (
-        <Card data-testid="settings-update">
+        <Card className="carsai-card-glow" data-testid="settings-update">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base"><RefreshCw className="w-4 h-4 text-primary" /> {t('st.upTitle')}</CardTitle>
             <CardDescription>{t('st.upHint')}</CardDescription>
@@ -391,7 +391,7 @@ export function SettingsPage({ area }: { area: string }) {
       )}
 
       {/* ── Sobre ── */}
-      <Card data-testid="settings-about">
+      <Card className="carsai-card-glow" data-testid="settings-about">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><Info className="w-4 h-4 text-primary" /> {t('st.about')}</CardTitle>
         </CardHeader>

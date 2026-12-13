@@ -155,7 +155,7 @@ export function InstructorVerification() {
       </div>
 
       {/* estado actual */}
-      <Card className={`py-0 ${verified ? 'border-sky-500/30 bg-sky-500/5' : 'border-amber-500/30 bg-amber-500/5'}`}>
+      <Card className={`py-0 ${verified ? 'border-sky-500/30 bg-sky-500/5' : 'border-amber-500/30 bg-amber-500/5'} carsai-card-glow`}>
         <CardContent className="p-5 flex flex-wrap items-center gap-4">
           <div className="w-12 h-12 rounded-full flex items-center justify-center bg-background border">
             {verified ? <BadgeCheck className="w-7 h-7 text-sky-500" /> : <ShieldAlert className="w-7 h-7 text-amber-500" />}
@@ -169,7 +169,7 @@ export function InstructorVerification() {
       </Card>
 
       {/* limitações */}
-      <Card className="py-0"><CardContent className="p-5">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5">
         <h3 className="font-semibold mb-2">{t('ky.limitations')}</h3>
         <ul className="text-sm text-muted-foreground space-y-1.5">
           <li>· {t('ky.limit1')}</li>
@@ -182,7 +182,7 @@ export function InstructorVerification() {
       <section>
         <h3 className="font-semibold mb-3">{t('ky.history')}</h3>
         {subs.length === 0 ? <Empty icon={BadgeCheck} title={t('ky.noSubmissions')} /> : (
-          <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-secondary/30 text-left">
                 <th className="px-4 py-2.5 font-medium">{t('ky.identity')}</th>
@@ -405,7 +405,7 @@ export function VerificationsAdmin() {
       </div>
 
       {subs.length === 0 ? <Empty icon={BadgeCheck} title={t('ky.noSubmissions')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-36">{t('ky.submittedBy')}</th>
@@ -579,7 +579,7 @@ export function InstructorInstitution() {
           <p className="text-sm text-muted-foreground mt-1">{t('ins.subtitle')}</p>
         </div>
 
-        <Card className="py-0 border-violet-500/30 bg-violet-500/5"><CardContent className="p-5 flex flex-wrap items-center gap-4">
+        <Card className="py-0 border-violet-500/30 bg-violet-500/5 carsai-card-glow"><CardContent className="p-5 flex flex-wrap items-center gap-4">
           <Landmark className="w-8 h-8 text-violet-500" />
           <div className="flex-1 min-w-48">
             <p className="font-semibold">{t('ins.benefitsTitle')}</p>
@@ -597,7 +597,7 @@ export function InstructorInstitution() {
               {joinable.map((i) => {
                 const my = (i as Institution & { my_membership?: InstitutionMember | null }).my_membership
                 return (
-                  <Card key={i.id} className="py-0"><CardContent className="p-4 flex items-center gap-3">
+                  <Card key={i.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-secondary/50 flex items-center justify-center shrink-0 overflow-hidden">
                       {i.logo_base64 ? <B64Image src={i.logo_base64} alt={i.name} className="w-full h-full object-cover" seed={i.id} /> : <Building2 className="w-5 h-5 text-muted-foreground" />}
                     </div>
@@ -654,13 +654,13 @@ export function InstructorInstitution() {
       </div>
 
       {me.status === 'pending' && (
-        <Card className="py-0 border-amber-500/30 bg-amber-500/5"><CardContent className="p-4">
+        <Card className="py-0 border-amber-500/30 bg-amber-500/5 carsai-card-glow"><CardContent className="p-4">
           <p className="text-sm text-amber-700 dark:text-amber-400">{t('ins.waitingApproval')}</p>
         </CardContent></Card>
       )}
 
       {institution.description && (
-        <Card className="py-0"><CardContent className="p-5">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-5">
           <p className="text-sm">{institution.description}</p>
           {institution.website && <p className="text-xs text-muted-foreground mt-2" dir="ltr">{institution.website}</p>}
         </CardContent></Card>
@@ -668,7 +668,7 @@ export function InstructorInstitution() {
 
       {/* pedidos de entrada (regra) */}
       {isOwner && requests.length > 0 && (
-        <Card className="py-0 border-amber-500/30"><CardContent className="p-5">
+        <Card className="py-0 border-amber-500/30 carsai-card-glow"><CardContent className="p-5">
           <h3 className="font-semibold mb-3">{t('ins.requests')} ({requests.length})</h3>
           <div className="space-y-2">
             {requests.map((r) => (
@@ -686,7 +686,7 @@ export function InstructorInstitution() {
       )}
 
       {/* membros */}
-      <Card className="py-0"><CardContent className="p-5">
+      <Card className="py-0 carsai-card-glow"><CardContent className="p-5">
         <h3 className="font-semibold mb-3">{t('ins.members')} ({members.length})</h3>
         <div className="space-y-2">
           {members.map((m) => (
@@ -746,7 +746,7 @@ export function InstitutionsAdmin() {
       </div>
 
       {all.length === 0 ? <Empty icon={Building2} title={t('ins.noneYet')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-40">{t('ins.name')}</th>
@@ -807,13 +807,13 @@ export function CommissionsAdmin() {
       </div>
 
       <div className="grid grid-cols-3 gap-4">
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Landmark className="w-8 h-8 text-emerald-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('platform_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.platform')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Building2 className="w-8 h-8 text-violet-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('institution_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.institution')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-8 h-8 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('instructor_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.instructor')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Landmark className="w-8 h-8 text-emerald-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('platform_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.platform')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Building2 className="w-8 h-8 text-violet-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('institution_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.institution')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-8 h-8 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(sum('instructor_amount'))}</p><p className="text-xs text-muted-foreground">{t('cm.instructor')}</p></div></CardContent></Card>
       </div>
 
       {rows.length === 0 ? <Empty icon={Percent} title={t('cm.noEntries')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-36">{t('cm.item')}</th>
@@ -916,9 +916,9 @@ export function WithdrawalsAdmin() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Clock className="w-8 h-8 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(pendingSum)}</p><p className="text-xs text-muted-foreground">{t('wd.pendingCount')} ({pending.length})</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><CheckCircle2 className="w-8 h-8 text-emerald-500" /><div><p className="text-lg font-bold">{fmtMoney(paidSum)}</p><p className="text-xs text-muted-foreground">{t('wd.totalPaid')}</p></div></CardContent></Card>
-        <Card className="py-0"><CardContent className="p-4 flex items-center gap-3"><Banknote className="w-8 h-8 text-violet-500" /><div><p className="text-lg font-bold">{rows.length}</p><p className="text-xs text-muted-foreground">{t('wd.allTab')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Clock className="w-8 h-8 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(pendingSum)}</p><p className="text-xs text-muted-foreground">{t('wd.pendingCount')} ({pending.length})</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><CheckCircle2 className="w-8 h-8 text-emerald-500" /><div><p className="text-lg font-bold">{fmtMoney(paidSum)}</p><p className="text-xs text-muted-foreground">{t('wd.totalPaid')}</p></div></CardContent></Card>
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Banknote className="w-8 h-8 text-violet-500" /><div><p className="text-lg font-bold">{rows.length}</p><p className="text-xs text-muted-foreground">{t('wd.allTab')}</p></div></CardContent></Card>
       </div>
 
       {/* filtro por estado */}
@@ -931,7 +931,7 @@ export function WithdrawalsAdmin() {
       </div>
 
       {list.length === 0 ? <Empty icon={Banknote} title={t('wd.noRequests')} /> : (
-        <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-32">{t('c.date')}</th>

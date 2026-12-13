@@ -78,7 +78,7 @@ export function PathCard({ path, onOpen }: { path: LearningPath; onOpen: (id: st
   const { t } = useI18n()
   const currency = path.courses?.[0]?.currency || 'MZN'
   return (
-    <Card className="overflow-hidden group cursor-pointer py-0 hover:shadow-lg transition-shadow" onClick={() => onOpen(path.slug || path.id)} data-testid="path-card">
+    <Card className="overflow-hidden group cursor-pointer py-0 hover:shadow-lg transition-shadow carsai-card-lift" onClick={() => onOpen(path.slug || path.id)} data-testid="path-card">
       <div className="relative aspect-[16/9] bg-secondary">
         {path.thumbnail_base64
           ? <B64Image src={path.thumbnail_base64} alt={path.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" seed={path.id} />
@@ -271,7 +271,7 @@ export function PathDetailPage({ id }: { id: string }) {
           const myCourse = myEntry?.courses?.find((mc) => mc.id === c.id)
           const locked = !!path.sequential && !!myEntry && !!(myCourse?.locked)
           return (
-          <Card key={c.id} className={`py-0 ${locked ? 'opacity-70' : ''}`}>
+          <Card key={c.id} className={`py-0 ${locked ? 'opacity-70' : ''} carsai-card-glow`}>
             <CardContent className="p-3 flex items-center gap-3 flex-wrap">
               <div className={`w-8 h-8 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0 ${locked ? 'bg-stone-500' : 'bg-stone-950'}`}>{i + 1}</div>
               <div className="w-14 h-10 rounded-lg overflow-hidden bg-secondary shrink-0 hidden sm:block">
@@ -376,7 +376,7 @@ export function MyPathsPage() {
       </div>
 
       {!paths ? <Loading /> : paths.length === 0 ? (
-        <Card className="py-0"><CardContent className="p-0">
+        <Card className="py-0 carsai-card-glow"><CardContent className="p-0">
           <Empty icon={Route} title={t('lp.myEmpty')} action={
             <>
               <p className="text-xs max-w-xs">{t('lp.myEmptyHint')}</p>
@@ -390,7 +390,7 @@ export function MyPathsPage() {
             const done = (p.progress || 0) >= 100 && (p.n_courses || 0) > 0
             const issued = !!p.path_cert_serial
             return (
-            <Card key={p.id} className="py-0" data-testid="my-path-card">
+            <Card key={p.id} className="py-0 carsai-card-glow" data-testid="my-path-card">
               <CardContent className="p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -612,7 +612,7 @@ export function PathsAdmin() {
         <Button size="sm" onClick={newPath} disabled={busy} data-testid="path-new"><Plus className="w-4 h-4 mr-1.5" /> {t('lp.newPath')}</Button>
       </div>
 
-      <Card className="py-0 overflow-x-auto"><CardContent className="p-0">
+      <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
         <table className="w-full text-sm" data-testid="paths-table">
           <thead><tr className="border-b bg-muted/50 text-left">
             <th className="px-4 py-3 font-medium">{t('lp.titleCol')}</th>

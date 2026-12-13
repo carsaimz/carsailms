@@ -233,7 +233,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           <iframe ref={frameRef} title="Carsai LMS — Factura" src={pdfUrl} className="block w-full aspect-[595/842]" />
         </div>
       ) : (
-      <Card className="py-0 print:border-0 print:shadow-none" id="inv-print">
+      <Card className="py-0 print:border-0 print:shadow-none carsai-card-glow" id="inv-print">
         <CardContent className="p-8 sm:p-10 relative">
           {/* v2.100: marca d'água (logo preto e branco) + LOGO no cabeçalho */}
           <DocWatermark />
