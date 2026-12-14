@@ -218,7 +218,7 @@ public class AlpineTerminalPlugin extends Plugin {
                 Log.e(TAG, "install falhou", e);
                 // limpar estado parcial — o próximo install tem de começar limpo
                 try { if (rootfsDir.exists()) deleteRecursive(rootfsDir); } catch (Exception ignore) {}
-                try { new File(cache, "alpine.rootfs").delete(); } catch (Exception ignore) {}
+                try { new File(baseDir, "cache/alpine.rootfs").delete(); } catch (Exception ignore) {}
                 call.reject("Instalação falhou: " + e.getMessage());
             }
         }, "alpine-install");
