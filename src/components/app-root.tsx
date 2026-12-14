@@ -26,10 +26,12 @@ import { I18nProvider, useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import { deepLinkFromLocation, installDeepLinkHandler, parseDeepLink } from '@/lib/deep-links'
 import {
-  HomePage, CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
+  CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage,
   ContactPage, StaticPage, BecomeInstructorPage, AuthPage, ResetPasswordPage, PremiumPage, InstructorProfilePage,
   RankingPage, VerifyPage,
 } from '@/components/views/public'
+// v3.1 (reestruturação): HomePage vive no módulo dedicado da home (herói 3D + secções modulares)
+import { HomePage } from '@/components/home'
 import { MaintenancePage, MaintenanceAdminBar } from '@/components/views/maintenance'
 import { maintenanceActive } from '@/lib/maintenance'
 import { STUDENT_NAV, INSTRUCTOR_NAV, ADMIN_NAV, ORGANISATION_NAV, PARTNER_NAV } from '@/components/views/nav-config'
