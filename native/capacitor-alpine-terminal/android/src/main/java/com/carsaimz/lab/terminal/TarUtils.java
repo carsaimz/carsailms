@@ -12,10 +12,19 @@ import java.nio.charset.StandardCharsets;
 /**
  * Extracção de ficheiros .tar (dentro de .gz feita pelo chamador) sem
  * dependências externas — formato ustar (512-byte headers) com suporte a:
- * nomes longos GNU ('L'), prefixo ustar, directórios, ficheiros regulares,
- * symlinks ('2', via android.system.Os.symlink) e hardlinks ('1', via cópia).
+ * nomes longos GNU ('L'), prefixo ustar, headers pax ('x'/'g'), directórios,
+ * ficheiros regulares, symlinks ('2', via android.system.Os.symlink) e
+ * hardlinks ('1', via cópia).
  * Usada para extrair o rootfs Alpine (alpine.rootfs) para o armazenamento
  * privado da app, preservando modos (executáveis) e links.
+ *
+ * v2.178 (fix ENOTDIR): o formato tar armazena o corpo de cada entrada
+ * PADRADO a múltiplos de 512 bytes — o parser anterior lia o corpo mas
+ * nunca saltava esse padding, perdendo o alinhamento após o primeiro
+ * ficheiro com tamanho não alinhado (o rootfs tem 86!) e passando a
+ * interpretar dados binários como headers (nomes lixo → ENOTDIR).
+ * Agora o padding é sempre saltado e o checksum de cada header é
+ * validado, falhando com erro claro em vez de criar ficheiros lixo.
  */
 final class TarUtils {
 
@@ -38,6 +47,10 @@ final class TarUtils {
             boolean zero = true;
             for (byte b : header) { if (b != 0) { zero = false; break; } }
             if (zero) continue;                              // blocos de preenchimento final
+
+            if (!checksumOk(header)) {
+                throw new IOException("Arquivo tar corrompido (checksum de header inválido) — verifique o rootfs");
+            }
 
             String name = parseString(header, 0, 100);
             long size = parseOctal(header, 124, 12);
@@ -72,8 +85,20 @@ final class TarUtils {
 
             String entryName = (longName != null && longName.length() > 0) ? longName : name;
             longName = null;
+            // bytes de controlo no nome só existem em headers corruptos
+            boolean saneName = true;
+            for (int i = 0; i < entryName.length(); i++) {
+                char c = entryName.charAt(i);
+                if (c < 32 || c == 127) { saneName = false; break; }
+            }
+            if (!saneName) {
+                if (!bodyConsumed) skipFully(tar, size);
+                skipPadding(tar, size);
+                continue;
+            }
             if (entryName == null || entryName.length() == 0) {
                 if (!bodyConsumed) skipFully(tar, size);
+                skipPadding(tar, size);
                 continue;
             }
             entryName = entryName.replace("\\", "/");
@@ -83,13 +108,16 @@ final class TarUtils {
             File out = new File(dest, entryName).getCanonicalFile();
             if (!out.getPath().startsWith(dest.getPath() + File.separator) && !out.equals(dest)) {
                 if (!bodyConsumed) skipFully(tar, size);
+                skipPadding(tar, size);
                 continue;
             }
 
             try {
                 switch (typeflag) {
                     case '5': { // directório
-                        out.mkdirs();
+                        if (!out.isDirectory() && !out.mkdirs()) {
+                            throw new IOException("Não foi possível criar a pasta " + out);
+                        }
                         count++;
                         break;
                     }
@@ -116,7 +144,10 @@ final class TarUtils {
                         break;
                     }
                     default: { // '0' ou '\0' — ficheiro regular
-                        out.getParentFile().mkdirs();
+                        File parent = out.getParentFile();
+                        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+                            throw new IOException("Caminho bloqueado por ficheiro: " + parent);
+                        }
                         try (FileOutputStream fo = new FileOutputStream(out)) {
                             long left = size;
                             while (left > 0) {
@@ -135,6 +166,7 @@ final class TarUtils {
                 }
             } finally {
                 if (!bodyConsumed) skipFully(tar, size);
+                skipPadding(tar, size);          // v2.178: alinhamento de 512 bytes
             }
         }
         return count;
@@ -194,6 +226,31 @@ final class TarUtils {
             if (n == -1) return;
             left -= n;
         }
+    }
+
+    /** Salta o zero-padding que alinha o corpo à fronteira de 512 bytes. */
+    private static void skipPadding(InputStream in, long size) throws IOException {
+        long pad = (512 - (size % 512)) % 512;
+        if (pad > 0) skipFully(in, pad);
+    }
+
+    /**
+     * Valida o checksum do header tar (campo em 148..155, tratado como
+     * espaços no cálculo). Aceita a soma unsigned e a variante signed
+     * (tars antigos). Header sem checksum válido = stream desalinhado ou
+     * arquivo corrompido.
+     */
+    private static boolean checksumOk(byte[] h) {
+        long stored = parseOctal(h, 148, 8);
+        if (stored <= 0) return false;
+        long unsigned = 0, signed = 0;
+        for (int i = 0; i < 512; i++) {
+            byte b = h[i];
+            if (i >= 148 && i < 156) b = ' ';
+            unsigned += (b & 0xff);
+            signed += b;
+        }
+        return stored == unsigned || stored == signed;
     }
 
     private static void applyMode(File f, int mode) {
