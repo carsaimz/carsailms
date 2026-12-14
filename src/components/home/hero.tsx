@@ -20,6 +20,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, Smartphone, Terminal, GraduationCap, BookOpen, Code2 } from 'lucide-react'
 import { FluidBackdrop } from '@/components/lms/fluid-backdrop'
 import { Reveal3D, Scrub, Perspective, Tilt, Float } from '@/components/motion'
+import { HeroScene } from './hero-scene'
 import { LogoMarquee, type BrandLogo } from '@/components/lms/logo-marquee'
 import { isWebsite } from '@/lib/app-shell'
 import { Button } from '@/components/ui/button'
@@ -141,6 +142,15 @@ export function HomeHero({ collabs }: { collabs: BrandLogo[] }) {
         <div className="carsai-swoosh carsai-swoosh-2 w-[38rem] h-[30rem] -bottom-40 -left-44" aria-hidden />
       </Scrub>
 
+      {/* ── cena de fundo interactiva (SÓ desktop): terminal do lab, editor de
+          lição e glifos de programação ACOMPANHAM ou SE AFASTAM do cursor e
+          DESAPARECEM com a saída do herói. No telemóvel não renderiza DOM
+          nenhum — design leve. Fica POR BAIXO do conteúdo (z-10) e com
+          pointer-events-none: nunca tapa nem bloqueia nada. ── */}
+      <Scrub refOverride={heroRef} metric="exit" y={[0, -60]} opacity={[1, 0]} className="absolute inset-0">
+        <HeroScene sectionRef={heroRef} />
+      </Scrub>
+
       {/* ── conteúdo: sobe + desvanece ao rolar para fora («desaparece») ── */}
       <Scrub refOverride={heroRef} metric="exit" y={[0, -90]} opacity={[1, 0]} className="relative w-full z-10">
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-24">
@@ -222,7 +232,7 @@ export function HomeHero({ collabs }: { collabs: BrandLogo[] }) {
                             <Terminal className="w-3.5 h-3.5 text-orange-400" /> ~/carsai-lab
                           </div>
                         </Float>
-                        <Float amp={9} dur={5.4} delay={0.8} rot={3} className="absolute top-1/3 -right-11">
+                        <Float amp={9} dur={5.4} delay={0.8} rot={3} className="absolute top-1/3 lg:-right-4 xl:-right-6 min-[1400px]:-right-11">
                           <div className="flex items-center gap-2 rounded-xl bg-black/75 ring-1 ring-white/15 px-3 py-2 text-xs text-stone-200 shadow-lg backdrop-blur font-mono">
                             <Code2 className="w-3.5 h-3.5 text-rose-400" /> {'</>'}
                           </div>
