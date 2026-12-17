@@ -27,6 +27,7 @@ export function Tilt({
     const el = ref.current
     if (!el || typeof window === 'undefined') return
     if (!window.matchMedia?.('(pointer:fine)').matches) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
 
     let tx = 0, ty = 0   // alvo (graus)
     let cx = 0, cy = 0   // actual (suavizado — seguimento orgânico)

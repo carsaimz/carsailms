@@ -11,8 +11,8 @@
 // • entrada: preset 3D → identidade (≤720ms, easing elástico suave)
 // • saída: estado actual → preset (340ms) — lê o estilo COMPUTADO no momento
 //   do cancelamento para nunca «saltar» no meio de uma entrada
-// • SEM guard de prefers-reduced-motion — o Android do dono reporta reduce
-//   e ele pediu SEMPRE ver as animações (mesma decisão de v2.110)
+// • respeita prefers-reduced-motion: o conteúdo fica imediatamente visível
+//   e não cria trabalho de WAAPI/IntersectionObserver desnecessário
 'use client'
 import React, { useEffect, useRef } from 'react'
 
@@ -77,6 +77,11 @@ export function Reveal3D({
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      el.style.opacity = '1'
+      el.style.transform = 'none'
+      return
+    }
     const hidden = HIDDEN[preset]
     let current: Animation | null = null
 

@@ -51,46 +51,46 @@ const THEMES: Record<AreaKey, AreaTheme> = {
     chip: 'bg-rose-600/10 text-rose-600 border-rose-600/20',
     active: 'bg-rose-600/10 text-rose-600',
     activeDot: 'bg-rose-600',
-    avatar: 'from-rose-600 to-red-700',
-    glow: 'from-rose-600 via-red-600 to-orange-500',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
   instructor: {
     titleKey: 'n.instructorArea',
     AreaIcon: Presentation,
-    chip: 'bg-violet-500/10 text-violet-600 border-violet-500/20',
-    active: 'bg-violet-500/10 text-violet-600',
-    activeDot: 'bg-violet-500',
-    avatar: 'from-violet-500 to-indigo-600',
-    glow: 'from-violet-500 via-indigo-500 to-blue-500',
+    chip: 'bg-red-600/10 text-red-700 border-red-600/20',
+    active: 'bg-red-600/10 text-red-700',
+    activeDot: 'bg-red-600',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
   student: {
     titleKey: 'n.studentsArea',
     AreaIcon: BookOpen,
-    chip: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
-    active: 'bg-orange-500/10 text-orange-600',
-    activeDot: 'bg-orange-500',
-    avatar: 'from-orange-500 to-rose-600',
-    glow: 'from-orange-500 via-rose-500 to-rose-600',
+    chip: 'bg-red-600/10 text-red-700 border-red-600/20',
+    active: 'bg-red-600/10 text-red-700',
+    activeDot: 'bg-red-600',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
   // v2.34: área da instituição (/organisation/*)
   organisation: {
     titleKey: 'n.orgArea',
     AreaIcon: Building2,
-    chip: 'bg-teal-500/10 text-teal-600 border-teal-500/20',
-    active: 'bg-teal-500/10 text-teal-600',
-    activeDot: 'bg-teal-500',
-    avatar: 'from-teal-500 to-cyan-600',
-    glow: 'from-teal-500 via-cyan-500 to-sky-500',
+    chip: 'bg-red-600/10 text-red-700 border-red-600/20',
+    active: 'bg-red-600/10 text-red-700',
+    activeDot: 'bg-red-600',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
   // v2.34: área do parceiro (/partner/*)
   partner: {
     titleKey: 'n.partnerArea',
     AreaIcon: Handshake,
-    chip: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
-    active: 'bg-emerald-500/10 text-emerald-600',
-    activeDot: 'bg-emerald-500',
-    avatar: 'from-emerald-500 to-green-600',
-    glow: 'from-emerald-500 via-green-500 to-lime-500',
+    chip: 'bg-red-600/10 text-red-700 border-red-600/20',
+    active: 'bg-red-600/10 text-red-700',
+    activeDot: 'bg-red-600',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
 }
 
@@ -268,10 +268,10 @@ export function AreaShell({ area, items, children }: {
     // v2.167 (EK): no desktop a janela NÃO rola a página inteira — o header fica
     // no topo, a sidebar tem rolagem PRÓPRIA (independente) e só o conteúdo
     // principal rola. Abaixo de lg tudo continua como era (página + offcanvas).
-    <div className="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+    <div className="carsai-area-shell min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
       {/* ── Header da área (não partilha o header público) ── */}
       <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
-        <div className={cn('h-0.5 bg-gradient-to-r', theme.glow)} />
+        <div className={cn('h-0.5', theme.glow)} />
         <div className="px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* hamburger (offcanvas) — apenas mobile */}

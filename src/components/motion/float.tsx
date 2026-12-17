@@ -28,6 +28,7 @@ export function Float({
   useEffect(() => {
     const el = ref.current
     if (!el || typeof el.animate !== 'function') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const an = el.animate(
       [
         { transform: `translate3d(0, 0, 0) rotate(0deg)` },

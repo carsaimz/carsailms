@@ -48,6 +48,11 @@ export function Scrub({
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      el.style.transform = ''
+      if (opacity) el.style.opacity = '1'
+      return
+    }
     const paint = () => {
       const src = refOverride?.current ?? el
       if (!src) return

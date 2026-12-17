@@ -21,13 +21,13 @@ const buttonVariants = cva(
         // 100% com variáveis do tema — zero cores novas; hover ilumina o
         // gradiente em vez de o achatar (hover:bg-* ficaria cinza).
         default:
-          "bg-[linear-gradient(135deg,var(--primary),color-mix(in_oklab,var(--primary)_80%,black))] text-primary-foreground font-semibold uppercase tracking-[0.02em] shadow-[0_1px_2px_rgb(0_0_0/0.08),0_6px_16px_-8px_color-mix(in_oklab,var(--primary)_45%,transparent)] hover:shadow-[0_2px_6px_rgb(0_0_0/0.1),0_12px_24px_-10px_color-mix(in_oklab,var(--primary)_55%,transparent)] hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 motion-reduce:hover:transform-none motion-reduce:hover:brightness-100",
+          "bg-primary text-primary-foreground font-semibold uppercase tracking-[0.02em] shadow-[0_8px_18px_-12px_color-mix(in_oklab,var(--primary)_65%,transparent)] hover:bg-primary/90 hover:shadow-[0_12px_24px_-12px_color-mix(in_oklab,var(--primary)_70%,transparent)] hover:-translate-y-0.5 active:translate-y-0 motion-reduce:hover:transform-none",
         destructive:
           "bg-destructive text-white shadow-xs hover:bg-destructive/90 hover:shadow-md hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 active:brightness-100 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60 motion-reduce:hover:transform-none",
         // v3.0.0 fusão: outline do redesign — contorno da primária, hover
         // preenche com o gradiente da marca (era cinza/transparente).
         outline:
-          "border-[1.5px] border-primary/50 text-primary bg-background shadow-xs hover:bg-[linear-gradient(135deg,var(--primary),color-mix(in_oklab,var(--primary)_80%,black))] hover:text-primary-foreground hover:border-primary hover:shadow-[0_8px_18px_-8px_color-mix(in_oklab,var(--primary)_45%,transparent)] hover:-translate-y-0.5 active:translate-y-0 dark:bg-input/30 dark:hover:bg-[linear-gradient(135deg,var(--primary),color-mix(in_oklab,var(--primary)_80%,black))] dark:hover:text-primary-foreground motion-reduce:hover:transform-none",
+          "border-[1.5px] border-primary/50 text-primary bg-background shadow-xs hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-[0_8px_18px_-8px_color-mix(in_oklab,var(--primary)_45%,transparent)] hover:-translate-y-0.5 active:translate-y-0 dark:bg-input/30 dark:hover:bg-primary dark:hover:text-primary-foreground motion-reduce:hover:transform-none",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 motion-reduce:hover:transform-none",
         ghost:

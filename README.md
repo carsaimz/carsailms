@@ -12,6 +12,8 @@
 [![Web](https://img.shields.io/badge/web-carsailms.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://carsailms.vercel.app)
 [![Downloads](https://img.shields.io/badge/download-all%20platforms-10B981?style=for-the-badge&logo=github&logoColor=white)](https://carsailms.vercel.app/download-app)
 [![i18n](https://img.shields.io/badge/i18n-8%20languages-orange?style=for-the-badge)](#-languages)
+[![CI](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/ci.yml)
+[![Smoke](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml/badge.svg)](https://github.com/carsaimz/carsailms/actions/workflows/smoke.yml)
 
 🌐 **English** · [🇵🇹 Português](README.pt.md)
 
@@ -19,6 +21,10 @@
 
 > [!IMPORTANT]
 > **Carsai Mozambique, Carsai LMS and CarsaiDev are not companies** — they are independent, personal, non-profit-first projects that are part of the main project **Carsai Mozambique**. 🇲🇿
+
+### Visual system
+
+The platform uses a shared Carsai workshop language across public and authenticated areas: red, ink black and paper white; short editorial shadows; real course and Lab data; and restrained 3D depth tied to learning progress. Motion has a static fallback for users who prefer reduced motion, and the existing authentication, routing, API and native-app contracts remain unchanged.
 
 ---
 

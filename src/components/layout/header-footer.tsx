@@ -275,9 +275,9 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b bg-background/85 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
+      <header className="carsai-public-header sticky top-0 z-50 border-b bg-background/85 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
         {/* v2.173 (EQ): hairline institucional da marca — assinatura do redesign */}
-        <div aria-hidden className="h-[3px] w-full bg-gradient-to-r from-primary via-rose-500 to-primary opacity-80" />
+        <div aria-hidden className="carsai-header-rule h-[3px] w-full opacity-90" />
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
           <Logo />
 
@@ -335,7 +335,7 @@ export function Header() {
       <aside
         aria-label="Menu"
         data-testid="public-sidebar"
-        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background border-l shadow-2xl flex flex-col transition-transform duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+        className={cn('carsai-public-drawer fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background border-l shadow-2xl flex flex-col transition-transform duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
           open ? 'translate-x-0' : 'translate-x-full')}
       >
         {sidebar}
@@ -482,7 +482,7 @@ export function Footer() {
     },
   ]
   return (
-    <footer className="relative mt-auto bg-stone-950 text-stone-300 carsai-pattern-bg overflow-hidden">
+    <footer className="carsai-public-footer relative mt-auto bg-stone-950 text-stone-300 carsai-pattern-bg overflow-hidden">
       {/* v2.156 (CB): a FORMA ONDULADA do limite do rodapé volta — pedido esclarecido:
           «tire pequenas ondulações» tirava só a camada de dentinhos animados, não a
           curva. Uma ÚNICA onda SUAVE e ESTÁTICA (recorte da cor da página), sem
@@ -515,7 +515,7 @@ export function Footer() {
                 if (key === 'whatsapp' && !url.startsWith('http')) url = `https://wa.me/${url.replace(/[^\d]/g, '')}`
                 return (
                   <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
-                    className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-orange-500 hover:border-orange-500 hover:text-white transition-colors">
+                    className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-red-600 hover:border-red-600 hover:text-white transition-colors">
                     <Icon className="w-[18px] h-[18px]" />
                   </a>
                 )
@@ -529,8 +529,8 @@ export function Footer() {
                 {cat.links.map((l) => (
                   <li key={l.label}>
                     {l.href
-                      ? <a className="hover:text-orange-400 cursor-pointer" href={l.href} {...extProps}>{l.label}</a>
-                      : <button className="hover:text-orange-400 text-left" onClick={l.to}>{l.label}</button>}
+                      ? <a className="hover:text-red-300 cursor-pointer" href={l.href} {...extProps}>{l.label}</a>
+                      : <button className="hover:text-red-300 text-left" onClick={l.to}>{l.label}</button>}
                   </li>
                 ))}
               </ul>
@@ -545,11 +545,11 @@ export function Footer() {
             <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{t('ad.contactInfo')}</h4>
             <div className="space-y-2.5 text-sm">
               <p className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-orange-500 shrink-0" aria-hidden />
+                <Mail className="w-4 h-4 text-red-500 shrink-0" aria-hidden />
                 <span className="text-stone-400 break-all">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span>
               </p>
               <p className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-orange-500 shrink-0" aria-hidden />
+                <Phone className="w-4 h-4 text-red-500 shrink-0" aria-hidden />
                 <span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span>
               </p>
             </div>
@@ -559,7 +559,7 @@ export function Footer() {
             <div className="flex flex-wrap gap-2">
               {payments.map((p) => (
                 <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-stone-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" aria-hidden />{p.name}
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500" aria-hidden />{p.name}
                 </span>
               ))}
             </div>
