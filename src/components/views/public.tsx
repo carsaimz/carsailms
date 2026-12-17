@@ -123,7 +123,7 @@ export function CoursesPage() {
 
   const shown = filtered.slice(0, visible * 9)
   return (
-    <div className="max-w-7xl mx-auto px-4 py-10">
+    <div className="carsai-catalog max-w-7xl mx-auto px-4 py-10">
       <Reveal dir="left"><h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1></Reveal>
       <Reveal dir="right" delay={120}><p className="text-muted-foreground mt-1">{t('co.browseSub')}</p></Reveal>
 
@@ -383,7 +383,7 @@ export function CourseDetailPage({ id }: { id: string }) {
   const previewIsFile = !!preview?.video_url && /^(https?:\/\/|data:video)/.test(preview.video_url) && !/youtube\.com|vimeo\.com/.test(preview.video_url)
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 min-w-0" data-testid="course-detail">
+    <div className="carsai-course-detail max-w-7xl mx-auto px-4 py-8 min-w-0" data-testid="course-detail">
       {/* v2.40: grid-cols-1 explícito (minmax(0,1fr)) + min-w-0 nas colunas —
           sem isto, a trilha implícita do grid cresce até ao min-content do
           currículo (badge + duração + título) e a página transborda no telemóvel */}

@@ -99,3 +99,47 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .carsai-reveal { opacity: 1; transform: none; }
   .carsai-depth-image, .carsai-depth-terminal, .carsai-depth-tag, .carsai-depth-ring, .carsai-depth-grid { transform: none !important; }
 }
+
+/* tranche 2 — catálogo e detalhe de curso */
+.carsai-catalog { max-width: 1180px !important; padding-top: 76px !important; padding-bottom: 100px !important; }
+.carsai-catalog > .carsai-reveal h1 { margin: 0; color: var(--carsai-ink); font-size: clamp(2.7rem, 6vw, 5rem); font-weight: 800; letter-spacing: -.075em; line-height: .94; }
+.carsai-catalog > .carsai-reveal p { max-width: 600px; margin-top: 16px; color: var(--carsai-muted); font-size: 1rem; line-height: 1.65; }
+.carsai-catalog [data-testid='course-filters'] { position: relative; margin-top: 42px; padding: 16px; border: 1px solid var(--carsai-line); border-radius: var(--carsai-radius); background: #fff; box-shadow: var(--carsai-shadow); }
+.carsai-catalog [data-testid='course-filters'] > * { min-width: 0; }
+.carsai-catalog [data-testid='course-filters'] input, .carsai-catalog [data-testid='course-filters'] button { min-height: 44px; border-color: var(--carsai-line); border-radius: 10px; background: #fafaf8; }
+.carsai-catalog [data-testid='course-filters'] button:hover { background: #fff; }
+.carsai-catalog [data-testid='course-filters'] svg { color: var(--carsai-red); }
+.carsai-catalog [data-testid='catalog-cat-desc'] { border-color: rgb(215 25 32 / 18%); background: rgb(215 25 32 / 5%); color: var(--carsai-muted); }
+.carsai-catalog [data-testid='courses-grid'] { gap: 18px; margin-top: 24px; }
+.carsai-course-card-shared { border-color: var(--carsai-line) !important; border-radius: var(--carsai-radius) !important; background: #fff !important; box-shadow: var(--carsai-shadow) !important; }
+.carsai-course-card-shared:hover { border-color: rgb(215 25 32 / 45%) !important; box-shadow: 0 28px 50px -30px rgb(215 25 32 / 45%) !important; }
+.carsai-course-card-shared [class*='aspect-'] { background: var(--carsai-black); }
+.carsai-course-card-shared [class*='aspect-'] > img:first-child { opacity: .28; filter: saturate(.7); }
+.carsai-course-card-shared .carsai-course-fallback { background: var(--carsai-black); background-image: linear-gradient(90deg, rgb(255 255 255 / 5%) 1px, transparent 1px), linear-gradient(rgb(255 255 255 / 5%) 1px, transparent 1px); background-size: 22px 22px; }
+.carsai-course-card-shared .carsai-course-fallback::after { content: ''; width: 42px; height: 2px; position: absolute; left: 20px; top: 20px; background: var(--carsai-red); }
+.carsai-course-card-shared [class*='aspect-'] .bg-emerald-600 { background: var(--carsai-red) !important; }
+.carsai-course-card-shared [class*='aspect-'] .bg-violet-600 { background: var(--carsai-red) !important; }
+.carsai-course-card-shared .text-amber-400, .carsai-course-card-shared .fill-amber-400 { color: var(--carsai-red) !important; }
+.carsai-course-card-shared .text-primary { color: var(--carsai-red) !important; }
+.carsai-course-detail { max-width: 1180px !important; padding-top: 48px !important; padding-bottom: 110px !important; }
+.carsai-course-detail > .grid { align-items: start; gap: 42px; }
+.carsai-course-detail > .grid > div:first-child > .relative { border: 1px solid var(--carsai-line); border-radius: var(--carsai-radius); background: var(--carsai-black); box-shadow: 0 30px 65px -42px rgb(7 7 7 / 60%); }
+.carsai-course-detail h1 { color: var(--carsai-ink); font-size: clamp(2.4rem, 5vw, 4.7rem); letter-spacing: -.075em; line-height: .94; }
+.carsai-course-detail .carsai-card-glow { border-color: var(--carsai-line) !important; border-radius: var(--carsai-radius) !important; background: #fff !important; box-shadow: var(--carsai-shadow) !important; }
+.carsai-course-detail [data-testid='course-curriculum'] > div { border: 1px solid transparent; transition: border-color .2s ease, background .2s ease, transform .2s var(--carsai-ease); }
+.carsai-course-detail [data-testid='course-curriculum'] > div:hover { border-color: rgb(215 25 32 / 24%); background: rgb(215 25 32 / 4%); transform: translateX(3px); }
+.carsai-course-detail [data-testid='course-curriculum'] > div > span:first-child { background: var(--carsai-ink); color: #fff; }
+.carsai-course-detail [data-testid='course-live-banner'] { border-color: rgb(215 25 32 / 22%) !important; background: rgb(215 25 32 / 5%) !important; }
+.carsai-course-detail [data-testid='course-live-banner'] [class*='text-violet-'] { color: var(--carsai-red) !important; }
+.carsai-course-detail [data-testid='course-price'] { color: var(--carsai-red) !important; letter-spacing: -.06em; }
+.carsai-course-detail .sticky { top: 92px; }
+.carsai-course-detail [data-testid='course-detail'] .text-orange-600 { color: var(--carsai-red) !important; }
+.carsai-course-detail [data-testid='related-courses'] { border-top: 1px solid var(--carsai-line); padding-top: 72px; }
+.carsai-course-detail [data-testid='related-courses'] h2 { font-size: clamp(2rem, 4vw, 3.5rem); letter-spacing: -.07em; }
+@media (max-width: 640px) {
+  .carsai-catalog, .carsai-course-detail { padding-top: 46px !important; padding-bottom: 72px !important; }
+  .carsai-catalog [data-testid='course-filters'] { margin-top: 30px; padding: 11px; }
+  .carsai-course-detail > .grid { gap: 26px; }
+  .carsai-course-detail h1 { font-size: 2.9rem; }
+  .carsai-course-detail .sticky { position: static; }
+}
