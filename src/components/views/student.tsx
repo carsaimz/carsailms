@@ -140,7 +140,7 @@ export function StudentDashboard() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="student-dashboard">
+    <div className="carsai-student-dashboard max-w-6xl mx-auto space-y-6" data-testid="student-dashboard">
       <div>
         <h1 className="text-2xl font-bold">{t('st.dash')}</h1>
         <p className="text-muted-foreground mt-1">{t('st.welcome')}, <span className="font-semibold text-foreground">{profile.full_name.split(' ')[0]}</span> 👋</p>

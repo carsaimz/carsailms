@@ -143,3 +143,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .carsai-course-detail h1 { font-size: 2.9rem; }
   .carsai-course-detail .sticky { position: static; }
 }
+
+/* tranche 2 — dashboard do estudante */
+.carsai-student-dashboard { max-width: 1180px !important; gap: 22px !important; }
+.carsai-student-dashboard > div:first-child { padding-bottom: 8px; border-bottom: 1px solid var(--carsai-line); }
+.carsai-student-dashboard > div:first-child h1 { font-size: clamp(2.2rem, 5vw, 4.4rem); font-weight: 800; letter-spacing: -.075em; line-height: .95; }
+.carsai-student-dashboard [data-testid='continue-hero'], .carsai-student-dashboard [data-testid='next-course-rec'] { border-color: rgb(215 25 32 / 30%) !important; border-radius: var(--carsai-radius) !important; background: #fff !important; box-shadow: 0 24px 55px -35px rgb(215 25 32 / 42%) !important; }
+.carsai-student-dashboard [data-testid='continue-hero'] > div, .carsai-student-dashboard [data-testid='next-course-rec'] > div { min-height: 210px; }
+.carsai-student-dashboard [data-testid='continue-hero'] [class*='aspect-'], .carsai-student-dashboard [data-testid='next-course-rec'] [class*='aspect-'] { background: var(--carsai-black); }
+.carsai-student-dashboard [data-testid='continue-hero'] [class*='text-orange-'], .carsai-student-dashboard [data-testid='next-course-rec'] [class*='text-sky-'] { color: var(--carsai-red) !important; }
+.carsai-student-dashboard [data-testid='global-progress'], .carsai-student-dashboard [data-testid='study-heatmap'], .carsai-student-dashboard [data-testid='weekly-goal'] { border-color: var(--carsai-line); border-radius: var(--carsai-radius); background: #fff; box-shadow: var(--carsai-shadow); }
+.carsai-student-dashboard [data-testid='global-progress'] [class*='text-orange-'], .carsai-student-dashboard [data-testid='study-heatmap'] [class*='text-orange-'], .carsai-student-dashboard [data-testid='weekly-goal'] [class*='text-sky-'] { color: var(--carsai-red) !important; }
+.carsai-student-dashboard [data-testid='heatmap-grid'] span[class*='bg-orange-'] { background: var(--carsai-red) !important; }
+.carsai-student-dashboard [data-testid='heatmap-grid'] span[class*='bg-secondary'] { background: #ededeb; }
+.carsai-student-dashboard [data-testid='student-favorites'] > h2 { margin-top: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--carsai-line); font-size: 1.45rem; letter-spacing: -.04em; }
+.carsai-student-dashboard [data-testid='student-favorites'] > h2 svg { color: var(--carsai-red) !important; }
+.carsai-student-dashboard .carsai-card-glow { border-color: var(--carsai-line) !important; border-radius: var(--carsai-radius) !important; background: #fff !important; box-shadow: var(--carsai-shadow) !important; }
+.carsai-student-dashboard .carsai-card-glow:hover { border-color: rgb(215 25 32 / 35%) !important; }
+.carsai-student-dashboard [data-testid='student-suggestions'] > button { border-color: var(--carsai-line); border-radius: 14px; background: #fff; box-shadow: var(--carsai-shadow); transition: transform .25s var(--carsai-ease), border-color .2s ease; }
+.carsai-student-dashboard [data-testid='student-suggestions'] > button:hover { border-color: rgb(215 25 32 / 35%); transform: translateY(-3px); }
+.carsai-student-dashboard [data-testid='student-suggestions'] [class*='text-amber-'], .carsai-student-dashboard [data-testid='student-suggestions'] [class*='text-violet-'], .carsai-student-dashboard [data-testid='student-suggestions'] [class*='text-rose-'] { color: var(--carsai-red) !important; }
+.carsai-student-dashboard [data-slot='progress'] { background: #ececea; }
+.carsai-student-dashboard [data-slot='progress'] > div { background: var(--carsai-red); }
+@media (max-width: 640px) {
+  .carsai-student-dashboard > div:first-child h1 { font-size: 2.8rem; }
+  .carsai-student-dashboard [data-testid='continue-hero'] > div, .carsai-student-dashboard [data-testid='next-course-rec'] > div { min-height: 0; }
+}
