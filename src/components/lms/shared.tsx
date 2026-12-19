@@ -11,6 +11,7 @@ import { courseTypeOf } from '@/lib/live-course'
 import { fmtMoney } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { QuillEditor } from '@/components/lms/quill-editor'
+import DOMPurify from 'dompurify'
 import type { Course } from '@/lib/types'
 
 /** v2.42.1: mapa de ícones das MEDALHAS (badges) — fonte única (antes estava
@@ -415,11 +416,25 @@ export function RichEditor({ value, onChange, minHeight = 160, placeholder, vari
  * resultado no servidor e no cliente (sem mismatch de hidratação).
  */
 export function hardenRichHtml(html: string): string {
-  const base = html
-    .replace(/<!--[\s\S]*?-->/g, '') // comentários primeiro (tabelas condicionais fantasma)
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/ on\w+="[^"]*"/gi, '')
-    .replace(/ on\w+='[^']*'/gi, '')
+  const base = (() => {
+    try {
+      return DOMPurify.sanitize(html, {
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: ['style', 'iframe', 'object', 'embed', 'form', 'input', 'textarea', 'button'],
+        FORBID_ATTR: ['style'],
+        ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.-]+(?:[^a-z+.-]|$))/i,
+      })
+    } catch {
+      // Fallback conservador para SSR/ambientes sem DOM: remove scripts,
+      // handlers, estilos e protocolos activos antes de devolver o conteúdo.
+      return html
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<style[\s\S]*?<\/style>/gi, '')
+        .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/\s(?:href|src|action)\s*=\s*["']?\s*(?:javascript|data|vbscript):[^"'\s>]*/gi, '')
+    }
+  })()
   let depth = 0
   return base.replace(/<\/?table\b[^>]*>/gi, (tag) => {
     if (/^<\//.test(tag)) {
