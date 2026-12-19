@@ -2,7 +2,7 @@
 // Cada área tem o SEU header e a sua sidebar (offcanvas no mobile) — não partilha
 // o header/rodapé públicos. Identidade visual distinta por área.
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   ShieldCheck, Presentation, BookOpen, Globe, LogOut, Bell, ChevronDown, Menu, X,
   Building2, Handshake, WifiOff, PanelLeftClose, PanelLeftOpen,
@@ -102,6 +102,8 @@ export function AreaShell({ area, items, children }: {
   const { t, lang, setLang } = useI18n()
   const { route, navigate, profile, logout, cosmetics } = useApp()
   const [open, setOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLElement>(null)
   const [notifCount, setNotifCount] = useState(0)
   // v2.167 (EK): sidebar FIXA no desktop — rola sozinha (independente do
   // conteúdo) e pode ENCOLHER para só-ícones. O estado sobrevive à sessão.
@@ -135,13 +137,30 @@ export function AreaShell({ area, items, children }: {
   // navega e fecha o offcanvas (handler-based, sem setState em efeito)
   const go = (path: string) => { setOpen(false); navigate(path) }
 
-  // offcanvas aberto: bloqueia scroll do body + tecla Escape
+  // offcanvas aberto: bloqueia scroll, gere foco e fecha com Escape
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const previous = document.activeElement as HTMLElement | null
+    const drawer = drawerRef.current
+    const focusable = drawer
+      ? Array.from(drawer.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      : []
+    window.setTimeout(() => (focusable[0] || drawer)?.focus(), 0)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return }
+      if (e.key !== 'Tab' || focusable.length < 2) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+      window.setTimeout(() => (previous || menuButtonRef.current)?.focus(), 0)
+    }
   }, [open])
 
   // contador de notificações não lidas
@@ -275,7 +294,7 @@ export function AreaShell({ area, items, children }: {
         <div className="px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* hamburger (offcanvas) — apenas mobile */}
-            <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')}>
+            <Button ref={menuButtonRef} variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')}>
               <Menu className="w-5 h-5" />
             </Button>
             <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0', theme.chip)}>
@@ -378,7 +397,7 @@ export function AreaShell({ area, items, children }: {
         <div className={cn('fixed inset-0 z-40 bg-black/50 lg:hidden transition-opacity duration-200',
           open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
           onClick={() => setOpen(false)} aria-hidden="true" />
-        <aside aria-label={t(theme.titleKey)}
+        <aside ref={drawerRef} aria-label={t(theme.titleKey)} aria-modal="true" role="dialog" aria-hidden={!open} tabIndex={-1}
           className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background border-r flex flex-col transition-transform duration-200 lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
             open ? 'translate-x-0' : '-translate-x-full')}>
           <Button variant="ghost" size="icon"

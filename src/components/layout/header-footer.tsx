@@ -3,7 +3,7 @@
 // pesquisa, tema, idiomas e notificações vivem na sidebar offcanvas pública (à direita).
 // v2.25: sidebar com ícones em todas as opções + mais opções (termos/privacidade/versão).
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, FlaskConical, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
   Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone, Scale, Cookie, Phone,
@@ -42,13 +42,13 @@ export function Logo({ light = false }: { light?: boolean }) {
   const { settings } = useApp()
   const name = (settings.site_name as string) || 'Carsai LMS'
   return (
-    <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => useApp.getState().navigate('home')}>
+    <button type="button" className="flex items-center gap-2.5 text-left" onClick={() => useApp.getState().navigate('home')} aria-label={name}>
       <BrandMark variant={light ? 'red' : 'black'} className="h-9 w-auto" />
       <div className="leading-tight">
         <span className={cn('font-bold text-lg tracking-tight', light ? 'text-white' : '')}>{name}</span>
         <p className={cn('text-[10px] text-muted-foreground hidden sm:block')}>{(settings.site_tagline as string) || ''}</p>
       </div>
-    </div>
+    </button>
   )
 }
 
@@ -56,6 +56,8 @@ export function Header() {
   const { t, lang, setLang } = useI18n()
   const { profile, navigate, route, logout, cosmetics } = useApp()
   const [open, setOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLElement>(null)
   const [notifCount, setNotifCount] = useState(0)
   // v2.18: moldura/tag equipada + VIP (loja)
   const frame = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_frame_id) as ShopItem | undefined
@@ -80,13 +82,30 @@ export function Header() {
     return () => { alive = false; clearInterval(iv) }
   }, [profile])
 
-  // offcanvas aberto: bloqueia scroll + Escape fecha
+  // offcanvas aberto: bloqueia scroll, gere foco e fecha com Escape
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const previous = document.activeElement as HTMLElement | null
+    const drawer = drawerRef.current
+    const focusable = drawer
+      ? Array.from(drawer.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      : []
+    window.setTimeout(() => (focusable[0] || drawer)?.focus(), 0)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return }
+      if (e.key !== 'Tab' || focusable.length < 2) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+      window.setTimeout(() => (previous || menuButtonRef.current)?.focus(), 0)
+    }
   }, [open])
 
   // v2.25: ícones em todas as opções da sidebar + mais opções
@@ -185,7 +204,7 @@ export function Header() {
   const sidebar = (
     <div className="flex flex-col h-full">
       <div className="px-5 py-4 border-b flex items-center justify-between shrink-0">
-        <BrandMark variant="black" className="h-8 w-auto" />
+            <BrandMark variant="black" className="h-8 w-auto" />
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label={t('c.close')}>
           <X className="w-5 h-5" />
         </Button>
@@ -318,7 +337,7 @@ export function Header() {
           <div className="flex items-center gap-1.5">
             {/* pesquisa vive no ⌘K e na sidebar — header limpo */}
             <CommandPalette buttonless />
-            <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" data-testid="public-menu-btn">
+            <Button ref={menuButtonRef} variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" data-testid="public-menu-btn">
               <Menu className="w-5 h-5" />
             </Button>
           </div>
@@ -333,7 +352,12 @@ export function Header() {
         aria-hidden="true"
       />
       <aside
+        ref={drawerRef}
         aria-label="Menu"
+        aria-modal="true"
+        role="dialog"
+        aria-hidden={!open}
+        tabIndex={-1}
         data-testid="public-sidebar"
         className={cn('carsai-public-drawer fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background border-l shadow-2xl flex flex-col transition-transform duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
           open ? 'translate-x-0' : 'translate-x-full')}

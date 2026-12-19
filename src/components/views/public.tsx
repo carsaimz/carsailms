@@ -439,8 +439,8 @@ export function CourseDetailPage({ id }: { id: string }) {
                   // visitantes e convidados podem assistir à prévia antes de se inscrever
                   const canPreview = !course.enrolled && !isOwner && previewLesson?.id === l.id
                   return (
-                    <div key={l.id} onClick={canPreview ? () => setPreview(l) : undefined}
-                      className={`flex flex-wrap items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-secondary/70 text-sm min-w-0 ${canPreview ? 'cursor-pointer' : ''}`}
+                    <button type="button" key={l.id} disabled={!canPreview} onClick={() => { if (canPreview) setPreview(l) }}
+                      className={`w-full text-left flex flex-wrap items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-secondary/70 text-sm min-w-0 disabled:cursor-default disabled:opacity-100 ${canPreview ? 'cursor-pointer' : ''}`}
                       data-testid={canPreview ? 'preview-lesson-row' : undefined}>
                       <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center font-semibold shrink-0">{i + 1}</span>
                       <span className="text-primary shrink-0">{lessonIcon(l)}</span>
@@ -452,7 +452,7 @@ export function CourseDetailPage({ id }: { id: string }) {
                           : (course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px] shrink-0">{t('c.view')}</Badge>}
                       {l.duration && <span className="text-xs text-muted-foreground shrink-0">{l.duration} min</span>}
                       {isLiveDetail && l.scheduled_at && <span className="text-xs text-violet-600 dark:text-violet-400 shrink-0 flex items-center gap-1"><CalendarClock className="w-3 h-3" />{fmtDateTime(l.scheduled_at)}</span>}
-                    </div>
+                    </button>
                   )
                 })}
               </div>
