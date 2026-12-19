@@ -12,9 +12,8 @@
 // propósito: actualização de versão é aviso leve, não transacção.
 // v2.161 (DW): o push é sempre activo — sendPushAll já não lê preferências.
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { db, verifySupabaseToken } from '@/lib/server-db'
-import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
+import { db } from '@/lib/server-db'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { sendPushAll } from '@/lib/push-send'
 
 export const dynamic = 'force-dynamic'
@@ -26,20 +25,9 @@ const MAX_INAPP = 2000
 const PUSH_CAP = 500
 const CHUNK = 500
 
-async function authorized(req: NextRequest): Promise<boolean> {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return true
-  const hdr = req.headers.get('authorization') || ''
-  if (hdr === `Bearer ${secret}`) return true
-  const jar = await cookies()
-  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session?.t) return false
-  const su = await verifySupabaseToken(session.t)
-  return su?.profile?.role === 'admin'
-}
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-  if (!(await authorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  if (!(await cronAuthorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   try {
     const client = db()
     const { data: metaRow } = await client.from('site_settings').select('value').eq('key', META_KEY).maybeSingle()

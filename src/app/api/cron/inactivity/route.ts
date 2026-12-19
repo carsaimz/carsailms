@@ -16,9 +16,8 @@
 // inactivity_enabled (false por omissão)
 // Sem SMTP activo, o cron devolve status smtp_not_configured (honesto).
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { db, verifySupabaseToken } from '@/lib/server-db'
-import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
+import { db } from '@/lib/server-db'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { normalizeMailLang, MAIL, type MailLang } from '@/lib/mail-strings'
 
@@ -31,17 +30,6 @@ const FIRST_AT_DAYS = 7 // 1.º e-mail aos 7 dias de inatividade
 const STOP_AFTER_DAYS = 90 // a cadência pára depois dos 90 dias
 const MIN_GAP_MS = Math.floor(6.5 * DAY) // gap mínimo entre dois e-mails
 
-async function authorized(req: NextRequest): Promise<boolean> {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return true
-  const hdr = req.headers.get('authorization') || ''
-  if (hdr === `Bearer ${secret}`) return true
-  const jar = await cookies()
-  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session?.t) return false
-  const su = await verifySupabaseToken(session.t)
-  return su?.profile?.role === 'admin'
-}
 
 type ProfileRow = {
   id: string; email: string; full_name: string; role: string; status: string
@@ -65,7 +53,7 @@ function inactivityCopy(lang: MailLang, name: string, days: number):
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await authorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  if (!(await cronAuthorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const client = db()
   const url = new URL(req.url)
   const base = url.origin.replace(/\/$/, '')

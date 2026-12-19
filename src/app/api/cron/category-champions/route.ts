@@ -11,24 +11,12 @@
 // Idempotente: pode ser chamado várias vezes para o mesmo mês sem duplicar
 // (unique(period_ym, category_id, rank) + dedupe_key nas notificações).
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { db, verifySupabaseToken } from '@/lib/server-db'
-import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
+import { db } from '@/lib/server-db'
+import { cronAuthorized } from '@/lib/cron-auth'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-async function authorized(req: NextRequest): Promise<boolean> {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return true
-  const hdr = req.headers.get('authorization') || ''
-  if (hdr === `Bearer ${secret}`) return true
-  const jar = await cookies()
-  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session?.t) return false
-  const su = await verifySupabaseToken(session.t)
-  return su?.profile?.role === 'admin'
-}
 
 interface ChampScore { user_id: string; category_id: string; points: number; lessons_done: number; courses_done: number }
 
@@ -48,7 +36,7 @@ function prevYearPeriod(now = new Date()): { ym: string; start: Date; end: Date 
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await authorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  if (!(await cronAuthorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const annual = new URL(req.url).searchParams.get('mode') === 'annual'
   const client = db()
   const { ym, start, end } = annual ? prevYearPeriod() : prevPeriod()
