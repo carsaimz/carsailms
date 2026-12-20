@@ -1,12 +1,10 @@
 // Carsai LMS — v3.1 (reestruturação): PÁGINA INICIAL — composição modular
 //
-// A home deixa de ser um bloco de ~430 linhas dentro de public.tsx e passa a
-// ser uma COMPOSIÇÃO de secções independentes (herói 3D, estatísticas,
-// destaque, posts, porquê, CTA, patrocinadores) — cada uma dona do seu
-// markup; os dados continuam a carregar UMA vez aqui (courses_public,
-// public_stats, blog_list, colaboradores) e descem por props.
-// As marcas de anúncio ficam nos MESMOS pontos (topo e fundo) — regras de
-// monetização intactas.
+// Nova ORDEM «VERMELHO & TINTA»: folha de rosto (herói) → banda de números
+// → catálogo completo de cursos → manifesto do porquê → artigos → banda
+// final de tinta → patrocinadores. Os dados continuam a carregar UMA vez
+// aqui e descem por props; as marcas de anúncio ficam nos MESMOS pontos
+// (topo e fundo) — regras de monetização intactas.
 'use client'
 import React, { useEffect, useState } from 'react'
 import { AdSlot } from '@/components/lms/ad-slot'
@@ -43,7 +41,9 @@ export function HomePage() {
       {/* anúncios após o herói — mesmos pontos de sempre */}
       <div className="max-w-7xl mx-auto px-4"><AdSlot placement="home_top" className="mt-8" /></div>
       <div className="max-w-7xl mx-auto px-4"><ExternalAdSlot placement="home_top" /></div>
+      {/* banda de números em tinta — vermelho & preto */}
       <HomeStatsSection stats={stats} courses={courses || []} />
+      {/* catálogo completo — fim do carrossel de 3 */}
       <HomeFeatured courses={courses} />
       {posts && posts.length > 0 && <HomePosts posts={posts} />}
       <HomeWhy />

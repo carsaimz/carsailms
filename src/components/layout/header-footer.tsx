@@ -485,11 +485,11 @@ export function Footer() {
     },
   ]
   return (
-    // v3.2 — RODAPÉ (sistema editorial): tinta profunda calma (carsai-panel),
-    // onda assinatura (recorte + eco hairline da primária), wordmark grande,
-    // colunas de links com títulos em tipografia normal (sem «//», sem mono,
-    // sem caixa-alta — correção do dono) e barra final com pílula de versão.
-    <footer className="carsai-panel relative mt-auto overflow-hidden text-stone-300">
+    // v3.2 «VERMELHO & TINTA» — RODAPÉ SEMPRE EM TINTA (carsai-footer):
+    // preto nos dois modos, texto claro explícito, acentos vermelhos.
+    // Correcção da falha v2.185 (tinta clara sobre cartão branco no claro).
+    // Onda assinatura: recorte da cor da página + eco hairline da primária.
+    <footer className="carsai-footer relative mt-auto overflow-hidden">
       {/* ONDA v3.2 — uma curva suave e ESTÁTICA (decisão do dono) com NOVA
           forma: recorte da cor da página + um eco hairline da primária por
           baixo, a marcar a ondulação sem peso nenhum (SVG só com stroke). */}

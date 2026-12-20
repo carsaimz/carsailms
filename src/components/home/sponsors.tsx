@@ -15,7 +15,7 @@ export function SponsorsStrip() {
   useEffect(() => { fetchBrandLogos('sponsor').then(setItems).catch(() => setItems([])) }, [])
   if (items === null || items.length === 0) return null
   return (
-    <section className="carsai-strip bg-muted/30 py-9" data-testid="sponsors-strip">
+    <section className="border-y border-border/70 bg-muted/30 py-9" data-testid="sponsors-strip">
       <div className="max-w-7xl mx-auto px-4">
         <p className="carsai-label mb-5 text-center text-sm">{t('h.sponsors')}</p>
         <Reveal3D preset="rise">
