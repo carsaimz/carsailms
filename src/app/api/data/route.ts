@@ -15,6 +15,7 @@ import { moderateQaInsert } from '@/lib/ai-moderate'
 import { healCourseTypeColumn } from '@/lib/sql-heal'
 import type { Profile } from '@/lib/types'
 import { FORUM_CATEGORIES } from '@/lib/types'
+import { validateBinaryPayload } from '@/lib/base64-file'
 
 export const dynamic = 'force-dynamic'
 
@@ -428,6 +429,10 @@ async function handleData(req: NextRequest) {
   if (!ALLOWED[T]) return NextResponse.json({ error: 'Tabela não permitida' }, { status: 403 })
   const filters: Filter[] = Array.isArray(body.filters) ? body.filters : []
   let payload = body.payload ? Object.fromEntries(Object.entries(body.payload).filter(([k]) => ALLOWED[T].includes(k))) : undefined
+  if (payload && (body.op === 'insert' || body.op === 'update' || body.op === 'upsert')) {
+    const binary = validateBinaryPayload(payload)
+    if (!binary.ok) return NextResponse.json({ error: binary.error }, { status: binary.status })
+  }
 
   // ── Políticas por tabela ──────────────────────────────────────
   const deny = (msg: string) => NextResponse.json({ error: msg }, { status: 403 })
