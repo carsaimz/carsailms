@@ -3812,7 +3812,7 @@ export function InstructorReportsPrint() {
         <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-6 py-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
-            <p className="text-[11px] uppercase tracking-[0.25em] opacity-90">carsailms.vercel.app</p>
+            <p className="text-[11px] tracking-[0.14em] opacity-90">carsailms.vercel.app</p>
           </div>
           <p className="text-sm font-semibold text-right">{t('rp.title')}</p>
         </div>
