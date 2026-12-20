@@ -11,6 +11,8 @@ import { courseTypeOf } from '@/lib/live-course'
 import { fmtMoney } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { QuillEditor } from '@/components/lms/quill-editor'
+// v3.1: CountUp — números REAIS que contam ao entrar no ecrã (opt-in por StatCard)
+import { CountUp } from '@/components/motion'
 import type { Course } from '@/lib/types'
 
 /** v2.42.1: mapa de ícones das MEDALHAS (badges) — fonte única (antes estava
@@ -195,12 +197,19 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
 }
 
 /** Cartão de estatística */
-export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
+export function StatCard({ icon: Icon, label, value, sub, tone = 'primary', animate = false, prefix, suffix }: {
   icon: React.ComponentType<{ className?: string }>
   label: string
   value: string | number
   sub?: string
   tone?: 'primary' | 'green' | 'amber' | 'red' | 'violet'
+  /** v3.1: conta de 0 até ao valor REAL quando entra no ecrã — só para números
+   *  (delight budget: estatísticas reais, números que se transformam). SSR
+   *  desenha o valor final — zero layout shift. */
+  animate?: boolean
+  /** prefixo/sufixo do valor (ex.: '#', '🔥') — vivem FORA da contagem */
+  prefix?: string
+  suffix?: string
 }) {
   const tones: Record<string, string> = {
     primary: 'bg-orange-500/10 text-orange-600',
@@ -222,7 +231,11 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
         </div>
         <div className="min-w-0 w-full">
           <p className="text-xs sm:text-sm text-muted-foreground break-words">{label}</p>
-          <p className="text-xl sm:text-2xl font-bold leading-tight break-words">{value}</p>
+          <p className="text-xl sm:text-2xl font-bold leading-tight break-words">
+            {animate && typeof value === 'number'
+              ? <>{prefix}<CountUp value={value} />{suffix}</>
+              : <>{prefix}{value}{suffix}</>}
+          </p>
           {sub && <p className="text-xs text-muted-foreground break-words">{sub}</p>}
         </div>
       </CardContent>

@@ -12,6 +12,9 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { api } from '@/lib/client'
 import { Loading, Empty, StatCard } from '@/components/lms/shared'
+// v3.1: Reveal3D — cabeçalho e «cérebro» chegam com entrada única; os números
+// reais contam via StatCard animate (delight budget do admin)
+import { Reveal3D } from '@/components/motion'
 
 interface KnowledgeStatus {
   embedding_ready: boolean
@@ -98,6 +101,8 @@ export function KnowledgeAdmin() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6" data-testid="admin-knowledge">
+      {/* v3.1: entrada única do cabeçalho (botões de acção ficam estáticos) */}
+      <Reveal3D preset="rise">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2"><BrainCircuit className="w-6 h-6 text-orange-500" /> {t('kn.title')}</h1>
@@ -112,14 +117,17 @@ export function KnowledgeAdmin() {
           </Button>
         </div>
       </div>
+      </Reveal3D>
 
-      {/* estado do "cérebro" */}
+      {/* estado do "cérebro" — v3.1: entrada única + números reais que contam */}
+      <Reveal3D preset="rise">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={Zap} label={t('kn.embStatus')} value={lexicalOnly ? t('kn.embOff') : t('kn.embOn')} tone={lexicalOnly ? 'amber' : 'green'} />
-        <StatCard icon={Layers} label={t('kn.totalChunks')} value={data.total_chunks} tone="primary" />
-        <StatCard icon={Database} label={t('kn.embeddedChunks')} value={data.embedded_chunks} sub={data.embedding_ready ? `${data.embed_dim}d · ${pct}%` : undefined} tone="violet" />
+        <StatCard icon={Layers} label={t('kn.totalChunks')} value={data.total_chunks} tone="primary" animate />
+        <StatCard icon={Database} label={t('kn.embeddedChunks')} value={data.embedded_chunks} sub={data.embedding_ready ? `${data.embed_dim}d · ${pct}%` : undefined} tone="violet" animate />
         <StatCard icon={BrainCircuit} label={t('kn.mode')} value={lexicalOnly ? t('kn.modeLexical') : t('kn.modeSemantic')} tone="red" />
       </div>
+      </Reveal3D>
 
       <Card className="py-0 carsai-card-glow">
         <CardContent className="p-4 text-sm text-muted-foreground leading-relaxed">

@@ -36,6 +36,34 @@
   para utilizar como um dos elementos 3D… girar seguindo mouse».
   <!-- 2026-12: src/components/home/logo-3d.tsx -->
 
+- **Ambiente 3D (three.js) no FUNDO das áreas autenticadas.** O conteúdo das
+  áreas (student/instructor/admin/organisation/partner) tem uma camada WebGL
+  de glifos de código («</>», «{ }», «=>», «fn», «❯_», «//», «git», «sql») —
+  temáticos no contexto do site, ATRÁS do conteúdo (z-0 + pointer-events-none,
+  densidade afastada do centro de leitura), opacidade ≤0.18. Telemóvel: NENHUM
+  DOM e NENHUM chunk (o three é `import()` dinâmico só quando o gate desktop
+  passa); reduced-motion → UM frame estático; modo leve → nada em absoluto.
+  A cor acompanha a ÁREA (lerp entre acentos) e lê-se do tema compilado —
+  zero hex novo. Vive no app-root, fora do switch de rotas: navegar dentro da
+  área NÃO re-inicia o WebGL.
+  Porquê: pedido do dono ao levar o design às restantes páginas — «pode usar
+  tree.js» — combinado com as regras de 3D no fundo/temático/mobile-off.
+  <!-- 2026-12: src/components/motion/ambient-three.tsx -->
+
+- **Números reais contam ao entrar (CountUp opt-in).** StatCard ganhou
+  `animate` + `prefix`/`suffix` — páginas de estatísticas REAIS e raras
+  (gamificação, knowledge admin) contam de 0 ao valor; SSR desenha o valor
+  final (sem layout shift). Relatórios e dados que o utilizador LÊ ficam
+  ESTÁTICOS — dados não se movem por estilo.
+  Porquê: delight budget só em momentos raros (regra Emil/skills).
+  <!-- 2026-12: src/components/lms/shared.tsx, views gamification/community/… -->
+
+- **Entradas de página por BLOCO, não por lista.** Cada view autenticada ganhou
+  UMA entrada por contentor (cabeçalho, grelha); busca/filtros/relatórios/listas
+  funcionais ficam estáticos — controlo funcional nunca espera por animação.
+  Porquê: choreograph — «one entrance per container» + gate de frequência.
+  <!-- 2026-12: views forum/social/paths/reports/knowledge/community -->
+
 - **Profundidade CONTIDA.** O redesign editorial (PR #73, dec. 2026) suavizou o
   3D: Tilt máx 4.5°, Scrub rotY −9°, Reveal3D sem rotações nos presets rise/
   left/right. Novo 3D deve seguir esta escala contida, não a antiga (22°+).

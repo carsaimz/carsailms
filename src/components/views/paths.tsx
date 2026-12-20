@@ -28,6 +28,8 @@ import { siteOrigin } from '@/lib/app-shell' // v2.160 (DU): QR/links de verific
 // v2.128.1: qrcode carregado SOB DEMANDA (import dinâmico nos pontos de uso) —
 // fora do bundle inicial do navegador (polyfill buffer incluído).
 import { B64Image, Loading, Empty, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
+// v3.1: entrada do cabeçalho com Reveal3D (lista funcional de trilhas fica estática)
+import { Reveal3D } from '@/components/motion'
 import { CertificateDialog } from '@/components/views/student'
 import type { ProfileLite } from '@/lib/client'
 import { askConfirm } from '@/components/lms/confirm'
@@ -122,6 +124,9 @@ export function PathsPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-12" data-testid="paths-page">
+      {/* v3.1: entrada do cabeçalho + grelha (página de catálogo — visits raras,
+          stagger NÃO por cartão: a grelha inteira é UM entrance) */}
+      <Reveal3D preset="rise">
       <div className="flex items-center gap-3 mb-2">
         <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
           <Route className="w-6 h-6" />
@@ -129,6 +134,7 @@ export function PathsPage() {
         <h1 className="text-3xl font-bold">{t('lp.title')}</h1>
       </div>
       <p className="text-muted-foreground max-w-2xl">{t('lp.subtitle')}</p>
+      </Reveal3D>
 
       {!paths ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
@@ -137,9 +143,11 @@ export function PathsPage() {
       ) : paths.length === 0 ? (
         <Empty icon={Route} title={t('lp.empty')} action={<p className="text-xs max-w-xs">{t('lp.emptyHint')}</p>} />
       ) : (
+        <Reveal3D preset="rise">
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10" data-testid="paths-grid">
           {paths.map((p) => <PathCard key={p.id} path={p} onOpen={(id) => navigate(`path/${id}`)} />)}
         </div>
+        </Reveal3D>
       )}
     </div>
   )
@@ -368,12 +376,15 @@ export function MyPathsPage() {
     <div className="max-w-5xl mx-auto space-y-5" data-testid="student-paths">
       {/* v2.101: diálogo do idioma do documento (partilhado pelos cartões) */}
       <DocLangDialog resolve={dlg.resolve} onClose={dlg.close} />
+      {/* v3.1: entrada única do cabeçalho */}
+      <Reveal3D preset="rise">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t('lp.myPaths')}</h1>
         <Button variant="outline" size="sm" onClick={() => navigate('paths')} data-testid="explore-paths">
           <Route className="w-4 h-4 mr-1.5" /> {t('lp.explore')}
         </Button>
       </div>
+      </Reveal3D>
 
       {!paths ? <Loading /> : paths.length === 0 ? (
         <Card className="py-0 carsai-card-glow"><CardContent className="p-0">

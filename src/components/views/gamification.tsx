@@ -13,6 +13,9 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtDate } from '@/lib/client'
 import { Loading, Empty, StatCard, B64Image, TagChip, BADGE_ICONS, BadgeIcon, badgeShapeStyle } from '@/components/lms/shared'
+// v3.1: Reveal3D — entradas em grupo (choreograph: um entrance por contentor,
+// stagger curto e NÃO uniforme; listas funcionais ficam estáticas)
+import { Reveal3D, CountUp } from '@/components/motion'
 // v2.42.1: BADGE_ICONS movido para shared.tsx — fonte única usada também no
 // perfil (CollectionsSection) e no perfil público, que antes mostravam o
 // nome cru do ícone ('star …') em vez do ícone.
@@ -82,15 +85,17 @@ export function GamificationPage() {
         <p className="text-muted-foreground mt-1">{t('gm.subtitle')}</p>
       </div>
 
-      {/* Os meus números */}
+      {/* Os meus números — v3.1: CountUp nos números REAIS + entrada em grupo
+          (delays não uniformes, decrescentes = orgânico; total < 300ms) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={Star} label={t('gm.myPoints')} value={mine.points} tone="amber" />
-        <StatCard icon={Trophy} label={t('gm.myRank')} value={`#${mine.rank}`} tone="primary" />
-        <StatCard icon={Medal} label={t('gm.myBadges')} value={mine.badges.length} tone="violet" />
-        <StatCard icon={Flame} label={t('gm.myStreak')} value={`${streak.current} 🔥`} tone="red" />
+        <Reveal3D preset="rise" delay={0}><StatCard icon={Star} label={t('gm.myPoints')} value={mine.points} tone="amber" animate /></Reveal3D>
+        <Reveal3D preset="rise" delay={55}><StatCard icon={Trophy} label={t('gm.myRank')} value={mine.rank} tone="primary" animate prefix="#" /></Reveal3D>
+        <Reveal3D preset="rise" delay={95}><StatCard icon={Medal} label={t('gm.myBadges')} value={mine.badges.length} tone="violet" animate /></Reveal3D>
+        <Reveal3D preset="rise" delay={125}><StatCard icon={Flame} label={t('gm.myStreak')} value={streak.current} tone="red" animate suffix=" 🔥" /></Reveal3D>
       </div>
 
-      {/* v2.9: Streak — banner de constância */}
+      {/* v2.9: Streak — banner de constância (entrada única do bloco) */}
+      <Reveal3D preset="rise">
       <Card className="py-0 border-orange-500/30 bg-gradient-to-r from-orange-500/10 to-rose-500/10 carsai-card-glow carsai-pattern-bg">
         <CardContent className="p-5 flex flex-wrap items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shrink-0">
@@ -101,13 +106,15 @@ export function GamificationPage() {
             <p className="text-sm text-muted-foreground">{t('gm.streakSub')}</p>
           </div>
           <div className="flex gap-5 text-center">
-            <div><p className="text-2xl font-bold text-orange-600">{streak.current}</p><p className="text-xs text-muted-foreground">{t('gm.streakCurrent')}</p></div>
-            <div><p className="text-2xl font-bold">{streak.longest}</p><p className="text-xs text-muted-foreground">{t('gm.streakLongest')}</p></div>
+            <div><p className="text-2xl font-bold text-orange-600"><CountUp value={streak.current} /></p><p className="text-xs text-muted-foreground">{t('gm.streakCurrent')}</p></div>
+            <div><p className="text-2xl font-bold"><CountUp value={streak.longest} /></p><p className="text-xs text-muted-foreground">{t('gm.streakLongest')}</p></div>
           </div>
         </CardContent>
       </Card>
+      </Reveal3D>
 
-      {/* v2.10: Desafios da semana */}
+      {/* v2.10: Desafios da semana — entrada única do bloco (os 3 cartões chegam juntos) */}
+      <Reveal3D preset="rise">
       <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold text-lg flex items-center gap-2"><Target className="w-5 h-5 text-orange-600" /> {t('ch.title')}</h2>
@@ -146,8 +153,10 @@ export function GamificationPage() {
           </div>
         )}
       </div>
+      </Reveal3D>
 
       {/* Como ganhar pontos */}
+      <Reveal3D preset="rise">
       <Card className="py-0 carsai-card-glow">
         <CardContent className="p-5 space-y-3">
           <h2 className="font-semibold">{t('gm.howTo')}</h2>
@@ -169,6 +178,7 @@ export function GamificationPage() {
           </div>
         </CardContent>
       </Card>
+      </Reveal3D>
 
       {/* Medalhas — movidas para a página dedicada "Conquistas" (v2.43,
           Requisito: "ao invés de empilhar tudo na classificação") */}

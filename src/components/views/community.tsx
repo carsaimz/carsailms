@@ -20,6 +20,9 @@ import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import { apiUrl } from '@/lib/app-shell' // v2.167 (EK): /api/fx também dentro da app
 import { B64Image, Empty, SectionTitle } from '@/components/lms/shared'
 import { cn } from '@/lib/utils'
+// v3.1: entradas 3D (Reveal3D) — blocos de página chegam com o scroll, uma
+// entrada por contentor (choreograph)
+import { Reveal3D } from '@/components/motion'
 import { Coffee, HeartHandshake, Loader2, Zap } from 'lucide-react'
 import type { Course } from '@/lib/types'
 
@@ -99,6 +102,8 @@ export function TestimonialsPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-12">
+      {/* v3.1: entrada única do cabeçalho editorial (Lead do choreograph) */}
+      <Reveal3D preset="rise">
       <div className="text-center max-w-2xl mx-auto">
         <Badge variant="secondary" className="gap-1.5"><Quote className="w-3.5 h-3.5" /> {t('n.testimonials')}</Badge>
         <h1 className="text-3xl font-bold mt-4">{t('tm.title')}</h1>
@@ -143,7 +148,10 @@ export function TestimonialsPage() {
           </DialogContent>
         </Dialog>
       </div>
+      </Reveal3D>
 
+      {/* v3.1: entrada única da grelha — os cartões chegam JUNTOS (um entrance
+          por contentor; nada de stagger em 6+ cartões, regra do choreograph) */}
       {items === null ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
           {[1, 2, 3].map((i) => <Skeleton key={i} className="h-44 rounded-2xl" />)}
@@ -151,6 +159,7 @@ export function TestimonialsPage() {
       ) : items.length === 0 ? (
         <div className="mt-10"><Empty icon={Quote} title={t('tm.empty')} /></div>
       ) : (
+        <Reveal3D preset="rise">
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10" data-testid="testimonials-grid">
           {/* v3.0.0 fusão: brilho do redesign — o hover acende borda/sombra com a primária (sem erguer: não é clicável) */}
           {items.map((tm) => {
@@ -179,6 +188,7 @@ export function TestimonialsPage() {
             )
           })}
         </div>
+        </Reveal3D>
       )}
     </div>
   )

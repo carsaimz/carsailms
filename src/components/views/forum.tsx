@@ -25,6 +25,8 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtDate } from '@/lib/client'
 import { Empty, Loading, UserAvatar, ProfileLink } from '@/components/lms/shared'
+// v3.1: entrada do cabeçalho com Reveal3D (respeita reduced-motion e modo leve)
+import { Reveal3D } from '@/components/motion'
 import { askConfirm } from '@/components/lms/confirm'
 import { RichTextEditor, RichTextView } from '@/components/lms/rich-text'
 import { htmlToText, isRichEmpty } from '@/lib/rich-text'
@@ -201,6 +203,9 @@ export function ForumPage() {
     <div className="max-w-4xl mx-auto space-y-5 px-3 py-2 sm:px-6" data-testid="forum-page">
       {/* v2.135: rede externa — topo do fórum (nunca a premium/admin) */}
       <ExternalAdSlot placement="forum_top" />
+      {/* v3.1: entrada do cabeçalho (busca/filtros ficam ESTÁTICOS — controlo
+          funcional não espera por animação, regra do find-animation-opportunities) */}
+      <Reveal3D preset="rise">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><MessagesSquare className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" /> {t('forum.title')}</h1>
@@ -210,6 +215,7 @@ export function ForumPage() {
           <Plus className="w-4 h-4 mr-1.5" /> {t('forum.new')}
         </Button>
       </div>
+      </Reveal3D>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[12rem]">

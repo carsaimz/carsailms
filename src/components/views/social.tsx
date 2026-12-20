@@ -18,6 +18,8 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar, ProfileLink, Loading, Empty, BadgeIcon, type AvatarFrame } from '@/components/lms/shared'
+// v3.1: entrada do cabeçalho com Reveal3D (respeita reduced-motion e modo leve)
+import { Reveal3D } from '@/components/motion'
 import type { ProfileCover } from '@/lib/types'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -149,10 +151,13 @@ export function FriendsPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-5" data-testid="student-friends">
+      {/* v3.1: entrada do cabeçalho (lista de pedidos amiga fica estática) */}
+      <Reveal3D preset="rise">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold flex items-center gap-2"><Users className="w-6 h-6 text-orange-600" /> {t('fr.title')}</h1>
         <Button size="sm" onClick={() => setAddOpen(true)} data-testid="friend-add"><UserPlus className="w-4 h-4 mr-1.5" /> {t('fr.addFriend')}</Button>
       </div>
+      </Reveal3D>
 
       {/* pedidos recebidos */}
       {pendingIn.length > 0 && (

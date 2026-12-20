@@ -9,6 +9,10 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { api, fmtMoney, fmtDate } from '@/lib/client'
 import { Empty, Loading } from '@/components/lms/shared'
+// v3.1: entrada do cabeçalho com Reveal3D — o CORPO do relatório (print-area)
+// fica ESTÁTICO: dados que o utilizador LÊ não se movem por estilo, e nada de
+// animação pode interferir com a impressão (regra find-animation-opportunities)
+import { Reveal3D } from '@/components/motion'
 import type { Payment, Certificate, Profile } from '@/lib/types'
 
 interface AnalyticsData {
@@ -67,6 +71,8 @@ export function ReportsAdmin() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6" data-testid="admin-reports">
+      {/* v3.1: entrada única do cabeçalho (fora da área de impressão) */}
+      <Reveal3D preset="rise">
       <div className="flex items-center justify-between gap-3 flex-wrap no-print">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2"><FileBarChart2 className="w-6 h-6 text-orange-500" /> {t('rep.title')}</h1>
@@ -76,6 +82,7 @@ export function ReportsAdmin() {
           {<Printer className="w-4 h-4 mr-1.5" />} {t('rep.printPdf')}
         </Button>
       </div>
+      </Reveal3D>
 
       <div className="print-area space-y-6">
         {/* cabeçalho do relatório (só visível na impressão, com marca) */}

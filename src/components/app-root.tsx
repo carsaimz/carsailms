@@ -36,6 +36,8 @@ import { MaintenancePage, MaintenanceAdminBar } from '@/components/views/mainten
 import { maintenanceActive } from '@/lib/maintenance'
 import { STUDENT_NAV, INSTRUCTOR_NAV, ADMIN_NAV, ORGANISATION_NAV, PARTNER_NAV } from '@/components/views/nav-config'
 import { AreaShell, type AreaKey } from '@/components/layout/area-shell'
+// v3.1: ambiente 3D (three.js) no FUNDO das áreas autenticadas — glifos de código
+import { AmbientThree } from '@/components/motion'
 // v2.117: vigia de actualizações nas APPS (diálogo ao abrir + toast cada 30 min)
 import AppUpdateWatcher from '@/components/app-update-watcher'
 import { Building2, Handshake } from 'lucide-react'
@@ -295,6 +297,12 @@ function Router() {
 
   const isArea = p.startsWith('student/') || p.startsWith('instructor/') || p.startsWith('admin/')
     || p.startsWith('organisation/') || p.startsWith('partner/') || p === 'profile'
+  // v3.1: área ACTUAL para o acento do ambiente 3D (cor lida do tema da área)
+  const ambientArea: AreaKey = p.startsWith('admin/') ? 'admin'
+    : p.startsWith('instructor/') ? 'instructor'
+    : p.startsWith('organisation/') ? 'organisation'
+    : p.startsWith('partner/') ? 'partner'
+    : 'student'
 
   // v2.37: rotas com SLUG em vez de id — /course/<slug>, /post/<slug>, /path/<slug>.
   // As vistas course_detail/post_detail já aceitam slug OU id; /course?id=… continua
@@ -525,13 +533,21 @@ function Router() {
         {skipLink}
         {/* v2.156 (CJ): aviso global do admin — topo de todas as áreas */}
         <SiteBanner />
+        {/* v3.1: AMBIENTE 3D (three.js) — fundo de glifos de código do próprio
+            contexto do site (educação, programação, web, sistemas). Vive AQUI
+            fora do switch de rotas: navegar dentro da área NÃO re-inicia o
+            WebGL. Só existe no desktop com rato fino (no telemóvel é null —
+            zero DOM, zero chunk); pointer-events-none e z-0: fica sempre
+            ATRÁS do conteúdo (regra do dono: 3D nunca sobre conteúdo). */}
+        <AmbientThree area={ambientArea} />
         {/* v2.47: [&>div]:w-full — páginas são flex-items deste wrapper; com mx-auto
             as margens auto desligam o stretch e a largura vira fit-content — se o
             min-content de alguma linha (texto nowrap/truncate) ultrapassar o ecrã,
             a PÁGINA INTEIRA alarga e quebra a responsividade (ex.: imagem da trilha
             no celular). w-full garante largura = container sempre. */}
         {/* v2.106: key={p} + .carsai-page-in = transição suave ao navegar */}
-        <div id="carsai-main" key={p} className="carsai-page-in flex-1 flex flex-col [&>div]:w-full">{content}</div>
+        {/* v3.1: relative z-10 — o conteúdo fica ACIMA do ambiente 3D (z-0) */}
+        <div id="carsai-main" key={p} className="carsai-page-in relative z-10 flex-1 flex flex-col [&>div]:w-full">{content}</div>
         <ChatbotWidget />
         <AppPromoDialog />
         <GlobalShortcuts />
