@@ -134,11 +134,11 @@ export function CourseThumb({ src, alt, seed, className, loading }: { src?: stri
   )
 }
 
-/** Cartão de curso — v3.2: linguagem CONSOLE do zero.
- *  O frame de códigos de canto (carsai-frame) substitui a borda+cartão
- *  antigo: sem borda em repouso, sombra tintada, códigos que se acendem
- *  com a primária no hover (só com rato fino). A anatomia é nova: chips
- *  mono de categoria/nível, meta a mono, preço grande à direita. */
+/** Cartão de curso — v3.2: superfície editorial.
+ *  carsai-surface: borda própria da paleta + sombra suave; o hover acende
+ *  a borda com a primária e ergue um pouco (só com rato fino). Anatomia
+ *  calma: categoria/nível em etiqueta normal, meta discreta, preço em
+ *  figura à direita — sem mono, sem caixa-alta, sem códigos de canto. */
 export function CourseCard({ course, onOpen }: { course: Course & { instructor_name?: string; instructor_id?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number }; onOpen: (id: string) => void }) {
   const { t } = useI18n()
   const { navigate } = useApp()
@@ -148,7 +148,7 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
   return (
     <div
       data-testid={`course-card-${course.slug || course.id}`}
-      className="carsai-frame carsai-frame-hover group h-full cursor-pointer overflow-hidden"
+      className="carsai-surface carsai-surface-hover group h-full cursor-pointer overflow-hidden"
       onClick={() => onOpen(course.slug || course.id)}
       role="button"
       tabIndex={0}
@@ -172,13 +172,13 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
         )}
       </div>
       <div className="p-4 sm:p-5">
-        <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5 font-mono text-[10.5px] uppercase tracking-[.12em] text-muted-foreground mb-2.5 min-w-0">
-          {course.category_name && <span className="px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground font-medium max-w-full normal-case tracking-normal truncate">{course.category_name}</span>}
+        <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted-foreground mb-2.5 min-w-0">
+          {course.category_name && <span className="px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground font-medium max-w-full truncate">{course.category_name}</span>}
           <span>{t(`lv.${course.level}`)}</span>
         </div>
         <h3 className="carsai-underline font-semibold leading-snug line-clamp-2 min-h-[2.6em] group-hover:text-primary transition-colors">{course.title}</h3>
         <p className="text-sm text-muted-foreground line-clamp-2 mt-1.5 min-h-[2.4em]">{course.short_description}</p>
-        <div className="flex items-center flex-wrap gap-x-4 gap-y-1 mt-3 font-mono text-[11px] text-muted-foreground min-w-0">
+        <div className="flex items-center flex-wrap gap-x-4 gap-y-1 mt-3 text-xs text-muted-foreground min-w-0">
           <span className="flex items-center gap-1.5"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />{course.rating || '—'}</span>
           <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />{course.total_students || 0}</span>
           <span className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" />{course.total_lessons || 0}</span>
@@ -203,10 +203,10 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
   )
 }
 
-/** Cartão de estatística — v3.2: linguagem CONSOLE do zero.
- *  Frame de códigos de canto; etiqueta mono maiúscula, valor gigante
- *  tabular, sub em mono. Mantém o CountUp opt-in (números REAIS contam
- *  ao entrar — delight budget) e os 5 tons da plataforma. */
+/** Cartão de estatística — v3.2: superfície editorial.
+ *  carsai-surface; etiqueta normal (sem mono/maiúscula), valor gigante
+ *  tabular. Mantém o CountUp opt-in (números REAIS contam ao entrar —
+ *  delight budget) e os 5 tons da plataforma. */
 export function StatCard({ icon: Icon, label, value, sub, tone = 'primary', animate = false, prefix, suffix }: {
   icon: React.ComponentType<{ className?: string }>
   label: string
@@ -229,10 +229,10 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary', anim
     violet: 'bg-violet-500/10 text-violet-600',
   }
   return (
-    <div className="carsai-frame carsai-frame-hover">
+    <div className="carsai-surface carsai-surface-hover">
       <div className="p-4 sm:p-5 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-3 min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground break-words">{label}</p>
+          <p className="text-xs font-medium text-muted-foreground break-words">{label}</p>
           <span className={`grid w-9 h-9 rounded-lg place-items-center shrink-0 ${tones[tone]}`}>
             <Icon className="w-4.5 h-4.5" />
           </span>
@@ -242,7 +242,7 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary', anim
             ? <>{prefix}<CountUp value={value} />{suffix}</>
             : <>{prefix}{value}{suffix}</>}
         </p>
-        {sub && <p className="font-mono text-[11px] text-muted-foreground break-words">{sub}</p>}
+        {sub && <p className="text-xs text-muted-foreground break-words">{sub}</p>}
       </div>
     </div>
   )

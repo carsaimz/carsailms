@@ -485,11 +485,11 @@ export function Footer() {
     },
   ]
   return (
-    // v3.2 — RODAPÉ REFEITO DO ZERO (linguagem Console): tinta-escuro igual
-    // ao herói/CTA, onda NOVA (recorte + eco hairline da primária), wordmark
-    // grande, colunas mono com sublinhado varrido, banda de contacto/pagamentos
-    // e barra final com chip de versão + estado do sistema.
-    <footer className="carsai-console carsai-ink relative mt-auto overflow-hidden text-stone-300">
+    // v3.2 — RODAPÉ (sistema editorial): tinta profunda calma (carsai-panel),
+    // onda assinatura (recorte + eco hairline da primária), wordmark grande,
+    // colunas de links com títulos em tipografia normal (sem «//», sem mono,
+    // sem caixa-alta — correção do dono) e barra final com pílula de versão.
+    <footer className="carsai-panel relative mt-auto overflow-hidden text-stone-300">
       {/* ONDA v3.2 — uma curva suave e ESTÁTICA (decisão do dono) com NOVA
           forma: recorte da cor da página + um eco hairline da primária por
           baixo, a marcar a ondulação sem peso nenhum (SVG só com stroke). */}
@@ -526,13 +526,11 @@ export function Footer() {
             </div>
           </div>
 
-          {/* colunas de links — títulos mono com // e links com sublinhado varrido */}
+          {/* colunas de links — títulos tipográficos, links com sublinhado varrido */}
           <div className="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-3 md:w-[52%] lg:w-[58%]">
             {FOOTER_CATS.map((cat) => (
               <div key={cat.title}>
-                <h4 className="mb-4 font-mono text-[11px] uppercase tracking-[.18em] text-white/45">
-                  <span aria-hidden className="text-primary">//</span> {cat.title}
-                </h4>
+                <h4 className="mb-4 text-sm font-semibold text-white/70">{cat.title}</h4>
                 <ul className="space-y-2.5 text-sm">
                   {cat.links.map((l) => (
                     <li key={l.label}>
@@ -550,9 +548,7 @@ export function Footer() {
         {/* banda de contacto + pagamentos */}
         <div className="mt-14 grid grid-cols-1 gap-8 border-t border-white/10 pt-9 md:grid-cols-2">
           <div>
-            <h4 className="mb-4 font-mono text-[11px] uppercase tracking-[.18em] text-white/45">
-              <span aria-hidden className="text-primary">//</span> {t('ad.contactInfo')}
-            </h4>
+            <h4 className="mb-4 text-sm font-semibold text-white/70">{t('ad.contactInfo')}</h4>
             <div className="space-y-2.5 text-sm">
               <p className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 shrink-0 text-primary" aria-hidden />
@@ -565,12 +561,10 @@ export function Footer() {
             </div>
           </div>
           <div>
-            <h4 className="mb-4 font-mono text-[11px] uppercase tracking-[.18em] text-white/45">
-              <span aria-hidden className="text-primary">//</span> {t('ad.paymentMethods')}
-            </h4>
+            <h4 className="mb-4 text-sm font-semibold text-white/70">{t('ad.paymentMethods')}</h4>
             <div className="flex flex-wrap gap-2">
               {payments.map((p) => (
-                <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-xs text-stone-300">
+                <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-stone-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />{p.name}
                 </span>
               ))}
@@ -584,8 +578,8 @@ export function Footer() {
         <div className="relative max-w-7xl mx-auto px-4 py-5 flex flex-col gap-2">
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
             <p className="text-xs text-stone-500">© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
-            <span className="carsai-chip font-mono text-[11px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.72_0.17_150)]" aria-hidden />
+            <span className="carsai-pill carsai-pill--dark text-xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
               Carsai LMS v3.0.0
             </span>
           </div>

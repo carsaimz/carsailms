@@ -224,8 +224,8 @@ export function AreaShell({ area, items, children }: {
             {miniMode ? <PanelLeftOpen className="w-4.5 h-4.5" /> : <PanelLeftClose className="w-4.5 h-4.5" />}
           </Button>
         </div>
-        {/* chip mono de bracket — [ ÁREA ] com ponto de estado */}
-        <span className={cn('inline-flex items-center gap-2 rounded-md border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[.14em]', theme.chip,
+        {/* chip da área — ponto de estado + nome, tipografia normal */}
+        <span className={cn('inline-flex items-center gap-2 rounded-md border px-2 py-1 text-[11px] font-semibold', theme.chip,
           miniMode ? 'mt-1 px-1.5 py-1' : 'mt-3')}>
           <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', theme.dot)} />
           {!miniMode ? <theme.AreaIcon className="h-3 w-3 shrink-0" aria-hidden /> : null}
@@ -245,7 +245,7 @@ export function AreaShell({ area, items, children }: {
                   <p className="font-semibold text-sm truncate">{profile.full_name}</p>
                   {isVip && <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span>}
                 </div>
-                <p className="font-mono text-[10.5px] text-muted-foreground truncate">{profile.email}</p>
+                <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
               </div>
             )}
           </div>
@@ -254,12 +254,12 @@ export function AreaShell({ area, items, children }: {
         </div>
       )}
 
-      {/* navegação da área — grupos em mono com hairline, item activo com gradiente */}
+      {/* navegação da área — grupos com etiqueta calma, item activo com gradiente */}
       <nav className={cn('flex-1 p-3 space-y-0.5 overflow-y-auto overflow-x-hidden', miniMode && 'px-2')} aria-label={t(theme.titleKey)}>
         {sections.map((sec, si) => (
           <div key={sec.group || `sec-${si}`} className="space-y-0.5">
             {sec.group && !miniMode && (
-              <p className="flex items-center gap-2 pt-4 pb-1.5 px-3 font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-muted-foreground/60 select-none">
+              <p className="flex items-center gap-2 pt-4 pb-1.5 px-3 text-xs font-medium text-muted-foreground/70 select-none">
                 {t(sec.group)}
                 <span aria-hidden className="h-px flex-1 bg-border/70" />
               </p>
@@ -288,8 +288,8 @@ export function AreaShell({ area, items, children }: {
     // v2.167 (EK): no desktop a janela NÃO rola a página inteira — o header fica
     // no topo, a sidebar tem rolagem PRÓPRIA (independente) e só o conteúdo
     // principal rola. Abaixo de lg tudo continua como era (página + offcanvas).
-    <div className="carsai-console min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
-      {/* ── Header da área (Console): brilho da área + breadcrumb mono ── */}
+    <div className="carsai-ease min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+      {/* ── Header da área: brilho da área + breadcrumb calmo ── */}
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/85 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
         <div className={cn('h-[3px] bg-gradient-to-r', theme.glow)} />
         <div className="px-4 h-16 flex items-center justify-between gap-3">
@@ -298,14 +298,14 @@ export function AreaShell({ area, items, children }: {
             <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')} aria-expanded={open} aria-controls="area-sidebar-mobile">
               <Menu className="w-5 h-5" />
             </Button>
-            {/* breadcrumb mono: // Área */}
-            <span className={cn('inline-flex items-center gap-2 rounded-md border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[.14em] shrink-0', theme.chip)}>
+            {/* breadcrumb: área + nome, tipografia normal */}
+            <span className={cn('inline-flex items-center gap-2 rounded-md border px-2 py-1 text-[11px] font-semibold shrink-0', theme.chip)}>
               <theme.AreaIcon className="h-3 w-3" aria-hidden />
               <span className="hidden sm:inline">{t(theme.titleKey)}</span>
             </span>
             {profile && (
-              <span className="hidden md:inline font-mono text-xs text-muted-foreground truncate">
-                <span aria-hidden className="text-primary">~/</span>{profile.full_name}
+              <span className="hidden md:inline text-xs text-muted-foreground truncate">
+                {profile.full_name}
               </span>
             )}
           </div>
@@ -383,7 +383,7 @@ export function AreaShell({ area, items, children }: {
 
       {/* v2.72 (Z): faixa de sem ligação — as aulas guardadas continuam legíveis */}
       {offline && (
-        <div className="bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono text-xs px-4 py-2 flex items-center gap-2 border-b border-border/60" role="status">
+        <div className="bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs px-4 py-2 flex items-center gap-2 border-b border-border/60" role="status">
           <WifiOff className="w-3.5 h-3.5 shrink-0" />
           <span>{t('off.banner')}</span>
         </div>

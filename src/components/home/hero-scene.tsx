@@ -1,21 +1,23 @@
-// Carsai LMS — v3.1: CENA DE FUNDO INTERACTIVA DO HERÓI (SÓ DESKTOP)
+// Carsai LMS — v3.2: CENA DE FUNDO INTERACTIVA DO HERÓI (SÓ DESKTOP)
 //
-// Regra do dono para «site 3D interactivo»: os elementos vivem no FUNDO ou
-// em pontos específicos — NUNCA sobre o conteúdo — e contam a história do
-// próprio site. Como um site de cafeteria teria chávenas e café, aqui há
-// uma janela do terminal do lab, um editor de lição e glifos de programação
-// ({ }, </>, fn(), binário) que:
+// Regra do dono para «site 3D interactivo»: os elementos vivem no FUNDO —
+// NUNCA sobre o conteúdo — e contam a história do próprio site. A
+// plataforma é aberta a TODO o tipo de curso, por isso a cena fala de
+// EDUCAÇÃO UNIVERSAL: uma aula em progresso, um certificado, uma turma
+// activa — e luzes abstratas da própria paleta. Nada de terminais,
+// editores ou glifos de código (correção do dono, 2026-12-20).
 // • ACOMPANHAM (depth positivo) ou SE AFASTAM (depth negativo) do cursor —
 //   UM listener no herói + UM rAF, escrita directa no DOM (zero re-render)
 // • DESAPARECEM com a saída do herói (o pai usa Scrub) e flutuam «idle»
-//   desincronizados (Float no terminal e no editor)
+//   desincronizados (Float)
 // • NÃO EXISTEM no telemóvel: o matchMedia (≥1024px + hover + pointer:fine)
 //   decide; em mobile NENHUM DOM é renderizado — design leve e minimalista
 // • pointer-events-none em tudo e por baixo do conteúdo (z-10 do herói):
 //   nunca bloqueiam nem tapam texto — estão no fundo, como é devido.
-// Paleta: só as cores do herói (laranja/rosa sobre pedra) — zero hex novo.
+// Paleta: só variáveis do tema e tints da primária — zero hex novo.
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
+import { Award, BookOpen, Users } from 'lucide-react'
 import { Float } from '@/components/motion'
 
 type SceneEl = {
@@ -29,53 +31,80 @@ type SceneEl = {
   node: React.ReactNode
 }
 
-// ── elementos temáticos (CSS puro, sem imagens novas) ──────────────────────
+// ── elementos temáticos (educação universal — CSS puro, sem imagens novas) ──
 
-// terminal do lab — a mesma ferramenta que a plataforma oferece aos alunos
-function TerminalCard() {
+// aula em progresso — um curso com capa e barra de progresso
+function LessonCard() {
   return (
-    <div className="w-48 rounded-xl bg-black/55 ring-1 ring-white/10 shadow-xl backdrop-blur-sm overflow-hidden text-left">
-      <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/10">
-        <span className="w-2 h-2 rounded-full bg-rose-500/70" aria-hidden />
-        <span className="w-2 h-2 rounded-full bg-orange-400/70" aria-hidden />
-        <span className="w-2 h-2 rounded-full bg-stone-500/70" aria-hidden />
-        <span className="ml-2 text-[10px] font-mono text-stone-400">carsai-lab — zsh</span>
+    <div className="w-48 rounded-xl border border-border/70 bg-card/85 shadow-lg backdrop-blur-sm overflow-hidden text-left">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-border/60">
+        <span className="grid h-6 w-6 place-items-center rounded-md bg-primary/10 text-primary">
+          <BookOpen className="h-3.5 w-3.5" aria-hidden />
+        </span>
+        <span className="text-[11px] font-medium text-foreground/70">Aula 3 de 12</span>
       </div>
-      <div className="px-3 py-2.5 font-mono text-[10px] leading-relaxed text-stone-400">
-        <p><span className="text-orange-400">$</span> carsai lab start</p>
-        <p className="text-orange-300/80">✓ ambiente pronto</p>
-        <p className="text-stone-500">→ a abrir lições…</p>
+      <div className="px-3 py-3 space-y-1.5" aria-hidden>
+        <div className="h-1.5 rounded-full bg-primary/40 w-3/4" />
+        <div className="h-1.5 rounded-full bg-primary/25 w-1/2 ml-3" />
+        <div className="mt-2 h-1.5 w-full rounded-full bg-muted">
+          <div className="h-full w-1/3 rounded-full bg-primary" />
+        </div>
       </div>
     </div>
   )
 }
 
-// editor em miniatura — uma lição a ser escrita (barras na paleta do tema)
-function EditorCard() {
+// certificado — a recompensa de toda a formação, em qualquer área
+function CertificateCard() {
   return (
-    <div className="w-40 rounded-xl bg-black/55 ring-1 ring-white/10 shadow-xl backdrop-blur-sm overflow-hidden text-left">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
-        <span className="text-[10px] font-mono text-stone-400">licao-01.tsx</span>
-        <span className="text-[10px] font-mono text-rose-400/80">{'</>'}</span>
+    <div className="w-44 rounded-xl border border-border/70 bg-card/85 shadow-lg backdrop-blur-sm overflow-hidden text-left">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border/60">
+        <span className="grid h-6 w-6 place-items-center rounded-md bg-chart-1/10 text-chart-1">
+          <Award className="h-3.5 w-3.5" aria-hidden />
+        </span>
+        <span className="text-[11px] font-medium text-foreground/70">Certificado</span>
       </div>
       <div className="px-3 py-3 space-y-1.5" aria-hidden>
-        <div className="h-1.5 rounded-full bg-orange-400/50 w-3/4" />
-        <div className="h-1.5 rounded-full bg-rose-400/40 w-1/2 ml-3" />
-        <div className="h-1.5 rounded-full bg-stone-400/30 w-2/3 ml-3" />
-        <div className="h-1.5 rounded-full bg-orange-400/30 w-1/3" />
+        <div className="h-1.5 rounded-full bg-foreground/15 w-2/3" />
+        <div className="h-1.5 rounded-full bg-foreground/10 w-1/2" />
+        <div aria-hidden className="mt-2 flex gap-1">
+          <span className="h-1 w-6 rounded-full bg-primary" />
+          <span className="h-1 w-3 rounded-full bg-chart-1" />
+          <span className="h-1 w-2 rounded-full bg-foreground/20" />
+        </div>
       </div>
     </div>
   )
+}
+
+// turma activa — colegas a aprender em simultâneo (comunidade)
+function CohortCard() {
+  return (
+    <div className="flex items-center gap-3 rounded-full border border-border/70 bg-card/85 px-4 py-2.5 shadow-lg backdrop-blur-sm">
+      <div className="flex -space-x-2" aria-hidden>
+        <span className="h-6 w-6 rounded-full border-2 border-card bg-gradient-to-br from-primary to-chart-1" />
+        <span className="h-6 w-6 rounded-full border-2 border-card bg-gradient-to-br from-chart-2 to-primary" />
+        <span className="h-6 w-6 rounded-full border-2 border-card bg-gradient-to-br from-chart-1 to-chart-2" />
+      </div>
+      <span className="flex items-center gap-1.5 text-[11px] font-medium text-foreground/70">
+        <Users className="h-3.5 w-3.5 text-primary" aria-hidden /> em aula agora
+      </span>
+    </div>
+  )
+}
+
+// luz abstrata — anel suave da paleta (geometria, sem símbolos)
+function Ring({ cls }: { cls: string }) {
+  return <span aria-hidden className={`block rounded-full border-[1.5px] border-primary/15 ${cls}`} />
 }
 
 const SCENE: SceneEl[] = [
-  { depth: 20, rot: -5, cls: 'left-[4%] top-[8%]', float: { amp: 6, dur: 5.2, delay: 0.4, rot: 2 }, node: <TerminalCard /> },
-  { depth: 10, rot: 3, cls: 'left-[35%] top-[5%]', node: <span className="font-mono text-[11px] tracking-[0.35em] text-orange-400/[0.13]">01011 10010 01101</span> },
-  { depth: -26, rot: 4, cls: 'right-[7%] top-[8%]', node: <span className="font-mono text-7xl font-semibold text-orange-400/10">{'{ }'}</span> },
-  { depth: -14, rot: -6, cls: 'left-[57%] top-[44%]', node: <span className="font-mono text-5xl text-rose-400/10">;</span> },
-  { depth: 30, rot: 6, cls: 'left-[4%] bottom-[14%]', node: <span className="font-mono text-6xl text-rose-400/[0.12]">{'</>'}</span> },
-  { depth: -32, rot: -4, cls: 'left-[42%] bottom-[5%]', float: { amp: 7, dur: 6, delay: 1.2, rot: -2 }, node: <EditorCard /> },
-  { depth: 16, rot: 5, cls: 'right-[5%] bottom-[16%]', node: <span className="font-mono text-4xl text-orange-400/[0.12]">{'fn()'}</span> },
+  { depth: 20, rot: -5, cls: 'left-[4%] top-[10%]', float: { amp: 6, dur: 5.2, delay: 0.4, rot: 2 }, node: <LessonCard /> },
+  { depth: -28, rot: 4, cls: 'right-[6%] top-[7%]', node: <Ring cls="h-40 w-40" /> },
+  { depth: -14, rot: -6, cls: 'left-[57%] top-[44%]', node: <Ring cls="h-24 w-24 border-primary/12" /> },
+  { depth: 30, rot: 6, cls: 'left-[4%] bottom-[16%]', float: { amp: 7, dur: 6, delay: 1.2, rot: -2 }, node: <CohortCard /> },
+  { depth: -32, rot: -4, cls: 'left-[42%] bottom-[5%]', float: { amp: 6, dur: 6.4, delay: 0.8, rot: 2 }, node: <CertificateCard /> },
+  { depth: 12, rot: 5, cls: 'right-[6%] bottom-[18%]', node: <Ring cls="h-28 w-28 border-chart-1/15" /> },
 ]
 
 const DESKTOP_MQ = '(min-width: 1024px) and (hover: hover) and (pointer: fine)'

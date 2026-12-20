@@ -15,11 +15,14 @@
   Porquê: elementos decorativos não podem tapar nem bloquear texto/CTAs.
   <!-- 2026-12: «os elementos 3D e interativos não podem cobrir conteúdo» -->
 
-- **Os elementos 3D contam a história do próprio site** (educação, programação,
-  desenvolvimento web, sistemas). Nunca objectos fora do contexto.
-  Porquê: como um site de cafeteria teria chávenas e café, aqui há terminal,
-  editor de lição, glifos de código e o logotipo oficial.
-  <!-- 2026-12: «devem estar relacionados com objetivo ou propósito do site em si» -->
+- **Os elementos 3D contam a história do próprio site (EDUCAÇÃO UNIVERSAL).**
+  A plataforma é aberta a TODO o tipo de curso — a cena usa aula em progresso,
+  certificado, turma activa, luz abstrata e o logotipo oficial. NUNCA objetos
+  ou símbolos de programação (terminal, editores, glifos «</>», «fn», «git»).  
+  Porquê: «não é só plataforma voltada á programação… é uma plataforma aberta
+  para todo tipo de curso» + como um site de cafeteria teria chávenas, aqui há
+  aulas e certificados.
+  <!-- 2026-12-20: correção ao ambiente de glifos de código -->
 
 - **3D/parallax só onde há rato fino.** Gate:
   `(min-width: 1024px) and (hover: hover) and (pointer: fine)` — no telemóvel
@@ -38,16 +41,16 @@
 
 - **Ambiente 3D (three.js) no FUNDO das áreas autenticadas.** O conteúdo das
   áreas (student/instructor/admin/organisation/partner) tem uma camada WebGL
-  de glifos de código («</>», «{ }», «=>», «fn», «❯_», «//», «git», «sql») —
-  temáticos no contexto do site, ATRÁS do conteúdo (z-0 + pointer-events-none,
-  densidade afastada do centro de leitura), opacidade ≤0.18. Telemóvel: NENHUM
-  DOM e NENHUM chunk (o three é `import()` dinâmico só quando o gate desktop
-  passa); reduced-motion → UM frame estático; modo leve → nada em absoluto.
-  A cor acompanha a ÁREA (lerp entre acentos) e lê-se do tema compilado —
-  zero hex novo. Vive no app-root, fora do switch de rotas: navegar dentro da
+  de LUZ ABSTRATA — orbes difusos e anéis finos pintados com o acento da
+  ÁREA — ATRÁS do conteúdo (z-0 + pointer-events-none, densidade afastada do
+  centro de leitura), opacidade ≤0.18. Nada de glifos/símbolos. Telemóvel:
+  NENHUM DOM e NENHUM chunk (o three é `import()` dinâmico só quando o gate
+  desktop passa); reduced-motion → UM frame estático; modo leve → nada em
+  absoluto. Vive no app-root, fora do switch de rotas: navegar dentro da
   área NÃO re-inicia o WebGL.
   Porquê: pedido do dono ao levar o design às restantes páginas — «pode usar
-  tree.js» — combinado com as regras de 3D no fundo/temático/mobile-off.
+  tree.js» — combinado com as regras de 3D no fundo/mobile-off e com a
+  correção de 2026-12-20 (nada de linguagem de código).
   <!-- 2026-12: src/components/motion/ambient-three.tsx -->
 
 - **Números reais contam ao entrar (CountUp opt-in).** StatCard ganhou
@@ -111,25 +114,45 @@
   imagens geradas especificamente (ex.: `/home/hero-stage.png`, `/brand/logo.png`).
   Porquê: regra do dono desde a v3.0.
 
-## Console (v3.2 — redesign do zero, pedido do dono)
+## Editorial (v3.2 — correção do dono, substitui a linguagem «Console»)
 
-- **A linguagem antiga do landing/rodapé/auth foi DESCARTADA e refeita do zero**
-  («montasse design do zero absoluto… descartar design antigo não seria problema»).
-  O que se mantém é o que o dono fixou: cores principais, CSS não separado,
-  landing com herói + secções, sidebar, rodapé com ondulação, 3D nas regras de cima.
-  Porquê: pedido explícito de 2026-12-20 — não voltar à linguagem «cartão com
-  borda + eyebrow + régua».
-- **Classes da linguagem Console** (em `src/styles/unique-design-3.css`, mesmo
-  ficheiro — nunca CSS separado): `carsai-ink` (tinta-escuro do herói/CTA/rodapé),
-  `carsai-gridline`/`-lite` (grelha de blueprint a fio), `carsai-kicker` (etiqueta
-  mono com travessões), `carsai-chapter` (número-capítulo gigante contornado),
-  `carsai-frame`/`-hover` (cartão com códigos de canto que se acendem),
-  `carsai-terminal`, `carsai-strip`, `carsai-rail`, `carsai-underline`,
-  `carsai-dock`, `carsai-chip`. Novas superfícies usam estas classes, não
-  recriam bordas.
-- **O mono entra pelos utilitários `font-mono` nos componentes** — a camada CSS
-  continua sem font-family (regra de cima). Etiquetas mono: kickers, cabeçalhos
-  de grupo da sidebar, metas de cartão, chips de versão.
-- **Hover de cartões/frame só com rato fino** (`@media (hover: hover) and
-  (pointer: fine)`) e `prefers-reduced-motion` desliga o movimento — já nas
-  classes do sistema.
+- **A linguagem Console foi DESCARTADA.** Grelhas de blueprint, capítulos
+  numerados (01/02…), etiquetas mono com travessões, códigos de canto que se
+  acendem, painel de terminal no herói — TUDO saiu por inteiro.
+  Porquê: «Passou a inumerar as partes que nem precisava, passou a colocar
+  símbolos como "</palavra>" ou "// palavra" que nem precisava também».
+  <!-- 2026-12-20 -->
+
+- **ZERO símbolos de código na superfície.** Nada de «</palavra>», «//
+  palavra», «~/», pseudo-terminais ou glifos de programação como decoração.
+  A plataforma é aberta a TODO o tipo de curso — a linguagem visual é
+  universal. Mono/caixa-alta mantêm-se SÓ onde são DADOS reais: kbd (⌘K),
+  hashes de erro, códigos hex do press kit, códigos ISO, SQL/contedos de
+  código no Lab (ferramenta real de programação).
+  Porquê: «não é só plataforma voltada á programação ou algo do tipo, é uma
+  plataforma aberta para todo tipo de curso, então me poupe dos detalhes».
+  <!-- 2026-12-20 -->
+
+- **Dignidade, não decoração.** «Não precisa ficar chamativo, só precisa ser
+  profissional e avançado» — hierarquia pela tipografia (peso, tamanho,
+  tracking negativo nos títulos), UMA nota escura no site (painel de CTA +
+  rodapé com a onda), luzes suaves da própria paleta, cartões que se leem
+  por sombra+borda. Sem grelhas, sem números gigantes contornados, sem
+  efeitos que competem com o conteúdo.
+  <!-- 2026-12-20 -->
+
+- **Apresentação tipo «slides»/cinema.** «Há sites que até parecem um slide
+  bem organizado quase um vídeo» — secções de respiração plena, UMA entrada
+  orquestrada por secção (não efeitos dispersos em cada card), movimento que
+  acompanha/some com o scroll (Scrub) só em pontos-chave (herói, palco 3D).
+  <!-- 2026-12-20 -->
+
+- **Método: página por página, arquivo por arquivo, CSS unificado.** «Refaça
+  página por página, arquivo por arquivo, unifique CSS globais e refaça de
+  acordo.» Toda a camada de design vive em UM sistema (unique-design-3.css,
+  nos imports do globals.css — nunca CSS separado): carsai-hero (palco claro),
+  carsai-panel (nota escura), carsai-surface/-hover (cartão editorial),
+  carsai-stage (pedestal do logo 3D), carsai-label (etiqueta calma),
+  carsai-figure (números), carsai-strip, carsai-rail, carsai-underline,
+  carsai-pill(±--dark), carsai-wave-echo + camada capulana legada intacta.
+  <!-- 2026-12-20 -->

@@ -1408,20 +1408,6 @@ html.lite .animate-spin {
   .carsai-navlink::after { transition: none; }
 }
 
-/* ── Chip institucional (badges de secção, meta) ──────────────────────── */
-.carsai-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 9999px;
-  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
-  background: color-mix(in srgb, var(--primary) 7%, transparent);
-  color: var(--primary);
-  padding: 0.3rem 0.85rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
 /* ── Responsividade global fina ───────────────────────────────────────── */
 /* Títulos de secção nunca estouram em ecrãs estreitos (clamp fluido) */
 .carsai-h2 { font-size: clamp(1.5rem, 1.1rem + 2.2vw, 2.1rem); line-height: 1.15; }

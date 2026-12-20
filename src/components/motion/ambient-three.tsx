@@ -2,17 +2,18 @@
 //
 // O dono autorizou three.js para levar o 3D às páginas restantes, INCLUINDO as
 // áreas autenticadas («pode usar tree.js»). Cumpre as regras do próprio dono
-// (DESIGN.md): 3D vive no FUNDO — nunca sobre conteúdo; elementos TEMÁTICOS
-// (educação, programação, desenvolvimento web, sistemas — glifos de código);
-// SÓ no desktop com rato fino; no telemóvel NENHUM DOM e NENHUM download.
+// (DESIGN.md): 3D vive no FUNDO — nunca sobre conteúdo; a plataforma é aberta
+// a TODO o tipo de curso, por isso a cena é de LUZ ABSTRATA (orbes e anéis
+// suaves) — nada de glifos de código (correção do dono, 2026-12-20); SÓ no
+// desktop com rato fino; no telemóvel NENHUM DOM e NENHUM download.
 //
 // Como é feito (padrão de craft do projecto):
 // • three.js é importado DINAMICAMENTE dentro do efeito (só quando o gate de
 //   desktop passa) — o chunk do three (~150 KB gzip) nunca é descarregado no
 //   telemóvel nem no modo leve
-// • CENA: ~26 sprites de glifos de código (</>, { }, =>, fn, ❯_, //, git, sql)
-//   desenhados em canvas 2D → textura; profundidade por escala + névoa leve;
-//   deriva CONTÍNUA lenta (constante = linear) — vivo sem competir com o
+// • CENA: ~26 sprites de LUZ (orbes difusos + anéis finos) desenhados em
+//   canvas 2D → textura; profundidade por escala + opacidade; deriva
+//   CONTÍNUA lenta (constante = linear) — vivo sem competir com o
 //   conteúdo; PARALAXE segue o rato de toda a página (lerp 0.06, escrita
 //   directa na câmara, 1 listener + 1 rAF que dorme quando assenta)
 // • COR da área por variáveis existentes (zero hex novo): o acento lê-se do
@@ -46,8 +47,9 @@ const AREA_ACCENT: Record<AreaKey, string> = {
   partner: 'bg-emerald-500',
 }
 
-// glifos do contexto do projecto — programação, web, sistemas (nada fora do tema)
-const GLYPHS = ['</>', '{ }', '=>', 'fn', '❯_', '//', 'git', 'sql', '<div>', '[]', '&&', 'λ']
+// cena de luz abstrata — orbes difusos e anéis finos (geometria, sem símbolos):
+// dignidade em vez de decoração temática; a cor vem do acento da área
+const SHAPE_KINDS = ['orb', 'ring'] as const
 
 /** lê a cor REAL de uma classe tailwind existente (prova invisível — zero hex novo) */
 function tailwindColor(cls: string): string {
@@ -129,31 +131,49 @@ export function AmbientThree({ area }: AreaCanvasProps) {
       let accent = new THREE.Color(tailwindColor(AREA_ACCENT[areaRef.current] || 'bg-orange-500'))
       accent.offsetHSL(0, 0, 0.06) // sobe o brilho — legível sobre pedra claro/escuro
 
-      // textura de um glifo: canvas 2D com a fonte mono do projecto
-      const glyphTexture = (text: string, bold: boolean): ThreeNS.Texture => {
+      // textura de luz: orbe difuso (radial) ou anel fino — canvas 2D
+      const lightTexture = (kind: 'orb' | 'ring'): ThreeNS.Texture => {
         const size = 256
         const c = document.createElement('canvas')
         c.width = c.height = size
         const g = c.getContext('2d')!
-        g.font = `${bold ? '700' : '400'} 96px ui-monospace, SFMono-Regular, Menlo, monospace`
-        g.textAlign = 'center'
-        g.textBaseline = 'middle'
-        g.fillStyle = '#ffffff'
-        g.fillText(text, size / 2, size / 2)
+        const mid = size / 2
+        if (kind === 'orb') {
+          // orbe: brilho suave que morre na borda (sem aresta visível)
+          const grad = g.createRadialGradient(mid, mid, 0, mid, mid, mid)
+          grad.addColorStop(0, 'rgba(255,255,255,0.9)')
+          grad.addColorStop(0.35, 'rgba(255,255,255,0.42)')
+          grad.addColorStop(0.7, 'rgba(255,255,255,0.1)')
+          grad.addColorStop(1, 'rgba(255,255,255,0)')
+          g.fillStyle = grad
+        } else {
+          // anel: traço fino com extremos desvanecidos
+          const grad = g.createRadialGradient(mid, mid, mid * 0.62, mid, mid, mid * 0.8)
+          grad.addColorStop(0, 'rgba(255,255,255,0)')
+          grad.addColorStop(0.5, 'rgba(255,255,255,0.75)')
+          grad.addColorStop(1, 'rgba(255,255,255,0)')
+          g.strokeStyle = grad
+          g.lineWidth = 7
+          g.beginPath()
+          g.arc(mid, mid, mid * 0.7, 0, Math.PI * 2)
+          g.stroke()
+        }
         const tex = new THREE.CanvasTexture(c)
         tex.colorSpace = THREE.SRGBColorSpace
         return tex
       }
 
-      // ~26 glifos espalhados em profundidade (z −12..0) — fundo, nunca frente
+      // ~26 luzes espalhadas em profundidade (z −12..0) — fundo, nunca frente
       const COUNT = 26
       const group = new THREE.Group()
       const disposables: { dispose: () => void }[] = []
+      const orbTex = lightTexture('orb')
+      const ringTex = lightTexture('ring')
+      disposables.push(orbTex, ringTex)
       for (let i = 0; i < COUNT; i++) {
-        const text = GLYPHS[i % GLYPHS.length]
-        const tex = glyphTexture(text, i % 3 === 0)
+        const kind = SHAPE_KINDS[i % SHAPE_KINDS.length]
         const mat = new THREE.SpriteMaterial({
-          map: tex, transparent: true, opacity: 0, depthWrite: false,
+          map: kind === 'orb' ? orbTex : ringTex, transparent: true, opacity: 0, depthWrite: false,
           color: accent, fog: false,
         })
         const s = new THREE.Sprite(mat)

@@ -1,9 +1,9 @@
-// Carsai LMS — v3.2: ARTIGOS — linhas editoriais (do zero).
+// Carsai LMS — v3.2: ARTIGOS — linhas editoriais.
 //
-// Fim do grid de cartões com imagem: cada artigo é uma LINHA editorial —
-// índice mono contornado, data mono, título grande, excerpt e a imagem
-// pequena à direita que só existe quando há thumbnail. Separadores a
-// hairline; hover acende o título com a primária (sublinhado varrido).
+// Cada artigo é uma LINHA editorial: data e autor numa etiqueta calma,
+// título grande com sublinhado varrido, excerpt e a imagem pequena à
+// direita. Fim do índice contornado (01/02…) — a ordem lê-se pela
+// disposição, não por numeração decorativa. Hover acende o título.
 'use client'
 import React from 'react'
 import { ArrowRight, CalendarDays } from 'lucide-react'
@@ -22,17 +22,14 @@ export function HomePosts({ posts }: { posts: HomePost[] }) {
   return (
     <section className="bg-muted/25 py-16 sm:py-20" data-testid="home-posts" aria-labelledby="home-posts-title">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHead chapter="02" kicker={t('h.postsSub')} title={t('h.posts')} allLabel={t('c.viewAll')} onAll={() => navigate('blog')} />
+        <SectionHead id="home-posts-title" title={t('h.posts')} allLabel={t('c.viewAll')} onAll={() => navigate('blog')} />
         <div className="mt-2">
           {posts.map((post, index) => (
             <Reveal3D key={post.id} preset="rise" delay={index * 45} once>
               <button onClick={() => navigate(`post/${post.slug || post.id}`)} data-testid="home-post-row"
-                className="group grid w-full grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3 border-b border-border/70 py-6 text-left sm:grid-cols-[auto_1fr_auto] sm:gap-x-8">
-                <span aria-hidden className={`carsai-chapter font-mono text-[clamp(2rem,5vw,3.2rem)] font-bold transition-colors duration-200 [@media(hover:hover)_and_(pointer:fine)]:group-hover:[-webkit-text-stroke-color:var(--primary)]`}>
-                  {String(index + 1).padStart(2, '0')}
-                </span>
+                className="group grid w-full grid-cols-[1fr] items-center gap-x-5 gap-y-3 border-b border-border/70 py-6 text-left sm:grid-cols-[1fr_auto] sm:gap-x-8">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-muted-foreground">
+                  <p className="carsai-label flex items-center gap-2 text-sm">
                     <CalendarDays className="h-3.5 w-3.5 text-primary/70" aria-hidden />
                     {post.author_name} · {fmtDate(post.created_at)}
                   </p>

@@ -1,9 +1,9 @@
-// Carsai LMS — v3.2: DESTAQUES — carril horizontal com snap (do zero).
+// Carsai LMS — v3.2: DESTAQUES — carril horizontal com snap.
 //
-// Em vez da grelha de 3 cartões: um CARRIL horizontal (carsai-rail) que
-// mostra 3 cursos com o seguinte espreitando na borda — arrastável no
-// telemóvel, scroll-snap em todo o lado. O CourseCard (restyled v3.2 em
-// lms/shared) traz a linguagem nova; a contagem mono dá orientação.
+// Um CARRIL horizontal (carsai-rail) que mostra 3 cursos com o seguinte
+// espreitando na borda — arrastável no telemóvel, scroll-snap em todo o
+// lado. Cartões de saída em tipografia calma; sem contagem mono, sem
+// numeração de capítulo.
 'use client'
 import React from 'react'
 import { Reveal3D } from '@/components/motion'
@@ -23,7 +23,7 @@ export function HomeFeatured({ courses }: { courses: CourseFull[] | null }) {
 
   return (
     <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20" aria-labelledby="home-featured-title">
-      <SectionHead chapter="01" kicker={t('h.featuredSub')} title={t('h.featured')} allLabel={t('c.viewAll')} onAll={() => navigate('courses')} />
+      <SectionHead id="home-featured-title" title={t('h.featured')} allLabel={t('c.viewAll')} onAll={() => navigate('courses')} />
       {!courses ? (
         <div className="carsai-rail mt-8 gap-5" aria-label={t('h.featured')}>
           {[0, 1, 2].map((index) => <Skeleton key={index} className="aspect-[4/3.1] w-full max-w-sm rounded-2xl" />)}
@@ -39,9 +39,9 @@ export function HomeFeatured({ courses }: { courses: CourseFull[] | null }) {
           ))}
           {/* saída do carril: cartão-link «ver todos» — convida ao arrasto */}
           <button onClick={() => navigate('courses')} data-testid="home-more-courses"
-            className="carsai-frame carsai-frame-hover group hidden w-[12rem] flex-col items-center justify-center gap-3 sm:flex">
-            <span aria-hidden className="font-mono text-3xl text-primary transition-transform duration-200 group-hover:translate-x-1">→</span>
-            <span className="font-mono text-[11px] uppercase tracking-[.16em] text-muted-foreground">{t('h.cta1')}</span>
+            className="carsai-surface carsai-surface-hover group hidden w-[12rem] flex-col items-center justify-center gap-3 sm:flex">
+            <span aria-hidden className="text-3xl text-primary transition-transform duration-200 group-hover:translate-x-1">→</span>
+            <span className="carsai-label text-sm">{t('h.cta1')}</span>
           </button>
         </div>
       )}

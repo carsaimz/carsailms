@@ -128,15 +128,15 @@ export function LabPage() {
         <div className="carsai-blueprint" aria-hidden />
         <div className="carsai-halo" aria-hidden />
         <div className="relative mx-auto max-w-7xl px-4 py-12">
-          <span className="carsai-eyebrow" style={{ color: 'oklch(0.85 0.13 65)' }}>Carsai LMS</span>
+          <span className="text-sm font-medium text-stone-400">Carsai LMS</span>
           <h1 className="carsai-h1-hero carsai-display mt-2 font-bold" data-testid="lab-title">
             {t('lab.title')} <FlaskConical className="inline h-8 w-8 text-orange-400" aria-hidden />
           </h1>
           <p className="mt-3 max-w-2xl leading-relaxed text-stone-300">{t('lab.sub')}</p>
           <div className="mt-5 flex flex-wrap gap-2 text-sm">
-            <span className="carsai-chip" style={{ borderColor: 'rgba(251,146,60,.4)', background: 'rgba(251,146,60,.12)', color: '#fdba74' }}>CodeMirror 6</span>
-            <span className="carsai-chip" style={{ borderColor: 'rgba(74,222,128,.4)', background: 'rgba(74,222,128,.12)', color: '#86efac' }}>Python · SQL</span>
-            <span className="carsai-chip" style={{ borderColor: 'rgba(56,189,248,.4)', background: 'rgba(56,189,248,.12)', color: '#7dd3fc' }}>Alpine Linux</span>
+            <span className="carsai-pill" style={{ borderColor: 'rgba(251,146,60,.4)', background: 'rgba(251,146,60,.12)', color: '#fdba74' }}>CodeMirror 6</span>
+            <span className="carsai-pill" style={{ borderColor: 'rgba(74,222,128,.4)', background: 'rgba(74,222,128,.12)', color: '#86efac' }}>Python · SQL</span>
+            <span className="carsai-pill" style={{ borderColor: 'rgba(56,189,248,.4)', background: 'rgba(56,189,248,.12)', color: '#7dd3fc' }}>Alpine Linux</span>
           </div>
         </div>
       </section>
