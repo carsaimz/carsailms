@@ -2,7 +2,7 @@
 import 'server-only'
 import crypto from 'crypto'
 
-const SECRET = process.env.AUTH_SECRET || 'carsai-lms-secret-2025'
+const SECRET = process.env.AUTH_SECRET
 export const SESSION_COOKIE = 'carsai_session'
 /** v2.24: cookie de pré-sessão (AAL1) à espera do código TOTP — vida útil curta */
 export const MFA_COOKIE = 'carsai_mfa'
@@ -18,6 +18,7 @@ export interface SessionPayload {
 }
 
 function sign(data: string) {
+  if (!SECRET || SECRET.length < 32) throw new Error('AUTH_SECRET must be configured with at least 32 characters')
   return crypto.createHmac('sha256', SECRET).update(data).digest('base64url')
 }
 
@@ -28,6 +29,7 @@ export function encodeSession(payload: SessionPayload): string {
 
 export function decodeSession(raw: string | undefined | null): SessionPayload | null {
   if (!raw) return null
+  if (!SECRET || SECRET.length < 32) return null
   const [body, sig] = raw.split('.')
   if (!body || !sig) return null
   try {

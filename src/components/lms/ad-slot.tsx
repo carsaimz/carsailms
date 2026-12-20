@@ -506,12 +506,14 @@ export function AdSlot({ placement, className, label = true, testid, category = 
         <div
           data-testid="ad-slot-native" data-ad-name={ad.name}
           className="ad-slot relative rounded-2xl border bg-card p-4 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+          role="button" tabIndex={0} aria-label={ad.name || t('ads.sponsored')}
           onClick={() => {
             trackAd('ad_click', ad.id, variant)
             // kinds sem <a> no corpo (vídeo/js) navegam aqui; os restantes já
             // navegam pela âncora do AdBody · v2.63: InAppBrowser na app nativa
             if (creative.link_url && (creative.kind === 'video' || creative.kind === 'js')) openAdLink(creative.link_url)
           }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } }}
         >
           {label && <div className="mb-2"><AdChip /></div>}
           {body}
@@ -536,7 +538,9 @@ export function AdSlot({ placement, className, label = true, testid, category = 
         className="ad-slot relative flex min-h-[90px] items-center justify-center overflow-hidden rounded-2xl border bg-card p-3 sm:p-4"
       >
         {label && <div className="absolute top-1.5 right-2 z-10"><AdChip /></div>}
-        <div className="w-full" onClick={() => trackAd('ad_click', ad.id, variant)}>
+        <div className="w-full" role="button" tabIndex={0} aria-label={ad.name || t('ads.sponsored')}
+          onClick={() => trackAd('ad_click', ad.id, variant)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } }}>
           {body}
         </div>
         <div className="absolute bottom-1.5 right-2 z-10">{report}</div>

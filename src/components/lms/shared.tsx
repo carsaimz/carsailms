@@ -11,6 +11,7 @@ import { courseTypeOf } from '@/lib/live-course'
 import { fmtMoney } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { QuillEditor } from '@/components/lms/quill-editor'
+import DOMPurify from 'dompurify'
 import type { Course } from '@/lib/types'
 
 /** v2.42.1: mapa de ícones das MEDALHAS (badges) — fonte única (antes estava
@@ -118,8 +119,9 @@ export function B64Image({ src, alt, className, seed = 'x', loading }: { src?: s
 export function CourseThumb({ src, alt, seed, className, loading }: { src?: string | null; alt: string; seed: string; className?: string; loading?: 'lazy' | 'eager' }) {
   if (!src) {
     return (
-      <div className={`w-full h-full bg-gradient-to-br ${gradientFor(seed)} flex items-center justify-center`}>
-        <BookOpen className="w-1/4 h-1/4 text-white/70" aria-hidden />
+      <div className="carsai-course-fallback w-full h-full flex flex-col items-start justify-end gap-2 p-5" data-course-seed={seed}>
+        <BookOpen className="w-8 h-8 text-white/75" aria-hidden />
+        <span className="text-[10px] font-mono tracking-[0.16em] uppercase text-white/60">course / {seed.slice(0, 8)}</span>
       </div>
     )
   }
@@ -143,7 +145,7 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
   return (
     <Card
       data-testid={`course-card-${course.slug || course.id}`}
-      className="group cursor-pointer overflow-hidden border-border/60 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 py-0 carsai-card-lift"
+      className="carsai-course-card-shared group cursor-pointer overflow-hidden border-border/60 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 py-0 carsai-card-lift"
       onClick={() => onOpen(course.slug || course.id)}
     >
       {/* v2.29: capa mais alta (16:10) e imagem inteira (não cortada) — v2.157: lazy (grelha abaixo da dobra) */}
@@ -414,11 +416,25 @@ export function RichEditor({ value, onChange, minHeight = 160, placeholder, vari
  * resultado no servidor e no cliente (sem mismatch de hidratação).
  */
 export function hardenRichHtml(html: string): string {
-  const base = html
-    .replace(/<!--[\s\S]*?-->/g, '') // comentários primeiro (tabelas condicionais fantasma)
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/ on\w+="[^"]*"/gi, '')
-    .replace(/ on\w+='[^']*'/gi, '')
+  const base = (() => {
+    try {
+      return DOMPurify.sanitize(html, {
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: ['style', 'iframe', 'object', 'embed', 'form', 'input', 'textarea', 'button'],
+        FORBID_ATTR: ['style'],
+        ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.-]+(?:[^a-z+.-]|$))/i,
+      })
+    } catch {
+      // Fallback conservador para SSR/ambientes sem DOM: remove scripts,
+      // handlers, estilos e protocolos activos antes de devolver o conteúdo.
+      return html
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<style[\s\S]*?<\/style>/gi, '')
+        .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/\s(?:href|src|action)\s*=\s*["']?\s*(?:javascript|data|vbscript):[^"'\s>]*/gi, '')
+    }
+  })()
   let depth = 0
   return base.replace(/<\/?table\b[^>]*>/gi, (tag) => {
     if (/^<\//.test(tag)) {

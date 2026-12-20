@@ -4,10 +4,9 @@
 // 24 h, garante as notificações "Hoje" / "Falta 1 hora" (idempotente —
 // o índice único notifications.dedupe_key absorve duplicados).
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { db, verifySupabaseToken } from '@/lib/server-db'
+import { db } from '@/lib/server-db'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { ensureCalendarReminders } from '@/lib/calendar-reminders'
-import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -15,21 +14,9 @@ export const maxDuration = 60
 /** Autorização: header Bearer CRON_SECRET (Vercel Cron envia automaticamente
  *  quando a env está definida) OU sessão de admin (botão manual). Quando
  *  CRON_SECRET não está definido, a rota fica aberta — só gera lembretes. */
-async function authorized(req: NextRequest): Promise<boolean> {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return true
-  const hdr = req.headers.get('authorization') || ''
-  if (hdr === `Bearer ${secret}`) return true
-  // fallback: admin autenticado (execução manual pela UI)
-  const jar = await cookies()
-  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session?.t) return false
-  const su = await verifySupabaseToken(session.t)
-  return su?.profile?.role === 'admin'
-}
 
 export async function POST(req: NextRequest) {
-  if (!(await authorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  if (!(await cronAuthorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const client = db()
   const now = Date.now()
   const horizon = now + 86_400_000

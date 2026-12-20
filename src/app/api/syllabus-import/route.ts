@@ -83,9 +83,13 @@ export async function POST(req: NextRequest) {
   if (!isAdmin && course.instructor_id !== uid) return NextResponse.json({ error: 'Só o formador do curso pode importar' }, { status: 403 })
 
   // 1) texto de entrada: colado ou extraído do ficheiro
-  let text = String(body.text || '').trim()
+  const suppliedText = String(body.text || '')
+  if (suppliedText.length > MAX_TEXT_CHARS * 4) {
+    return NextResponse.json({ error: 'Texto demasiado grande — máximo permitido antes da importação' }, { status: 413 })
+  }
+  let text = suppliedText.trim()
   if (!text) {
-    const filename = String(body.filename || '')
+    const filename = String(body.filename || '').slice(0, 120)
     const mime = String(body.mime || '')
     const dataB64 = String(body.data_b64 || '')
     if (!dataB64) return NextResponse.json({ error: 'Envia um ficheiro (data_b64) ou texto (text)' }, { status: 400 })

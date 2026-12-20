@@ -14,9 +14,8 @@
 // Auth: CRON_SECRET (Bearer) ou sessão de admin — igual ao release-announce.
 // Disparo: apenas MANUAL (curl) — sem cron, sem workflow.
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { db, verifySupabaseToken } from '@/lib/server-db'
-import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
+import { db } from '@/lib/server-db'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail, type SmtpConfig } from '@/lib/mailer'
 import { MAIL, mailFill, normalizeMailLang, type MailLang } from '@/lib/mail-strings'
 
@@ -62,17 +61,6 @@ const K_INAPP = 'lab_inapp_version'
 const K_EMAIL_V = 'lab_email_version'
 const K_EMAIL_OFF = 'lab_email_offset'
 
-async function authorized(req: NextRequest): Promise<boolean> {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return true
-  if ((req.headers.get('authorization') || '') === `Bearer ${secret}`) return true
-  const jar = await cookies()
-  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session?.t) return false
-  const su = await verifySupabaseToken(session.t)
-  return su?.profile?.role === 'admin'
-}
-
 async function getSetting(client: ReturnType<typeof db>, key: string): Promise<string> {
   const { data } = await client.from('site_settings').select('value').eq('key', key).maybeSingle()
   return String((data as { value?: unknown } | null)?.value ?? '')
@@ -82,7 +70,7 @@ async function setSetting(client: ReturnType<typeof db>, key: string, value: str
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  if (!(await authorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  if (!(await cronAuthorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const client = db()
   const report: Record<string, unknown> = { version: VERSION }
 

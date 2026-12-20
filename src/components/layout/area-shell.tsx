@@ -2,7 +2,7 @@
 // Cada área tem o SEU header e a sua sidebar (offcanvas no mobile) — não partilha
 // o header/rodapé públicos. Identidade visual distinta por área.
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   ShieldCheck, Presentation, BookOpen, Globe, LogOut, Bell, ChevronDown, Menu, X,
   Building2, Handshake, WifiOff, PanelLeftClose, PanelLeftOpen,
@@ -51,46 +51,46 @@ const THEMES: Record<AreaKey, AreaTheme> = {
     chip: 'bg-rose-600/10 text-rose-600 border-rose-600/20',
     active: 'bg-rose-600/10 text-rose-600',
     activeDot: 'bg-rose-600',
-    avatar: 'from-rose-600 to-red-700',
-    glow: 'from-rose-600 via-red-600 to-orange-500',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
   instructor: {
     titleKey: 'n.instructorArea',
     AreaIcon: Presentation,
-    chip: 'bg-violet-500/10 text-violet-600 border-violet-500/20',
-    active: 'bg-violet-500/10 text-violet-600',
-    activeDot: 'bg-violet-500',
-    avatar: 'from-violet-500 to-indigo-600',
-    glow: 'from-violet-500 via-indigo-500 to-blue-500',
+    chip: 'bg-red-600/10 text-red-700 border-red-600/20',
+    active: 'bg-red-600/10 text-red-700',
+    activeDot: 'bg-red-600',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
   student: {
     titleKey: 'n.studentsArea',
     AreaIcon: BookOpen,
-    chip: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
-    active: 'bg-orange-500/10 text-orange-600',
-    activeDot: 'bg-orange-500',
-    avatar: 'from-orange-500 to-rose-600',
-    glow: 'from-orange-500 via-rose-500 to-rose-600',
+    chip: 'bg-red-600/10 text-red-700 border-red-600/20',
+    active: 'bg-red-600/10 text-red-700',
+    activeDot: 'bg-red-600',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
   // v2.34: área da instituição (/organisation/*)
   organisation: {
     titleKey: 'n.orgArea',
     AreaIcon: Building2,
-    chip: 'bg-teal-500/10 text-teal-600 border-teal-500/20',
-    active: 'bg-teal-500/10 text-teal-600',
-    activeDot: 'bg-teal-500',
-    avatar: 'from-teal-500 to-cyan-600',
-    glow: 'from-teal-500 via-cyan-500 to-sky-500',
+    chip: 'bg-red-600/10 text-red-700 border-red-600/20',
+    active: 'bg-red-600/10 text-red-700',
+    activeDot: 'bg-red-600',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
   // v2.34: área do parceiro (/partner/*)
   partner: {
     titleKey: 'n.partnerArea',
     AreaIcon: Handshake,
-    chip: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
-    active: 'bg-emerald-500/10 text-emerald-600',
-    activeDot: 'bg-emerald-500',
-    avatar: 'from-emerald-500 to-green-600',
-    glow: 'from-emerald-500 via-green-500 to-lime-500',
+    chip: 'bg-red-600/10 text-red-700 border-red-600/20',
+    active: 'bg-red-600/10 text-red-700',
+    activeDot: 'bg-red-600',
+    avatar: 'from-red-700 to-red-500',
+    glow: 'bg-red-600',
   },
 }
 
@@ -102,6 +102,8 @@ export function AreaShell({ area, items, children }: {
   const { t, lang, setLang } = useI18n()
   const { route, navigate, profile, logout, cosmetics } = useApp()
   const [open, setOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLElement>(null)
   const [notifCount, setNotifCount] = useState(0)
   // v2.167 (EK): sidebar FIXA no desktop — rola sozinha (independente do
   // conteúdo) e pode ENCOLHER para só-ícones. O estado sobrevive à sessão.
@@ -135,13 +137,30 @@ export function AreaShell({ area, items, children }: {
   // navega e fecha o offcanvas (handler-based, sem setState em efeito)
   const go = (path: string) => { setOpen(false); navigate(path) }
 
-  // offcanvas aberto: bloqueia scroll do body + tecla Escape
+  // offcanvas aberto: bloqueia scroll, gere foco e fecha com Escape
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const previous = document.activeElement as HTMLElement | null
+    const drawer = drawerRef.current
+    const focusable = drawer
+      ? Array.from(drawer.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      : []
+    window.setTimeout(() => (focusable[0] || drawer)?.focus(), 0)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return }
+      if (e.key !== 'Tab' || focusable.length < 2) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+      window.setTimeout(() => (previous || menuButtonRef.current)?.focus(), 0)
+    }
   }, [open])
 
   // contador de notificações não lidas
@@ -268,14 +287,14 @@ export function AreaShell({ area, items, children }: {
     // v2.167 (EK): no desktop a janela NÃO rola a página inteira — o header fica
     // no topo, a sidebar tem rolagem PRÓPRIA (independente) e só o conteúdo
     // principal rola. Abaixo de lg tudo continua como era (página + offcanvas).
-    <div className="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+    <div className="carsai-area-shell min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
       {/* ── Header da área (não partilha o header público) ── */}
       <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
-        <div className={cn('h-0.5 bg-gradient-to-r', theme.glow)} />
+        <div className={cn('h-0.5', theme.glow)} />
         <div className="px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* hamburger (offcanvas) — apenas mobile */}
-            <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')}>
+            <Button ref={menuButtonRef} variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')}>
               <Menu className="w-5 h-5" />
             </Button>
             <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0', theme.chip)}>
@@ -378,7 +397,7 @@ export function AreaShell({ area, items, children }: {
         <div className={cn('fixed inset-0 z-40 bg-black/50 lg:hidden transition-opacity duration-200',
           open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
           onClick={() => setOpen(false)} aria-hidden="true" />
-        <aside aria-label={t(theme.titleKey)}
+        <aside ref={drawerRef} aria-label={t(theme.titleKey)} aria-modal="true" role="dialog" aria-hidden={!open} tabIndex={-1}
           className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background border-r flex flex-col transition-transform duration-200 lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
             open ? 'translate-x-0' : '-translate-x-full')}>
           <Button variant="ghost" size="icon"

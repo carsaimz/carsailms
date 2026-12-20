@@ -1,6 +1,7 @@
 // Carsai LMS — API do instalador / wizard de configuração
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import crypto from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 import { db, findProfileByEmail } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
@@ -29,6 +30,14 @@ async function isInstalled() {
     const res = await db().from('site_settings').select('*').eq('key', 'installed').maybeSingle().then((r: any) => r)
     return res.data?.value === true
   } catch { return false }
+}
+
+async function installerAuthorized(req: NextRequest): Promise<boolean> {
+  if (await isAdminSession()) return true
+  const configured = process.env.INSTALLER_SECRET || ''
+  const supplied = req.headers.get('x-installer-secret') || ''
+  if (configured.length < 32 || supplied.length !== configured.length) return false
+  try { return crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(configured)) } catch { return false }
 }
 
 export async function GET() {
@@ -60,6 +69,16 @@ export async function POST(req: NextRequest) {
   if (limited) return limited
   const body = await req.json().catch(() => ({}))
   const action = body.action as string
+
+  // Todas as operações podem testar endpoints externos, escrever configuração
+  // ou criar contas privilegiadas. O bootstrap usa um segredo configurado fora
+  // do request; instalações existentes podem usar uma sessão de administrador.
+  if (!(await installerAuthorized(req))) {
+    return NextResponse.json(
+      { ok: false, error: process.env.INSTALLER_SECRET ? 'Autorização do instalador necessária' : 'INSTALLER_SECRET não configurado' },
+      { status: process.env.INSTALLER_SECRET ? 401 : 503 },
+    )
+  }
 
   // ─── Testar ligação ao Supabase ───────────────────────────────
   if (action === 'test_supabase') {

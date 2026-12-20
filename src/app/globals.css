@@ -3,6 +3,7 @@
 /* v3.0.0: acentos capulana do redesign — CASADOS com o chrome original,
    todas as cores ligadas às variáveis de tema (ver src/styles/unique-design-3.css) */
 @import "../styles/unique-design-3.css";
+@import "../styles/carsai-redesign.css";
 
 @custom-variant dark (&:is(.dark *));
 

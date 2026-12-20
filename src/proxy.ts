@@ -5,7 +5,9 @@
 // site, header Authorization Bearer na app) e pelos limites de pedidos.
 import { NextResponse, type NextRequest } from 'next/server'
 
-/** Origens aceites da app nativa (WebView/Electron) */
+/** Origens aceites da app nativa (WebView/Electron). Origin null é rejeitado:
+ * não é uma origem da app actual e permitir wildcard exporia respostas a
+ * documentos file:// ou iframes sandboxed. */
 const APP_ORIGINS = new Set([
   'https://localhost',   // cordova-android ≥10 (WebViewAssetLoader)
   'http://localhost',
@@ -14,10 +16,9 @@ const APP_ORIGINS = new Set([
 ])
 
 function corsHeaders(origin: string): Record<string, string> {
-  const isNull = origin === 'null' // file:// (Electron/WebView antigo)
-  if (!isNull && !APP_ORIGINS.has(origin)) return {}
+  if (!APP_ORIGINS.has(origin)) return {}
   return {
-    'Access-Control-Allow-Origin': isNull ? '*' : origin,
+    'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Carsai-App',
     'Access-Control-Max-Age': '86400',

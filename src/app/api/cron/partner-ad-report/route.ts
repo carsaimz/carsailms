@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { sessionFromRequest, decodeSession, SESSION_COOKIE } from '@/lib/session'
 import { getSmtpConfig, isSmtpConfigured, sendMail, brandedEmail } from '@/lib/mailer'
 import { sendPushAll } from '@/lib/push-send'
@@ -19,17 +20,6 @@ import { sendPushAll } from '@/lib/push-send'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-async function authorized(req: NextRequest): Promise<boolean> {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return true
-  const hdr = req.headers.get('authorization') || ''
-  if (hdr === `Bearer ${secret}`) return true
-  const jar = await cookies()
-  const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
-  if (!session?.t) return false
-  const su = await verifySupabaseToken(session.t)
-  return su?.profile?.role === 'admin'
-}
 
 function isoWeekKey(d: Date): string {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
@@ -56,7 +46,7 @@ function composeReport(perAd: { name: string; impressions: number; clicks: numbe
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await authorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  if (!(await cronAuthorized(req))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   const client = db()
   const now = Date.now()
   const url = new URL(req.url)
