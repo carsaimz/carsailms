@@ -485,30 +485,30 @@ export function Footer() {
     },
   ]
   return (
-    <footer className="relative mt-auto bg-stone-950 text-stone-300 carsai-pattern-bg overflow-hidden">
-      {/* v2.156 (CB): a FORMA ONDULADA do limite do rodapé volta — pedido esclarecido:
-          «tire pequenas ondulações» tirava só a camada de dentinhos animados, não a
-          curva. Uma ÚNICA onda SUAVE e ESTÁTICA (recorte da cor da página), sem
-          animação, sem dentes, sem camada laranja — o limite ondulado em ambas as
-          direcções, custo zero (SVG só com fill). */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-14 md:h-[4.5rem] overflow-hidden" aria-hidden>
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 72" preserveAspectRatio="none">
-          <path fill="var(--background)" d="M0,0h1440v22c-180,28-360,34-540,17S540,2,360,24,90,54,0,32Z" />
+    // v3.2 — RODAPÉ REFEITO DO ZERO (linguagem Console): tinta-escuro igual
+    // ao herói/CTA, onda NOVA (recorte + eco hairline da primária), wordmark
+    // grande, colunas mono com sublinhado varrido, banda de contacto/pagamentos
+    // e barra final com chip de versão + estado do sistema.
+    <footer className="carsai-console carsai-ink relative mt-auto overflow-hidden text-stone-300">
+      {/* ONDA v3.2 — uma curva suave e ESTÁTICA (decisão do dono) com NOVA
+          forma: recorte da cor da página + um eco hairline da primária por
+          baixo, a marcar a ondulação sem peso nenhum (SVG só com stroke). */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-16 md:h-[5rem]" aria-hidden>
+        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 80" preserveAspectRatio="none">
+          <path fill="var(--background)" d="M0,0h1440v26c-160,26-330,36-520,16C760,26,600,4,430,26,250,50,90,50,0,34Z" />
+          <path className="carsai-wave-echo" fill="none" stroke="var(--primary)" strokeWidth="1.5" d="M0,44c130,14,300,14,470-8,190-25,350-3,520,14,170,17,320,10,450-10" />
         </svg>
       </div>
-      {/* v3.0.0 fusão: rodapé do redesign — no MOBILE as categorias correm em LINHAS
-          HORIZONTAIS (grelha de 2 colunas: a marca ocupa a linha inteira, depois
-          «Cursos | Comunidade» e «Plataforma | Suporte» — categoria a categoria),
-          nunca uma lista empilhada; no desktop as 5 colunas alinham lado a lado.
-          Títulos assumem a forma do redesign (maiúsculas com tracking), zero cores novas. */}
-      <div className="relative max-w-7xl mx-auto px-4 pt-20 pb-12 md:pt-24">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
-          <div className="col-span-2 md:col-span-1 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <BrandMark variant="red" className="h-10 w-auto" />
-              <span className="font-bold text-lg text-white">{(settings.site_name as string) || 'Carsai LMS'}</span>
+
+      <div className="relative max-w-7xl mx-auto px-4 pt-24 pb-12 md:pt-28">
+        {/* wordmark grande + redes — a linha de identidade */}
+        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+          <div className="max-w-md space-y-4">
+            <div className="flex items-center gap-3">
+              <BrandMark variant="red" className="h-11 w-auto" />
+              <span className="text-2xl font-bold tracking-tight text-white">{(settings.site_name as string) || 'Carsai LMS'}</span>
             </div>
-            <p className="text-sm text-stone-400 leading-relaxed">{(settings.site_description as string) || t('f.desc')}</p>
+            <p className="text-sm leading-relaxed text-stone-400">{(settings.site_description as string) || t('f.desc')}</p>
             <div className="flex flex-wrap gap-1.5">
               {SOCIALS.map(({ key, label, Icon }) => {
                 let url = (settings[key] as string | undefined) || SOCIAL_DEFAULTS[key]
@@ -518,64 +518,76 @@ export function Footer() {
                 if (key === 'whatsapp' && !url.startsWith('http')) url = `https://wa.me/${url.replace(/[^\d]/g, '')}`
                 return (
                   <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
-                    className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-primary-foreground transition-colors">
-                    <Icon className="w-[18px] h-[18px]" />
+                    className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-stone-300 transition-colors hover:border-primary/40 hover:text-primary">
+                    <Icon className="w-[17px] h-[17px]" />
                   </a>
                 )
               })}
             </div>
           </div>
-          {FOOTER_CATS.map((cat) => (
-            <div key={cat.title}>
-              <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{cat.title}</h4>
-              <ul className="space-y-2 text-sm">
-                {cat.links.map((l) => (
-                  <li key={l.label}>
-                    {l.href
-                      ? <a className="hover:text-primary cursor-pointer" href={l.href} {...extProps}>{l.label}</a>
-                      : <button className="hover:text-primary text-left" onClick={l.to}>{l.label}</button>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+
+          {/* colunas de links — títulos mono com // e links com sublinhado varrido */}
+          <div className="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-3 md:w-[52%] lg:w-[58%]">
+            {FOOTER_CATS.map((cat) => (
+              <div key={cat.title}>
+                <h4 className="mb-4 font-mono text-[11px] uppercase tracking-[.18em] text-white/45">
+                  <span aria-hidden className="text-primary">//</span> {cat.title}
+                </h4>
+                <ul className="space-y-2.5 text-sm">
+                  {cat.links.map((l) => (
+                    <li key={l.label}>
+                      {l.href
+                        ? <a className="carsai-underline cursor-pointer text-stone-400 transition-colors hover:text-white" href={l.href} {...extProps}>{l.label}</a>
+                        : <button className="carsai-underline text-left text-stone-400 transition-colors hover:text-white" onClick={l.to}>{l.label}</button>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
-        {/* v3.0.0 fusão: banda inferior do redesign — contacto e métodos de pagamento em
-            LINHAS HORIZONTAIS sob o divisor (contacto com ícones; pagamentos como fichas
-            que correm em linha e quebram por palavras, nunca uma lista empilhada). */}
-        <div className="mt-10 pt-8 border-t border-stone-800 grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        {/* banda de contacto + pagamentos */}
+        <div className="mt-14 grid grid-cols-1 gap-8 border-t border-white/10 pt-9 md:grid-cols-2">
           <div>
-            <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{t('ad.contactInfo')}</h4>
+            <h4 className="mb-4 font-mono text-[11px] uppercase tracking-[.18em] text-white/45">
+              <span aria-hidden className="text-primary">//</span> {t('ad.contactInfo')}
+            </h4>
             <div className="space-y-2.5 text-sm">
               <p className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-primary shrink-0" aria-hidden />
-                <span className="text-stone-400 break-all">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span>
+                <Mail className="w-4 h-4 shrink-0 text-primary" aria-hidden />
+                <span className="break-all text-stone-400">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span>
               </p>
               <p className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-primary shrink-0" aria-hidden />
+                <Phone className="w-4 h-4 shrink-0 text-primary" aria-hidden />
                 <span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span>
               </p>
             </div>
           </div>
           <div>
-            <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{t('ad.paymentMethods')}</h4>
+            <h4 className="mb-4 font-mono text-[11px] uppercase tracking-[.18em] text-white/45">
+              <span aria-hidden className="text-primary">//</span> {t('ad.paymentMethods')}
+            </h4>
             <div className="flex flex-wrap gap-2">
               {payments.map((p) => (
-                <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-stone-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden />{p.name}
+                <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-xs text-stone-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />{p.name}
                 </span>
               ))}
             </div>
           </div>
         </div>
       </div>
-      <div className="border-t border-stone-800">
-        <div className="relative max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1.5">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
-            <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
-            <p className="flex items-center gap-2">
-              <span>Carsai LMS v3.0.0</span>
-            </p>
+
+      {/* barra final: © + versão com estado + nota oficial */}
+      <div className="border-t border-white/10">
+        <div className="relative max-w-7xl mx-auto px-4 py-5 flex flex-col gap-2">
+          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <p className="text-xs text-stone-500">© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
+            <span className="carsai-chip font-mono text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.72_0.17_150)]" aria-hidden />
+              Carsai LMS v3.0.0
+            </span>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}
           <p className="text-[11px] text-stone-600 text-center sm:text-left">{t('f.projectNote')}</p>

@@ -2,7 +2,6 @@
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
 import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame, Zap, Rocket, Target, Route, Map, Heart, ThumbsUp, Lightbulb, ArrowUp, Radio } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -135,7 +134,11 @@ export function CourseThumb({ src, alt, seed, className, loading }: { src?: stri
   )
 }
 
-/** Cartão de curso */
+/** Cartão de curso — v3.2: linguagem CONSOLE do zero.
+ *  O frame de códigos de canto (carsai-frame) substitui a borda+cartão
+ *  antigo: sem borda em repouso, sombra tintada, códigos que se acendem
+ *  com a primária no hover (só com rato fino). A anatomia é nova: chips
+ *  mono de categoria/nível, meta a mono, preço grande à direita. */
 export function CourseCard({ course, onOpen }: { course: Course & { instructor_name?: string; instructor_id?: string; category_name?: string; total_students?: number; total_lessons?: number; rating?: number }; onOpen: (id: string) => void }) {
   const { t } = useI18n()
   const { navigate } = useApp()
@@ -143,14 +146,18 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
   const hasDiscount = !course.is_free && course.discount_price && course.discount_price < course.price
   // v2.25: clicar no nome do formador abre o perfil público (sem abrir o curso)
   return (
-    <Card
+    <div
       data-testid={`course-card-${course.slug || course.id}`}
-      className="group cursor-pointer overflow-hidden border-border/60 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 py-0 carsai-card-lift"
+      className="carsai-frame carsai-frame-hover group h-full cursor-pointer overflow-hidden"
       onClick={() => onOpen(course.slug || course.id)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(course.slug || course.id) } }}
     >
       {/* v2.29: capa mais alta (16:10) e imagem inteira (não cortada) — v2.157: lazy (grelha abaixo da dobra) */}
-      <div className="relative aspect-[16/10] overflow-hidden">
-        <CourseThumb src={course.thumbnail_base64} alt={course.title} seed={course.id} loading="lazy" />
+      <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+        <CourseThumb src={course.thumbnail_base64} alt={course.title} seed={course.id} loading="lazy"
+          className="transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.03]" />
         <div className="absolute top-3 left-3 flex gap-2">
           {course.is_free && <Badge className="bg-emerald-600 text-white">{t('co.free')}</Badge>}
           {hasDiscount && <Badge className="bg-rose-600 text-white">-{Math.round((1 - course.discount_price! / course.price) * 100)}%</Badge>}
@@ -164,19 +171,19 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
           </Badge>
         )}
       </div>
-      <CardContent className="p-4">
-        <div className="flex items-center flex-wrap gap-2 text-xs text-muted-foreground mb-2 min-w-0">
-          {course.category_name && <span className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium max-w-full truncate">{course.category_name}</span>}
+      <div className="p-4 sm:p-5">
+        <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5 font-mono text-[10.5px] uppercase tracking-[.12em] text-muted-foreground mb-2.5 min-w-0">
+          {course.category_name && <span className="px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground font-medium max-w-full normal-case tracking-normal truncate">{course.category_name}</span>}
           <span>{t(`lv.${course.level}`)}</span>
         </div>
-        <h3 className="font-semibold line-clamp-2 min-h-[2.6em] group-hover:text-primary transition-colors">{course.title}</h3>
-        <p className="text-sm text-muted-foreground line-clamp-2 mt-1 min-h-[2.4em]">{course.short_description}</p>
-        <div className="flex items-center flex-wrap gap-3 mt-3 text-xs text-muted-foreground min-w-0">
-          <span className="flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />{course.rating || '—'}</span>
-          <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{course.total_students || 0}</span>
-          <span className="flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" />{course.total_lessons || 0}</span>
+        <h3 className="carsai-underline font-semibold leading-snug line-clamp-2 min-h-[2.6em] group-hover:text-primary transition-colors">{course.title}</h3>
+        <p className="text-sm text-muted-foreground line-clamp-2 mt-1.5 min-h-[2.4em]">{course.short_description}</p>
+        <div className="flex items-center flex-wrap gap-x-4 gap-y-1 mt-3 font-mono text-[11px] text-muted-foreground min-w-0">
+          <span className="flex items-center gap-1.5"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />{course.rating || '—'}</span>
+          <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />{course.total_students || 0}</span>
+          <span className="flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5" />{course.total_lessons || 0}</span>
         </div>
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/60 gap-2 min-w-0">
+        <div className="flex items-center justify-between mt-3.5 pt-3.5 border-t border-border/60 gap-2 min-w-0">
           {course.instructor_id ? (
             <button
               data-testid={`course-instructor-${course.slug || course.id}`}
@@ -189,14 +196,17 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
           ) : (
             <span className="text-sm text-muted-foreground truncate min-w-0">{course.instructor_name}</span>
           )}
-          <span className="font-bold text-primary text-lg shrink-0">{price}</span>
+          <span className="font-bold text-primary text-lg shrink-0 tabular-nums">{price}</span>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
 
-/** Cartão de estatística */
+/** Cartão de estatística — v3.2: linguagem CONSOLE do zero.
+ *  Frame de códigos de canto; etiqueta mono maiúscula, valor gigante
+ *  tabular, sub em mono. Mantém o CountUp opt-in (números REAIS contam
+ *  ao entrar — delight budget) e os 5 tons da plataforma. */
 export function StatCard({ icon: Icon, label, value, sub, tone = 'primary', animate = false, prefix, suffix }: {
   icon: React.ComponentType<{ className?: string }>
   label: string
@@ -218,28 +228,23 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary', anim
     red: 'bg-rose-500/10 text-rose-600',
     violet: 'bg-violet-500/10 text-violet-600',
   }
-  // v3.0.0 fusão: elevação de cartão do redesign nos cartões de estatística —
-  // hover ergue e acende a borda com a primária do tema (sem cores novas)
   return (
-    <Card className="py-0 carsai-card-lift carsai-pattern-bg">
-      {/* v2.39: no telemóvel o ícone passa PARA CIMA do texto — cartões pequenos
-          com grelhas apertadas faziam o texto quebrar letra a letra ou cortar
-          com "…". Sem truncate: o texto quebra por palavras, nunca por letras. */}
-      <CardContent className="p-4 sm:p-5 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-4">
-        <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 ${tones[tone]}`}>
-          <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
+    <div className="carsai-frame carsai-frame-hover">
+      <div className="p-4 sm:p-5 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-3 min-w-0">
+          <p className="font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground break-words">{label}</p>
+          <span className={`grid w-9 h-9 rounded-lg place-items-center shrink-0 ${tones[tone]}`}>
+            <Icon className="w-4.5 h-4.5" />
+          </span>
         </div>
-        <div className="min-w-0 w-full">
-          <p className="text-xs sm:text-sm text-muted-foreground break-words">{label}</p>
-          <p className="text-xl sm:text-2xl font-bold leading-tight break-words">
-            {animate && typeof value === 'number'
-              ? <>{prefix}<CountUp value={value} />{suffix}</>
-              : <>{prefix}{value}{suffix}</>}
-          </p>
-          {sub && <p className="text-xs text-muted-foreground break-words">{sub}</p>}
-        </div>
-      </CardContent>
-    </Card>
+        <p className="text-2xl sm:text-[1.7rem] font-bold leading-none tracking-[-.02em] break-words tabular-nums">
+          {animate && typeof value === 'number'
+            ? <>{prefix}<CountUp value={value} />{suffix}</>
+            : <>{prefix}{value}{suffix}</>}
+        </p>
+        {sub && <p className="font-mono text-[11px] text-muted-foreground break-words">{sub}</p>}
+      </div>
+    </div>
   )
 }
 

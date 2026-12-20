@@ -121,3 +121,225 @@
 @media (prefers-reduced-motion: reduce) {
   .carsai-reveal-text { animation: none; }
 }
+
+/* ═════════════════════════════════════════════════════════════════════
+   v3.2 — NOVO SISTEMA DE DESIGN «CONSOLE» (redesign DO ZERO absoluto —
+   pedido do dono: «montasse design do zero absoluto, descartar design
+   antigo não seria problema»). A linguagem antiga (cartão branco com
+   borda + eyebrow + régua) sai; entra a linguagem CONSOLE: tintas de
+   tinta-escuro, grelha de blueprint a fio 1px, etiquetas mono com
+   travessões de colchete, números-capítulo gigantes contornados, cartões
+   com códigos de canto que se acendem, faixas editoriais a hairline.
+
+   Regras mantidas (DESIGN.md): zero hex novo (só variáveis de tema +
+   as tintas fixas stone/ink já usadas pelo herói), zero font-family
+   (a camada só pinta FORMA — o mono entra pelos utilitários font-mono
+   dos componentes), CSS nunca separado (este ficheiro continua nos
+   imports do globals.css).
+   ═════════════════════════════════════════════════════════════════════ */
+
+/* Curva do sistema — a mesma do motion (globals.css usa-a nas entradas). */
+.carsai-console {
+  --carsai-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Tinta-escuro: o canvas do herói, CTA e rodapé. Fixa (não segue o
+      seletor de tema — igual ao bg-stone-950 que o herói já usava) para
+      o 3D e o glifo de código terem contraste garantido nos dois temas. ── */
+.carsai-ink {
+  background:
+    radial-gradient(ellipse 60% 45% at 78% 20%,
+      color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 12% 85%,
+      color-mix(in oklab, var(--chart-1) 9%, transparent), transparent 72%),
+    oklch(0.152 0.006 60);
+  color: oklch(0.96 0.002 60);
+}
+
+/* ── Grelha de blueprint a fio — assinatura CONSOLE sobre fundos escuros.
+      Linhas de 1px brancas a 5%, células de 46px, e um véu radial que
+      adensà ao centro (o olho lê o meio, as linhas ficam nas bordas). ── */
+.carsai-gridline {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, white 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, white 5%, transparent) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 42%, transparent 32%, black 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 42%, transparent 32%, black 100%);
+}
+
+/* Variante clara da grelha (painéis claros: auth split, secções). */
+.carsai-gridline-lite {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+/* ── Kicker mono com travessões de colchete — substitui o eyebrow.
+      A forma [ TEXTO ] é pintada por pseudo-elementos: a FONTE continua
+      a do seletor (o mono entra no componente via font-mono). ── */
+.carsai-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--primary) 78%, var(--foreground));
+}
+.carsai-kicker::before, .carsai-kicker::after {
+  content: '';
+  height: 1px;
+  width: 1.4rem;
+  background: currentColor;
+  opacity: 0.45;
+}
+.carsai-kicker--dark { color: oklch(0.82 0.14 40); }
+.carsai-kicker--dark::before, .carsai-kicker--dark::after {
+  background: color-mix(in oklab, var(--primary) 55%, white);
+}
+
+/* ── Número-capítulo gigante contornado — abre cada secção (01, 02…).
+      Contorno a 1px na primária a 30%; dentro transparente. Em browsers
+      sem -webkit-text-stroke fica o número sólido esbatido. ── */
+.carsai-chapter {
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in oklab, var(--primary) 38%, transparent);
+  letter-spacing: -0.04em;
+  line-height: 0.8;
+  user-select: none;
+}
+@supports not (-webkit-text-stroke: 1px black) {
+  .carsai-chapter { color: color-mix(in oklab, var(--primary) 16%, transparent); }
+}
+.carsai-chapter--dark {
+  -webkit-text-stroke-color: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+@supports not (-webkit-text-stroke: 1px black) {
+  .carsai-chapter--dark { color: color-mix(in oklab, var(--primary) 22%, transparent); }
+}
+
+/* ── Frame CONSOLE — o cartão assinatura. Sem borda em repouso (o
+      separador é a sombra tintada); nos cantos, códigos L que se acendem
+      com a primária quando o cursor entra. Só corre com rato fino. ── */
+.carsai-frame {
+  position: relative;
+  background: var(--card);
+  border-radius: 1.1rem;
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent),
+    0 12px 32px -18px color-mix(in oklab, var(--foreground) 22%, transparent);
+  transition: box-shadow 0.25s var(--carsai-ease), transform 0.25s var(--carsai-ease);
+}
+.carsai-frame::before, .carsai-frame::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid color-mix(in oklab, var(--primary) 26%, var(--border));
+  opacity: 0.85;
+  transition: border-color 0.25s var(--carsai-ease), width 0.25s var(--carsai-ease), height 0.25s var(--carsai-ease);
+  pointer-events: none;
+}
+.carsai-frame::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 1.1rem; }
+.carsai-frame::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 1.1rem; }
+@media (hover: hover) and (pointer: fine) {
+  .carsai-frame-hover:hover { transform: translateY(-3px); }
+  .carsai-frame-hover:hover::before, .carsai-frame-hover:hover::after {
+    border-color: var(--primary);
+    width: 22px;
+    height: 22px;
+  }
+  .carsai-frame-hover:hover {
+    box-shadow:
+      0 2px 4px color-mix(in oklab, var(--foreground) 7%, transparent),
+      0 18px 40px -16px color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carsai-frame, .carsai-frame-hover:hover { transition: none; transform: none; }
+}
+
+/* ── Terminal — painel do herói. Barras de janela e scanline estática;
+      corpo pintado pelas classes do componente (padding, texto mono). ── */
+.carsai-terminal {
+  background: linear-gradient(180deg, oklch(0.185 0.008 260), oklch(0.152 0.008 260));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 7%, transparent),
+    0 24px 48px -20px color-mix(in oklab, black 55%, transparent);
+}
+.carsai-terminal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    0deg,
+    color-mix(in oklab, white 2.5%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+  pointer-events: none;
+}
+
+/* ── Faixa editorial (strip) — hairline acima/abaixo, conteúdo em linha.
+      Os divisores verticais são border nas crianças (o componente decide). ── */
+.carsai-strip {
+  border-top: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+/* ── Rail horizontal com snap — carril de destaques. Sem barra visível;
+      snap por criança (o componente marca scroll-mx). ── */
+.carsai-rail {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.carsai-rail::-webkit-scrollbar { display: none; }
+.carsai-rail > * { scroll-snap-align: start; flex: 0 0 auto; }
+
+/* ── Sublinhado varrido — links editoriais: a linha da primária cresce
+      da esquerda para a direita no hover (background-size, barato). ── */
+.carsai-underline {
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-size: 0% 1.5px;
+  background-position: 0 calc(100% - 0.05em);
+  background-repeat: no-repeat;
+  transition: background-size 0.28s var(--carsai-ease);
+}
+.carsai-underline:hover { background-size: 100% 1.5px; }
+@media (prefers-reduced-motion: reduce) {
+  .carsai-underline, .carsai-underline:hover { transition: none; }
+}
+
+/* ── Dock do logo — pedestal de vidro sob o Logo3D: reflexo curvo a
+      partir da cor do herói + pino de sombra (transform-only anima). ── */
+.carsai-dock {
+  background: linear-gradient(180deg,
+    color-mix(in oklab, white 8%, transparent),
+    color-mix(in oklab, white 2%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 10%, transparent),
+    0 18px 40px -18px color-mix(in oklab, black 60%, transparent);
+}
+
+/* ── Chip de versão/console — mono, contorno hairline, ponto de estado. ── */
+.carsai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, white 14%, transparent);
+  background: color-mix(in oklab, white 5%, transparent);
+  color: color-mix(in oklab, white 72%, transparent);
+  letter-spacing: 0.08em;
+}
+
+/* ── Onda do rodapé v3.2 — recorte da página + eco da linha da primária.
+      Estática (decisão do dono: uma onda suave, sem animação, sem
+      camada laranja); a forma vive no SVG do componente. Aqui só a
+      máscara de desvanecimento do eco. ── */
+.carsai-wave-echo { opacity: 0.35; }

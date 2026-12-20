@@ -1,12 +1,18 @@
+// Carsai LMS — v3.2: DESTAQUES — carril horizontal com snap (do zero).
+//
+// Em vez da grelha de 3 cartões: um CARRIL horizontal (carsai-rail) que
+// mostra 3 cursos com o seguinte espreitando na borda — arrastável no
+// telemóvel, scroll-snap em todo o lado. O CourseCard (restyled v3.2 em
+// lms/shared) traz a linguagem nova; a contagem mono dá orientação.
 'use client'
 import React from 'react'
-import { ArrowRight } from 'lucide-react'
 import { Reveal3D } from '@/components/motion'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { CourseCard } from '@/components/lms/shared'
+import { SectionHead } from './section-head'
 import type { CourseFull } from './types'
 
 export function HomeFeatured({ courses }: { courses: CourseFull[] | null }) {
@@ -17,34 +23,31 @@ export function HomeFeatured({ courses }: { courses: CourseFull[] | null }) {
 
   return (
     <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20" aria-labelledby="home-featured-title">
-      <div className="mb-8 flex items-end justify-between gap-4 sm:mb-10">
-        <div>
-          <span className="carsai-eyebrow">{t('h.featuredSub')}</span>
-          <h2 id="home-featured-title" className="carsai-h2 carsai-display mt-2 font-bold">{t('h.featured')}</h2>
-          <div className="carsai-rule mt-3" aria-hidden />
-        </div>
-        <Button variant="ghost" onClick={() => navigate('courses')} className="hidden gap-2 sm:inline-flex">
-          {t('c.viewAll')} <ArrowRight className="h-4 w-4" />
-        </Button>
-      </div>
+      <SectionHead chapter="01" kicker={t('h.featuredSub')} title={t('h.featured')} allLabel={t('c.viewAll')} onAll={() => navigate('courses')} />
       {!courses ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label={t('h.featured')}>
-          {[0, 1, 2].map((index) => <Skeleton key={index} className="aspect-[4/3.1] rounded-2xl" />)}
+        <div className="carsai-rail mt-8 gap-5" aria-label={t('h.featured')}>
+          {[0, 1, 2].map((index) => <Skeleton key={index} className="aspect-[4/3.1] w-full max-w-sm rounded-2xl" />)}
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="featured-courses">
+        <div className="carsai-rail mt-8 gap-5 pb-2 -mx-5 px-5 sm:mx-0 sm:px-0" data-testid="featured-courses">
           {(featured.length ? featured : visible.slice(0, 3)).map((course, index) => (
-            <Reveal3D key={course.id} preset="rise" delay={index * 55} once className="h-full [&>*]:h-full">
-              <div className="h-full rounded-2xl">
+            <Reveal3D key={course.id} preset="left" delay={index * 55} once className="w-[88vw] max-w-sm sm:w-[24rem] [&>*]:h-full">
+              <div className="h-full">
                 <CourseCard course={course} onOpen={(id) => navigate(`course/${id}`)} />
               </div>
             </Reveal3D>
           ))}
+          {/* saída do carril: cartão-link «ver todos» — convida ao arrasto */}
+          <button onClick={() => navigate('courses')} data-testid="home-more-courses"
+            className="carsai-frame carsai-frame-hover group hidden w-[12rem] flex-col items-center justify-center gap-3 sm:flex">
+            <span aria-hidden className="font-mono text-3xl text-primary transition-transform duration-200 group-hover:translate-x-1">→</span>
+            <span className="font-mono text-[11px] uppercase tracking-[.16em] text-muted-foreground">{t('h.cta1')}</span>
+          </button>
         </div>
       )}
-      <div className="mt-7 flex justify-center sm:hidden">
-        <Button variant="outline" onClick={() => navigate('courses')} className="gap-2 px-7" data-testid="home-more-courses">
-          {t('h.cta1')} <ArrowRight className="h-4 w-4" />
+      <div className="mt-6 flex justify-center sm:hidden">
+        <Button variant="outline" onClick={() => navigate('courses')} className="gap-2 px-7" data-testid="home-more-courses-mobile">
+          {t('h.cta1')} <span aria-hidden className="text-primary">→</span>
         </Button>
       </div>
     </section>

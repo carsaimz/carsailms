@@ -1,8 +1,8 @@
 // Carsai LMS — v3.1 (reestruturação): FAIXA DE PATROCINADORES
 //
 // Código v2.38/v2.45 mantido (grelha fixa, sem duplicação de logotipos, só
-// quando o admin adicionou patrocinadores activos) — mudou de sítio:
-// agora vive no módulo da home em vez de public.tsx.
+// quando o admin adicionou patrocinadores activos) — agora vestido na
+// linguagem Console: etiqueta mono com kicker em vez do label simples.
 'use client'
 import React, { useEffect, useState } from 'react'
 import { Reveal3D } from '@/components/motion'
@@ -15,9 +15,9 @@ export function SponsorsStrip() {
   useEffect(() => { fetchBrandLogos('sponsor').then(setItems).catch(() => setItems([])) }, [])
   if (items === null || items.length === 0) return null
   return (
-    <section className="border-t bg-muted/30 py-8" data-testid="sponsors-strip">
+    <section className="carsai-strip bg-muted/30 py-9" data-testid="sponsors-strip">
       <div className="max-w-7xl mx-auto px-4">
-        <p className="text-[11px] uppercase tracking-widest text-muted-foreground text-center mb-4">{t('h.sponsors')}</p>
+        <p className="carsai-kicker font-mono mb-5 justify-center text-[10px] sm:text-[11px]">{t('h.sponsors')}</p>
         <Reveal3D preset="rise">
           <LogoGrid items={items} />
         </Reveal3D>

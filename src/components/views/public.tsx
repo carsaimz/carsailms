@@ -1676,13 +1676,47 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }
 
   return (
-    <div className="flex items-center justify-center px-4 py-10 md:py-16 bg-gradient-to-b from-muted/40 to-background">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-2.5">
+    // v3.2 — AUTH REFEITO DO ZERO: split-screen Console. No desktop, a
+    // metade esquerda é um painel de tinta-escuro (grelha de blueprint,
+    // marca, versão mono, três chips de produto); a direita mantém o
+    // formulário sobre grelha clara. No telemóvel: só o formulário, leve.
+    <div className="carsai-console grid min-h-[85vh] lg:grid-cols-[1fr_1.15fr]">
+      {/* painel Console (só desktop — telemóvel fica leve, regra do dono) */}
+      <aside className="carsai-ink relative hidden lg:flex flex-col justify-between overflow-hidden p-10 xl:p-12">
+        <div aria-hidden className="carsai-gridline absolute inset-0" />
+        <div className="relative flex items-center justify-between">
+          <div className="grid h-12 w-12 place-items-center rounded-xl bg-white/5 p-2 ring-1 ring-white/15">
             <BrandMark variant="red" className="h-full w-auto" />
           </div>
+          <span className="carsai-chip font-mono text-[11px]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.72_0.17_150)]" aria-hidden />
+            v3.0.0
+          </span>
         </div>
+        <div className="relative max-w-md">
+          <span className="carsai-kicker carsai-kicker--dark font-mono text-[11px]">carsai lms</span>
+          <p className="mt-5 text-[clamp(1.7rem,2.6vw,2.3rem)] font-bold leading-tight tracking-[-.03em] text-white">
+            {t('h.title')}
+          </p>
+          <p className="mt-4 font-mono text-xs leading-6 text-white/50">$ iniciar → aprender → certificar<span className="carsai-caret text-[oklch(0.82_0.14_40)]" aria-hidden /></p>
+        </div>
+        <div className="relative flex flex-wrap gap-2">
+          {[t('h.featured'), t('h.whyTitle'), t('h.posts'), t('h.sponsors')].map((m) => (
+            <span key={m} className="carsai-chip font-mono text-[11px]">{m}</span>
+          ))}
+        </div>
+      </aside>
+
+      {/* formulário */}
+      <div className="relative flex items-center justify-center px-4 py-10 md:py-16 bg-background">
+        <div aria-hidden className="carsai-gridline-lite absolute inset-0 opacity-60" />
+        <div className="relative w-full max-w-md">
+          {/* marca no telemóvel (o painel Console cobre o desktop) */}
+          <div className="mb-8 flex justify-center lg:hidden">
+            <div className="grid h-14 w-14 place-items-center rounded-xl bg-stone-950 p-2.5 shadow-lg shadow-primary/15">
+              <BrandMark variant="red" className="h-full w-auto" />
+            </div>
+          </div>
         {loggedIn ? (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300" data-testid="auth-logged-in">
             <span>{t('au.alreadyIn')}</span>
@@ -1691,7 +1725,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
             </Button>
           </div>
         ) : null}
-        <Card className="py-0 border-border/60 shadow-2xl carsai-card-glow" data-testid="auth-card">
+        <Card className="py-0 border-0 shadow-none carsai-frame" data-testid="auth-card">
           <CardContent className="p-6 sm:p-8">
             {mode === 'verifyEmail' ? (
               <div className="space-y-4 text-center" data-testid="verify-email">
@@ -1875,6 +1909,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
             )}
           </CardContent>
         </Card>
+        </div>
       </div>
     </div>
   )
@@ -1920,14 +1955,20 @@ export function ResetPasswordPage({ token }: { token?: string }) {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-2.5">
+    // v3.2: reset no mesmo idioma Console (tinta-escuro + frame de códigos)
+    <div className="carsai-console carsai-ink relative flex min-h-[80vh] items-center justify-center overflow-hidden px-4 py-12 text-stone-300">
+      <div aria-hidden className="carsai-gridline absolute inset-0" />
+      <div className="relative w-full max-w-md">
+        <div className="mb-8 flex flex-col items-center gap-3">
+          <div className="grid h-14 w-14 place-items-center rounded-xl bg-white/5 p-2.5 ring-1 ring-white/15">
             <BrandMark variant="red" className="h-full w-auto" />
           </div>
+          <span className="carsai-chip font-mono text-[11px]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.72_0.17_150)]" aria-hidden />
+            carsai://reset
+          </span>
         </div>
-        <Card className="py-0 border-border/60 shadow-2xl carsai-card-glow" data-testid="reset-card">
+        <Card className="py-0 border-0 shadow-none carsai-frame" data-testid="reset-card">
           <CardContent className="p-6 sm:p-8">
             {done ? (
               <div className="space-y-4 text-center">

@@ -110,3 +110,26 @@
 - **Imagens: nunca placeholders.** Só imagens existentes do projecto ou novas
   imagens geradas especificamente (ex.: `/home/hero-stage.png`, `/brand/logo.png`).
   Porquê: regra do dono desde a v3.0.
+
+## Console (v3.2 — redesign do zero, pedido do dono)
+
+- **A linguagem antiga do landing/rodapé/auth foi DESCARTADA e refeita do zero**
+  («montasse design do zero absoluto… descartar design antigo não seria problema»).
+  O que se mantém é o que o dono fixou: cores principais, CSS não separado,
+  landing com herói + secções, sidebar, rodapé com ondulação, 3D nas regras de cima.
+  Porquê: pedido explícito de 2026-12-20 — não voltar à linguagem «cartão com
+  borda + eyebrow + régua».
+- **Classes da linguagem Console** (em `src/styles/unique-design-3.css`, mesmo
+  ficheiro — nunca CSS separado): `carsai-ink` (tinta-escuro do herói/CTA/rodapé),
+  `carsai-gridline`/`-lite` (grelha de blueprint a fio), `carsai-kicker` (etiqueta
+  mono com travessões), `carsai-chapter` (número-capítulo gigante contornado),
+  `carsai-frame`/`-hover` (cartão com códigos de canto que se acendem),
+  `carsai-terminal`, `carsai-strip`, `carsai-rail`, `carsai-underline`,
+  `carsai-dock`, `carsai-chip`. Novas superfícies usam estas classes, não
+  recriam bordas.
+- **O mono entra pelos utilitários `font-mono` nos componentes** — a camada CSS
+  continua sem font-family (regra de cima). Etiquetas mono: kickers, cabeçalhos
+  de grupo da sidebar, metas de cartão, chips de versão.
+- **Hover de cartões/frame só com rato fino** (`@media (hover: hover) and
+  (pointer: fine)`) e `prefers-reduced-motion` desliga o movimento — já nas
+  classes do sistema.
