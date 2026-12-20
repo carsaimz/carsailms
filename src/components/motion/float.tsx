@@ -1,11 +1,8 @@
 // Carsai LMS — v3.1 (reestruturação): FLOAT — flutuação «idle»
-//
-// «Elementos que acompanham»: objetos 3D da home flutuam suavemente no lugar
-// (sobe-desce orgânico, com rotação opcional), cada um com duração/atraso
-// diferentes para nunca ficarem sincronizados. WAAPI infinito alternado —
-// GPU, zero re-render, adormece sozinho quando o separador sai de foco.
+// Elementos flutuam suavemente por WAAPI, sem re-render React.
 'use client'
 import React, { useEffect, useRef } from 'react'
+import { LITE_EVENT } from '@/lib/lite-mode'
 
 export function Float({
   children, className = '', amp = 10, rot = 0, dur = 4, delay = 0, style, testid,
@@ -28,14 +25,31 @@ export function Float({
   useEffect(() => {
     const el = ref.current
     if (!el || typeof el.animate !== 'function') return
-    const an = el.animate(
-      [
-        { transform: `translate3d(0, 0, 0) rotate(0deg)` },
-        { transform: `translate3d(0, ${-amp}px, 0) rotate(${rot}deg)` },
-      ],
-      { duration: dur * 1000, delay: delay * 1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' },
-    )
-    return () => { try { an.cancel() } catch { /* já cancelado */ } }
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    let animation: Animation | null = null
+    const shouldReduce = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains('lite'))
+    const syncMotion = () => {
+      if (shouldReduce()) {
+        animation?.cancel()
+        animation = null
+      } else if (!animation) {
+        animation = el.animate(
+          [
+            { transform: 'translate3d(0, 0, 0) rotate(0deg)' },
+            { transform: `translate3d(0, ${-amp}px, 0) rotate(${rot}deg)` },
+          ],
+          { duration: dur * 1000, delay: delay * 1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' },
+        )
+      }
+    }
+    motionQuery?.addEventListener('change', syncMotion)
+    window.addEventListener(LITE_EVENT, syncMotion)
+    syncMotion()
+    return () => {
+      animation?.cancel()
+      motionQuery?.removeEventListener('change', syncMotion)
+      window.removeEventListener(LITE_EVENT, syncMotion)
+    }
   }, [amp, rot, dur, delay])
 
   return (

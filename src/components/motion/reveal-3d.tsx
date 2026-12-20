@@ -1,37 +1,27 @@
 // Carsai LMS — v3.1 (reestruturação): REVEAL 3D — aparecer/desaparecer ao rolar
 //
-// O dono pediu (v3.1): «elementos … aparecem ou desaparecem com o scroll».
-// O Reveal antigo (v2.105) foi neutralizado em v2.163 por decisão de produto
-// dessa altura; aqui volta em versão 3D — e em AMBAS as direcções: entra
-// quando chega ao ecrã e sai (desfaz-se) quando o ecrã o deixa.
-//
-// Implementação (mesma disciplina de performance do site inteiro):
-// • UM ÚNICO IntersectionObserver partilhado por todos os Reveal3D
-// • animação por WAAPI (element.animate) — só transform + opacity (GPU)
-// • entrada: preset 3D → identidade (≤720ms, easing elástico suave)
-// • saída: estado actual → preset (340ms) — lê o estilo COMPUTADO no momento
-//   do cancelamento para nunca «saltar» no meio de uma entrada
-// • SEM guard de prefers-reduced-motion — o Android do dono reporta reduce
-//   e ele pediu SEMPRE ver as animações (mesma decisão de v2.110)
+// Um IntersectionObserver partilhado e animação WAAPI (transform + opacity).
+// Respeita prefers-reduced-motion e modo leve, inclusive quando alterados em sessão.
 'use client'
 import React, { useEffect, useRef } from 'react'
+import { LITE_EVENT } from '@/lib/lite-mode'
 
 export type Reveal3DPreset =
-  | 'rise'    // sobe do fundo com leve inclinação
-  | 'drop'    // desce do topo
-  | 'left'    // entra da esquerda com viragem 3D
-  | 'right'   // entra da direita com viragem 3D
-  | 'zoom'    // aproxima (escala + subida)
-  | 'flip-x'  // flip completo no eixo X (cartões)
-  | 'flip-y'  // flip completo no eixo Y
-  | 'spin'    // entra a girar (rotação 2D + escala)
+  | 'rise'
+  | 'drop'
+  | 'left'
+  | 'right'
+  | 'zoom'
+  | 'flip-x'
+  | 'flip-y'
+  | 'spin'
 
-// estado ESCONDIDO de cada preset (o estado visível é sempre «identidade»)
+// Estado escondido. A profundidade 3D interactiva do hero é aplicada por Tilt/Scrub.
 const HIDDEN: Record<Reveal3DPreset, string> = {
-  rise: 'translate3d(0, 30px, 0) rotateX(-7deg)',
+  rise: 'translate3d(0, 30px, 0)',
   drop: 'translate3d(0, -30px, 0)',
-  left: 'translate3d(-42px, 0, 0) rotateY(12deg)',
-  right: 'translate3d(42px, 0, 0) rotateY(-12deg)',
+  left: 'translate3d(-42px, 0, 0)',
+  right: 'translate3d(42px, 0, 0)',
   zoom: 'scale(0.86) translate3d(0, 12px, 0)',
   'flip-x': 'rotateX(-92deg)',
   'flip-y': 'rotateY(-92deg)',
@@ -40,7 +30,7 @@ const HIDDEN: Record<Reveal3DPreset, string> = {
 
 type Cb = (visible: boolean) => void
 
-// observer único + callbacks por elemento (o mesmo padrão do Reveal antigo)
+// Observer único + callbacks por elemento.
 let io: IntersectionObserver | null = null
 const cbs = new Map<Element, Cb>()
 
@@ -56,15 +46,11 @@ function sharedIO(): IntersectionObserver | null {
 }
 
 export function Reveal3D({
-  children, preset = 'rise', delay = 0, duration = 700, className = '', style, testid,
-  // uma-só-vez: entra e NÃO se desfaz ao sair (para números/hero — o dono
-  // quer ver desaparecer na generalidade, mas conteúdo denso cansa se
-  // reanimar sempre) — por omissão anima nos dois sentidos
+  children, preset = 'rise', delay = 0, duration = 440, className = '', style, testid,
   once = false,
 }: {
   children: React.ReactNode
   preset?: Reveal3DPreset
-  /** atraso em ms — escadinha/stagger dentro de uma grelha */
   delay?: number
   duration?: number
   className?: string
@@ -79,51 +65,96 @@ export function Reveal3D({
     if (!el) return
     const hidden = HIDDEN[preset]
     let current: Animation | null = null
+    let hasEntered = false
+    let hasAnimated = false
 
     const commit = (visible: boolean) => {
       el.style.opacity = visible ? '1' : '0'
       el.style.transform = visible ? 'none' : hidden
     }
     const stopCurrent = () => {
-      if (current) { try { current.cancel() } catch { /* já terminado */ } current = null }
+      if (current) {
+        try { current.cancel() } catch { /* já terminado */ }
+        current = null
+      }
+      el.style.willChange = ''
+    }
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const shouldReduce = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains('lite'))
+    const onMotionChange = () => {
+      if (shouldReduce()) {
+        stopCurrent()
+        commit(true)
+        hasEntered = true
+      }
+    }
+    motionQuery?.addEventListener('change', onMotionChange)
+    window.addEventListener(LITE_EVENT, onMotionChange)
+
+    if (shouldReduce()) {
+      commit(true)
+      hasEntered = true
+    } else {
+      const rect = el.getBoundingClientRect()
+      if (rect.top >= window.innerHeight || rect.bottom <= 0) commit(false)
     }
 
     const run = (visible: boolean) => {
+      if (shouldReduce()) {
+        stopCurrent()
+        commit(true)
+        hasEntered = true
+        return
+      }
+      if (!visible && !hasEntered) {
+        commit(false)
+        return
+      }
+      if (visible) hasEntered = true
       if (typeof el.animate !== 'function') { commit(visible); return }
+
+      // Capture the active WAAPI frame BEFORE cancelling; otherwise cancel()
+      // removes the animated style and an interrupted scroll visibly jumps.
+      const computed = getComputedStyle(el)
+      const fromOpacity = !hasAnimated && visible ? '0' : computed.opacity
+      const fromTransform = !hasAnimated && visible
+        ? hidden
+        : (computed.transform === 'none' ? 'none' : computed.transform)
+      hasAnimated = true
       stopCurrent()
+      el.style.willChange = 'transform, opacity'
+
       if (visible) {
-        // entrada: do preset para a identidade
         current = el.animate(
-          [{ opacity: '0', transform: hidden }, { opacity: '1', transform: 'none' }],
-          { duration, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
+          [{ opacity: fromOpacity, transform: fromTransform }, { opacity: '1', transform: 'none' }],
+          { duration, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
         )
         current.onfinish = () => { commit(true); stopCurrent() }
       } else {
-        // saída: do estado COMPUTADO actual para o preset (sem saltos)
-        const cs = getComputedStyle(el)
-        const fromTr = cs.transform === 'none' ? 'none' : cs.transform
         current = el.animate(
-          [{ opacity: cs.opacity === '0' ? '0' : '1', transform: fromTr }, { opacity: '0', transform: hidden }],
-          { duration: 340, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' },
+          [{ opacity: fromOpacity, transform: fromTransform }, { opacity: '0', transform: hidden }],
+          { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' },
         )
         current.onfinish = () => { commit(false); stopCurrent() }
       }
     }
 
-    // primeiro paint: o que já está no ecrã entra logo com a animação (o
-    // efeito «escada» do herói); o que está abaixo do vinco esconde-se já
-    // (invisível — zero flash) e entra quando o scroll o alcançar
-    if (typeof window !== 'undefined') {
-      const r = el.getBoundingClientRect()
-      const inView = r.top < window.innerHeight && r.bottom > 0
-      if (!inView) el.style.opacity = '0'
+    if (typeof IntersectionObserver === 'undefined') {
+      commit(true)
+      return () => {
+        motionQuery?.removeEventListener('change', onMotionChange)
+        window.removeEventListener(LITE_EVENT, onMotionChange)
+      }
     }
-
-    if (typeof IntersectionObserver === 'undefined') { commit(true); return }
     cbs.set(el, (visible) => { if (!once || visible) run(visible) })
-    sharedIO()!.observe(el)
-    return () => { cbs.delete(el); sharedIO()?.unobserve(el); stopCurrent() }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    sharedIO()?.observe(el)
+    return () => {
+      cbs.delete(el)
+      sharedIO()?.unobserve(el)
+      stopCurrent()
+      motionQuery?.removeEventListener('change', onMotionChange)
+      window.removeEventListener(LITE_EVENT, onMotionChange)
+    }
   }, [preset, once])
 
   return (
@@ -131,7 +162,7 @@ export function Reveal3D({
       ref={ref}
       data-reveal3d={preset}
       className={className || undefined}
-      style={{ willChange: 'transform, opacity', ...(delay ? { transitionDelay: `${delay}ms` } : null), ...style }}
+      style={{ ...(delay ? { transitionDelay: `${delay}ms` } : null), ...style }}
       data-testid={testid}
     >
       {children}

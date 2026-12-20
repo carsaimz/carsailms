@@ -184,7 +184,7 @@ export function Header() {
   // ── conteúdo da sidebar offcanvas pública ──
   const sidebar = (
     <div className="flex flex-col h-full">
-      <div className="px-5 py-4 border-b flex items-center justify-between shrink-0">
+      <div className="px-5 py-4 border-b flex items-center justify-between shrink-0 bg-muted/20">
         <BrandMark variant="black" className="h-8 w-auto" />
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label={t('c.close')}>
           <X className="w-5 h-5" />
@@ -214,8 +214,8 @@ export function Header() {
         <nav className="px-3 py-3 space-y-1" aria-label="Principal">
           {sideNav.map((n) => (
             <button key={n.path} onClick={() => go(n.path)}
-              className={cn('flex w-full items-center gap-3 text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-secondary',
-                route.path === n.path && 'bg-secondary text-primary')}
+              className={cn('flex w-full items-center gap-3 text-left px-3 py-3 rounded-xl text-sm font-medium transition-colors hover:bg-secondary',
+                route.path === n.path && 'bg-primary/10 text-primary ring-1 ring-primary/10')}
               aria-current={route.path === n.path ? 'page' : undefined}>
               <n.Icon className="w-[18px] h-[18px] shrink-0 text-muted-foreground" />
               <span className="truncate">{t(n.key)}</span>
@@ -318,7 +318,7 @@ export function Header() {
           <div className="flex items-center gap-1.5">
             {/* pesquisa vive no ⌘K e na sidebar — header limpo */}
             <CommandPalette buttonless />
-            <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" data-testid="public-menu-btn">
+            <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" aria-expanded={open} aria-controls="public-sidebar" data-testid="public-menu-btn">
               <Menu className="w-5 h-5" />
             </Button>
           </div>
@@ -328,14 +328,17 @@ export function Header() {
       {/* overlay + sidebar offcanvas pública (direita) — FORA do <header>:
           o backdrop-blur do header torna-o containing block dos fixed descendentes */}
       <div
-        className={cn('fixed inset-0 z-40 bg-black/50 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
+        className={cn('fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 motion-reduce:transition-none', open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
         onClick={() => setOpen(false)}
         aria-hidden="true"
       />
       <aside
+        id="public-sidebar"
         aria-label="Menu"
+        aria-hidden={!open}
+        inert={!open}
         data-testid="public-sidebar"
-        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background border-l shadow-2xl flex flex-col transition-transform duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+        className={cn('fixed inset-y-0 right-0 z-50 w-[22rem] max-w-[88vw] bg-background border-l shadow-2xl shadow-black/20 flex flex-col transition-transform duration-200 motion-reduce:transition-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
           open ? 'translate-x-0' : 'translate-x-full')}
       >
         {sidebar}
@@ -488,9 +491,9 @@ export function Footer() {
           curva. Uma ÚNICA onda SUAVE e ESTÁTICA (recorte da cor da página), sem
           animação, sem dentes, sem camada laranja — o limite ondulado em ambas as
           direcções, custo zero (SVG só com fill). */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-10 md:h-14 overflow-hidden" aria-hidden>
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 56" preserveAspectRatio="none">
-          <path fill="var(--background)" d="M0,0h1440v14c-180,26-360,34-540,24S540,10,360,20,90,44,0,28Z" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-14 md:h-[4.5rem] overflow-hidden" aria-hidden>
+        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 72" preserveAspectRatio="none">
+          <path fill="var(--background)" d="M0,0h1440v22c-180,28-360,34-540,17S540,2,360,24,90,54,0,32Z" />
         </svg>
       </div>
       {/* v3.0.0 fusão: rodapé do redesign — no MOBILE as categorias correm em LINHAS
@@ -498,7 +501,7 @@ export function Footer() {
           «Cursos | Comunidade» e «Plataforma | Suporte» — categoria a categoria),
           nunca uma lista empilhada; no desktop as 5 colunas alinham lado a lado.
           Títulos assumem a forma do redesign (maiúsculas com tracking), zero cores novas. */}
-      <div className="relative max-w-7xl mx-auto px-4 py-12">
+      <div className="relative max-w-7xl mx-auto px-4 pt-20 pb-12 md:pt-24">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2 md:col-span-1 space-y-3">
             <div className="flex items-center gap-2.5">
@@ -515,7 +518,7 @@ export function Footer() {
                 if (key === 'whatsapp' && !url.startsWith('http')) url = `https://wa.me/${url.replace(/[^\d]/g, '')}`
                 return (
                   <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
-                    className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-orange-500 hover:border-orange-500 hover:text-white transition-colors">
+                    className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-primary-foreground transition-colors">
                     <Icon className="w-[18px] h-[18px]" />
                   </a>
                 )
@@ -529,8 +532,8 @@ export function Footer() {
                 {cat.links.map((l) => (
                   <li key={l.label}>
                     {l.href
-                      ? <a className="hover:text-orange-400 cursor-pointer" href={l.href} {...extProps}>{l.label}</a>
-                      : <button className="hover:text-orange-400 text-left" onClick={l.to}>{l.label}</button>}
+                      ? <a className="hover:text-primary cursor-pointer" href={l.href} {...extProps}>{l.label}</a>
+                      : <button className="hover:text-primary text-left" onClick={l.to}>{l.label}</button>}
                   </li>
                 ))}
               </ul>
@@ -545,11 +548,11 @@ export function Footer() {
             <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{t('ad.contactInfo')}</h4>
             <div className="space-y-2.5 text-sm">
               <p className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-orange-500 shrink-0" aria-hidden />
+                <Mail className="w-4 h-4 text-primary shrink-0" aria-hidden />
                 <span className="text-stone-400 break-all">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span>
               </p>
               <p className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-orange-500 shrink-0" aria-hidden />
+                <Phone className="w-4 h-4 text-primary shrink-0" aria-hidden />
                 <span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span>
               </p>
             </div>
@@ -559,7 +562,7 @@ export function Footer() {
             <div className="flex flex-wrap gap-2">
               {payments.map((p) => (
                 <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-stone-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" aria-hidden />{p.name}
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden />{p.name}
                 </span>
               ))}
             </div>

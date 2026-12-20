@@ -88,11 +88,15 @@ export function HeroScene({ sectionRef }: { sectionRef: React.RefObject<HTMLElem
 
   useEffect(() => {
     const mq = window.matchMedia?.(DESKTOP_MQ)
+    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     if (!mq) return
-    const upd = () => setOn(mq.matches)
+    const upd = () => setOn(mq.matches && !motion?.matches && !document.documentElement.classList.contains('lite'))
     upd()
     mq.addEventListener('change', upd)
-    return () => mq.removeEventListener('change', upd)
+    motion?.addEventListener('change', upd)
+    const observer = new MutationObserver(upd)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => { mq.removeEventListener('change', upd); motion?.removeEventListener('change', upd); observer.disconnect() }
   }, [])
 
   // parallax com o cursor: UM listener no próprio herói + UM rAF

@@ -1,13 +1,7 @@
-// Carsai LMS — v3.1 (reestruturação): CTA — painel-ink com swooshes vivos
-//
-// Mantém o painel escuro, a grelha blueprint e os swooshes orgânicos
-// (assinatura capulana pintada com as variáveis do tema). O que é novo: os
-// dois swooshes GIRAM e ESCALAM ao passar o ecrã (Scrub metric='enter') —
-// «elementos que giram e se transformam com o scroll».
 'use client'
 import React from 'react'
-import { ArrowRight } from 'lucide-react'
-import { Reveal3D, Scrub } from '@/components/motion'
+import { ArrowRight, GraduationCap } from 'lucide-react'
+import { Reveal3D } from '@/components/motion'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -16,25 +10,23 @@ export function HomeCta() {
   const { t } = useI18n()
   const { navigate, profile } = useApp()
   return (
-    <section className="max-w-7xl mx-auto px-4 py-16">
-      <Reveal3D preset="zoom">
-        <div className="carsai-panel-ink rounded-3xl p-10 md:p-14 text-center relative overflow-hidden">
-          <div className="carsai-blueprint" aria-hidden />
-          {/* dois swooshes em contra-rotação — transformam-se ao rolar */}
-          <Scrub metric="enter" className="absolute inset-0" rotZ={[-14, 10]} scale={[0.85, 1.2]} x={[-20, 20]}>
-            <div className="carsai-swoosh -bottom-16 -left-16 w-56 h-56" aria-hidden />
-          </Scrub>
-          <Scrub metric="enter" className="absolute inset-0" rotZ={[12, -10]} scale={[1.2, 0.85]} x={[16, -16]}>
-            <div className="carsai-swoosh carsai-swoosh-2 -top-16 -right-10 w-40 h-40" aria-hidden />
-          </Scrub>
-          <span className="carsai-eyebrow relative" style={{ color: 'oklch(0.85 0.13 65)' }}>{t('h.eyebrow')}</span>
-          <h2 className="carsai-h2 carsai-display font-bold relative mt-3">{t('h.ctaTitle')}</h2>
-          <p className="mt-3 text-white/80 max-w-xl mx-auto relative">{t('h.ctaSub')}</p>
-          {/* logado → "Explorar cursos" em vez de "Começar agora" (registo) */}
-          <Button size="lg" variant="secondary" className="mt-7 relative text-base"
-            onClick={() => profile ? navigate('courses') : navigate('auth', { tab: 'register' })}>
-            {profile ? t('h.cta1') : t('h.ctaBtn')} <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
+    <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:pb-20" aria-labelledby="home-cta-title">
+      <Reveal3D preset="rise" once>
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-stone-950 px-6 py-12 text-center text-white shadow-xl sm:px-12 sm:py-16">
+          <div aria-hidden className="carsai-blueprint absolute inset-0 opacity-50" />
+          <div aria-hidden className="absolute -right-24 -top-32 h-80 w-80 rounded-full bg-primary/20 blur-3xl" />
+          <div className="relative mx-auto max-w-2xl">
+            <span className="mx-auto mb-5 grid h-12 w-12 place-items-center rounded-2xl border border-white/15 bg-white/5 text-primary">
+              <GraduationCap className="h-6 w-6" />
+            </span>
+            <span className="carsai-eyebrow text-white/75">{t('h.eyebrow')}</span>
+            <h2 id="home-cta-title" className="carsai-h2 carsai-display mt-3 font-bold">{t('h.ctaTitle')}</h2>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-white/70 sm:text-base">{t('h.ctaSub')}</p>
+            <Button size="lg" variant="secondary" className="relative mt-7 gap-2 text-base" data-testid="home-cta"
+              onClick={() => profile ? navigate('courses') : navigate('auth', { tab: 'register' })}>
+              {profile ? t('h.cta1') : t('h.ctaBtn')} <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </Reveal3D>
     </section>

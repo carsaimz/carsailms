@@ -1,25 +1,18 @@
 // Carsai LMS — v3.1 (reestruturação): SCRUB — transform conduzido pelo scroll
 //
-// «Elementos que giram, se transformam, aparecem ou desaparecem ao rolar»:
-// cada propriedade (x, y, rotação, escala, opacidade) interpola entre um
-// valor INICIAL (elemento a chegar, p=0) e FINAL (a sair, p=1), pintado com
-// escrita DIRECTA no DOM (sem re-render React) pelo motor partilhado.
-//
-// Regras:
-// • o wrapper NÃO deve levar classes utilitárias de transform (elas seriam
-//   sobrescritas pelo scrub); posicionamento/lay-out pode (ex.: absolute inset-0)
-// • para rotações 3D (rotX/rotY) o pai precisa de `perspective` — use <Perspective>
+// Cada propriedade interpola entre o estado inicial e final, escrita directamente
+// no DOM pelo motor partilhado, sem re-render React. O pai fornece perspective
+// quando são usadas rotações 3D (rotX/rotY).
 'use client'
 import React, { useEffect, useRef } from 'react'
 import { elementProgress, exitProgress, frameLoop, lerp } from './scroll-engine'
+import { LITE_EVENT } from '@/lib/lite-mode'
 
 export type Range = [number, number]
 
 export function Scrub({
   children, className = '', style, testid,
   x, y, rotZ, rotX, rotY, scale, opacity,
-  // medir o progresso a partir de OUTRO elemento (ex.: a secção do herói,
-  // para as camadas interiores seguirem a saída dela em conjunto)
   refOverride,
   metric = 'enter',
 }: {
@@ -38,9 +31,7 @@ export function Scrub({
   scale?: Range
   opacity?: Range
   refOverride?: React.RefObject<HTMLElement | null>
-  /** métrica de progresso: 'enter' (a chegar→centro→a sair, para secções
-   * normais) ou 'exit' (só a saída — heróis de ecrã inteiro, que ao
-   * carregar já estão centrados) */
+  /** 'enter' (a chegar→centro→a sair) ou 'exit' (só a saída do hero). */
   metric?: 'enter' | 'exit'
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -48,6 +39,16 @@ export function Scrub({
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    let stopLoop: (() => void) | null = null
+    const shouldReduce = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains('lite'))
+    const clearMotion = () => {
+      stopLoop?.()
+      stopLoop = null
+      el.style.transform = ''
+      el.style.opacity = ''
+      el.style.willChange = ''
+    }
     const paint = () => {
       const src = refOverride?.current ?? el
       if (!src) return
@@ -63,11 +64,23 @@ export function Scrub({
       el.style.transform = t.length ? t.join(' ') : ''
       if (opacity) el.style.opacity = lerp(opacity[0], opacity[1], p).toFixed(3)
     }
-    paint()
-    el.style.willChange = 'transform, opacity'
-    const stop = frameLoop(paint)
-    return () => { stop(); el.style.willChange = '' }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const syncMotion = () => {
+      if (shouldReduce()) {
+        clearMotion()
+      } else if (!stopLoop) {
+        paint()
+        el.style.willChange = 'transform, opacity'
+        stopLoop = frameLoop(paint)
+      }
+    }
+    motionQuery?.addEventListener('change', syncMotion)
+    window.addEventListener(LITE_EVENT, syncMotion)
+    syncMotion()
+    return () => {
+      clearMotion()
+      motionQuery?.removeEventListener('change', syncMotion)
+      window.removeEventListener(LITE_EVENT, syncMotion)
+    }
   }, [metric])
 
   return (
