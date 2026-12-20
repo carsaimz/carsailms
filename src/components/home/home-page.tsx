@@ -38,7 +38,7 @@ export function HomePage() {
   }, [])
 
   return (
-    <div>
+    <div className="bg-background">
       <HomeHero collabs={collabs} />
       {/* anúncios após o herói — mesmos pontos de sempre */}
       <div className="max-w-7xl mx-auto px-4"><AdSlot placement="home_top" className="mt-8" /></div>

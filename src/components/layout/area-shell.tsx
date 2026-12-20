@@ -275,7 +275,7 @@ export function AreaShell({ area, items, children }: {
         <div className="px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* hamburger (offcanvas) — apenas mobile */}
-            <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')}>
+            <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')} aria-expanded={open} aria-controls="area-sidebar-mobile">
               <Menu className="w-5 h-5" />
             </Button>
             <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0', theme.chip)}>
@@ -375,11 +375,11 @@ export function AreaShell({ area, items, children }: {
         </aside>
 
         {/* ── Sidebar offcanvas (mobile) ── */}
-        <div className={cn('fixed inset-0 z-40 bg-black/50 lg:hidden transition-opacity duration-200',
+        <div className={cn('fixed inset-0 z-40 bg-black/50 lg:hidden transition-opacity duration-200 motion-reduce:transition-none',
           open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
           onClick={() => setOpen(false)} aria-hidden="true" />
-        <aside aria-label={t(theme.titleKey)}
-          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background border-r flex flex-col transition-transform duration-200 lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+        <aside id="area-sidebar-mobile" aria-label={t(theme.titleKey)} aria-hidden={!open} inert={!open}
+          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background border-r flex flex-col transition-transform duration-200 motion-reduce:transition-none lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
             open ? 'translate-x-0' : '-translate-x-full')}>
           <Button variant="ghost" size="icon"
             className="absolute top-[calc(env(safe-area-inset-top)+12px)] right-3"
