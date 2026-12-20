@@ -120,6 +120,7 @@ Full self-hosting guide: **[INSTALLATION.md](INSTALLATION.md)** ([PT](INSTALACAO
 
 | Document | What's in it |
 |----------|--------------|
+| [DESIGN.md](DESIGN.md) | owner design rules — read BEFORE building or changing UI |
 | [INSTALLATION.md](INSTALLATION.md) · [PT](INSTALACAO.md) | self-hosting from zero (Supabase, admin, Firebase, Vercel) |
 | [docs/FIREBASE-GUIDE.md](docs/FIREBASE-GUIDE.md) · [PT](docs/FIREBASE-GUIA.md) | push notifications (FCM) setup |
 | [docs/DISCORD-BOT-GUIDE.md](docs/DISCORD-BOT-GUIDE.md) · [PT](docs/DISCORD-BOT-GUIA.md) | Discord integration |

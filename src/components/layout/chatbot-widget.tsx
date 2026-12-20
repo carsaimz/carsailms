@@ -103,6 +103,11 @@ export function ChatbotWidget() {
   // v2.39.3: a moldura equipada acompanha o avatar também no chatbot
   const myFrame = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_frame_id) || null
   const [open, setOpen] = useState(false)
+  // v3.1: SAÍDA pela mesma aresta da entrada (consistência espacial):
+  // a janela desliza de volta para baixo antes do unmount — nunca
+  // «teletransporta». Entrada 200ms, saída 150ms (sistema a responder).
+  const [closing, setClosing] = useState(false)
+  const closeTRef = useRef(0)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -282,6 +287,14 @@ export function ChatbotWidget() {
     setSpeaking(null)
   }
 
+  // v3.1: fechar COM ponte — anima a saída (150ms) e só depois desmonta
+  const closeWin = () => {
+    if (closing) return
+    stopSpeaking()
+    setClosing(true)
+    closeTRef.current = window.setTimeout(() => { setOpen(false); setClosing(false) }, 150)
+  }
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORE_KEY)
@@ -291,6 +304,7 @@ export function ChatbotWidget() {
     return () => {
       try { window.speechSynthesis?.cancel() } catch { /* ignore */ }
       try { recogRef.current?.abort() } catch { /* ignore */ }
+      window.clearTimeout(closeTRef.current)
     }
   }, [])
 
@@ -434,13 +448,17 @@ export function ChatbotWidget() {
       {/* Botão flutuante arrastável (v2.74) — toque curto abre/fecha, arrastar reposiciona (íman nas bordas) */}
       <button
         onPointerDown={onFabPointerDown}
-        onClick={() => { if (fabMovedRef.current) { fabMovedRef.current = false; return } stopSpeaking(); setOpen((o) => !o) }}
+        onClick={() => {
+          if (fabMovedRef.current) { fabMovedRef.current = false; return }
+          if (open) closeWin()
+          else { stopSpeaking(); setOpen(true) }
+        }}
         data-testid="chatbot-toggle"
         aria-label={t('cb.title')}
         className={cn(
-          'fixed z-50 w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-all hover:scale-105 bg-stone-950 border border-white/10 touch-none select-none',
+          'fixed z-50 w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-[transform,box-shadow] duration-200 hover:scale-105 bg-stone-950 border border-white/10 touch-none select-none',
           !fabPos && 'bottom-5 right-5',
-          open && 'rotate-90 scale-90',
+          open || closing ? 'rotate-90 scale-90' : '',
         )}
         style={fabPos ? { left: fabPos.x, top: fabPos.y } : undefined}
       >
@@ -452,7 +470,7 @@ export function ChatbotWidget() {
       </button>
 
       {/* Janela — arrastável pelo cabeçalho, redimensionável nos cantos, maximizável; fecha pelo «–», pelo X do FAB ou por novo toque no FAB (v2.76) */}
-      {open && (
+      {(open || closing) && (
         <div
           data-testid="chatbot-window"
           className={cn(
@@ -460,7 +478,10 @@ export function ChatbotWidget() {
             // .fixed no CSS gerado e ganhava, desligando o position:fixed (a janela
             // caía no fluxo da página e "não aparecia"). position:fixed já Ancora
             // os filhos absolute (pegas de resize) — relative é desnecessário.
-            'fixed z-50 rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-200',
+            'fixed z-50 rounded-2xl border bg-background shadow-2xl flex flex-col overflow-hidden',
+            closing
+              ? 'animate-out fade-out-0 slide-out-to-bottom-4 duration-150'
+              : 'animate-in slide-in-from-bottom-4 duration-200',
             !win && !maximized && 'bottom-24 right-4 sm:right-5 w-[calc(100vw-2rem)] sm:w-96 h-[28rem] sm:h-[30rem]',
             maximized && 'inset-2 w-auto h-auto sm:inset-4',
           )}
@@ -484,7 +505,7 @@ export function ChatbotWidget() {
             {/* v2.76: o «–» FECHA a janela de vez (Requisito: "que feche como o X");
                 maximizar alterna; lixeira limpa a conversa */}
             <div className="flex items-center gap-0.5 shrink-0">
-              <button onClick={() => { stopSpeaking(); setOpen(false) }} aria-label={t('cb.minimize')} title={t('cb.minimize')} data-testid="chatbot-min" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+              <button onClick={closeWin} aria-label={t('cb.minimize')} title={t('cb.minimize')} data-testid="chatbot-min" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
                 <Minus className="w-4 h-4" />
               </button>
               <button onClick={() => setMaximized((m) => !m)} aria-label={maximized ? t('cb.restore') : t('cb.maximize')} title={maximized ? t('cb.restore') : t('cb.maximize')} data-testid="chatbot-max" className="p-1.5 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">

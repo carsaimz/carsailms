@@ -1,4 +1,7 @@
 // Carsai LMS — home refresh: hero editorial com profundidade 3D contida.
+// v3.1: no DESKTOP o palco passa a ser o LOGOTIPO OFICIAL em extrusão 3D
+// (Logo3D) que gira seguindo o cursor do herói — pedido do dono. No telemóvel
+// mantém-se o cartão editorial leve (imagem estática) — 3D nunca no mobile.
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -6,6 +9,7 @@ import { ArrowRight, BookOpen, Code2, GraduationCap, Smartphone, Terminal } from
 import { FluidBackdrop } from '@/components/lms/fluid-backdrop'
 import { Reveal3D, Scrub, Perspective, Tilt, Float } from '@/components/motion'
 import { HeroScene } from './hero-scene'
+import { Logo3D } from './logo-3d'
 import { LogoMarquee, type BrandLogo } from '@/components/lms/logo-marquee'
 import { isWebsite } from '@/lib/app-shell'
 import { Button } from '@/components/ui/button'
@@ -98,7 +102,9 @@ export function HomeHero({ collabs }: { collabs: BrandLogo[] }) {
             <Perspective amount={1400}>
               <Scrub refOverride={heroRef} metric="exit" rotY={[0, -9]} scale={[1, .94]} opacity={[1, .4]} className="relative">
                 <div className="absolute -inset-8 rounded-[2.5rem] bg-primary/15 blur-3xl" aria-hidden />
-                <Tilt max={4.5} scale={1.006} glare={false} className="relative rounded-[2rem]">
+                {/* TELEMÓVEL/TABLET: cartão editorial leve — imagem estática,
+                    zero 3D (regra do dono: mobile minimalista). Some no desktop. */}
+                <Tilt max={4.5} scale={1.006} glare={false} className="relative rounded-[2rem] lg:hidden">
                   <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-white/5 p-2 shadow-2xl shadow-black/50">
                     <img src="/home/hero-stage.png" alt="Livros, aprendizagem digital e programação numa composição para Carsai LMS" width={1024} height={1024}
                       className="aspect-square w-full rounded-[1.55rem] object-cover" />
@@ -114,6 +120,12 @@ export function HomeHero({ collabs }: { collabs: BrandLogo[] }) {
                     </div>
                   </div>
                 </Tilt>
+                {/* DESKTOP: LOGOTIPO OFICIAL EM 3D — extrusão real (10 camadas
+                    translateZ), gira seguindo o cursor do herói inteiro (contido,
+                    12°), flutua idle e aterra com sombra no chão. O próprio
+                    componente aplica os gates (rato fino ≥1024 + reduced-motion
+                    + modo leve, ao vivo) e devolve NULO onde não deve existir. */}
+                <Logo3D sectionRef={heroRef} className="mx-auto h-[24rem] w-[19rem] xl:h-[27rem] xl:w-[21.5rem]" testid="hero-logo-3d" />
                 <Float amp={5} dur={6.2} className="absolute -left-3 top-[15%] sm:-left-7">
                   <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-stone-950/90 px-3 py-2.5 text-xs text-stone-200 shadow-xl backdrop-blur">
                     <Terminal className="h-4 w-4 text-primary" /><span className="font-mono">~/carsai-lab</span>
