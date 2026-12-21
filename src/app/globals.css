@@ -1467,7 +1467,12 @@ html.lite .animate-spin {
 .carsai-area-editorial h1 { font-weight: 700; }
 .carsai-area-editorial h2 { font-weight: 600; }
 .carsai-area-editorial h3 { font-weight: 600; }
-/* Números de estatística em tamanho de display → serifa editorial */
+/* Números de estatística em tamanho de display → serifa editorial
+   (inclui <p> grandes: streak, medalhas, preços, carteira) */
+.carsai-area-editorial p.text-2xl,
+.carsai-area-editorial p.text-3xl,
+.carsai-area-editorial p.text-4xl,
+.carsai-area-editorial p.text-5xl,
 .carsai-area-editorial .text-2xl.tabular-nums,
 .carsai-area-editorial .text-3xl.tabular-nums,
 .carsai-area-editorial .text-4xl.tabular-nums,
