@@ -338,7 +338,7 @@ export function ChatbotWidget() {
                 padding: '9px 12px',
                 borderRadius: 'var(--r2)',
                 background: m.role === 'user' ? 'var(--ink)' : 'var(--paper-sunken)',
-                color: m.role === 'user' ? 'var(--on-ink)' : 'var(--ink-soft)',
+                color: m.role === 'user' ? 'var(--paper)' : 'var(--ink-soft)',
                 fontSize: '0.86rem', whiteSpace: 'pre-wrap', lineHeight: 1.5,
               }}>{m.content}</div>
             ))}
@@ -359,11 +359,11 @@ export function ChatbotWidget() {
         onClick={() => setOpen((v) => !v)}
         style={{
           position: 'fixed', right: 16, bottom: 16, zIndex: 70, width: 52, height: 52, borderRadius: '50%',
-          background: 'var(--ink)', color: 'var(--on-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'var(--coral)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
           boxShadow: '0 12px 32px rgba(32,29,25,0.3)', transition: 'transform 160ms',
         }}
       >
-        {open ? <X size={20} /> : <Sym size={26} color="var(--on-ink)" />}
+        {open ? <X size={20} /> : <Sym size={26} color="#fff" />}
       </button>
     </>
   )

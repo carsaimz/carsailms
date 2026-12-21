@@ -135,6 +135,18 @@ html[data-theme='dark'] .brand-mark[data-ink='0'] .bm-plain { display: inline-bl
   .msg-split > *:first-child, .docs-grid > *:first-child { max-height: 300px; overflow-y: auto; border-right: 0 !important; border-bottom: 1px solid var(--line); }
 }
 
+
+/* modo escuro: superfícies de tinta passam a claras — o texto sobre elas
+   escurece (o rodapé usa surface-ink, que permanece escuro, e mantém claro) */
+html[data-theme='dark'] .btn-ink,
+html[data-theme='dark'] .chip-on,
+html[data-theme='dark'] .site-banner { color: #171410; }
+html[data-theme='dark'] .btn-ink:hover:not(:disabled) { background: #F5F1E8; }
+html[data-theme='dark'] .btn-on-ink { background: var(--surface-ink-2); color: var(--on-ink); }
+html[data-theme='dark'] .btn-on-ink:hover:not(:disabled) { background: #2C2823; }
+
+
+html[data-theme='dark'] .avatar { color: #171410; }
 /* ─── base ─────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
