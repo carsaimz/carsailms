@@ -12,7 +12,7 @@ import { APP_BUNDLE, API_BASE, setAppSession } from '@/lib/app-shell'
 import { wasHeadInjection } from '@/lib/inject-head'
 import { maintenanceActive } from '@/lib/maintenance'
 import { Btn, Field, Input, cx, Tabs, Check } from '@/ui/pieces'
-import { Brand, Sym, VOICE } from '@/ui/brand'
+import { Brand, BrandMark, Sym, VOICE } from '@/ui/brand'
 import { Eye, EyeOff, ArrowRight } from 'lucide-react'
 
 function oauthStart(provider: string, authorizeBase: string, redirectTarget: string) {
@@ -357,7 +357,7 @@ export function ResetPasswordPage({ token }: { token?: string }) {
   return (
     <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 420 }} className="stack">
-        <div className="row" style={{ gap: 10, justifyContent: 'center', marginBottom: 16 }}><Sym size={30} /><span className="brand-word">CARSAI</span></div>
+        <div className="row" style={{ gap: 10, justifyContent: 'center', marginBottom: 16 }}><BrandMark /><span className="brand-word">CARSAI</span></div>
         {done ? (
           <>
             <p className="t-body" style={{ textAlign: 'center' }}>{t('au.resetDone') || 'Tudo pronto. Entra com a nova palavra-passe.'}</p>

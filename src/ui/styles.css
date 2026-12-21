@@ -475,7 +475,9 @@ kbd { font-family: var(--mono); font-size: 0.72rem; border: 1px solid var(--line
 .foot-title { font-family: var(--sans); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--on-ink-mute); margin-bottom: var(--s3); }
 .foot-link { display: block; padding: 5px 0; font-size: 0.88rem; color: var(--on-ink-mute); transition: color var(--fast); }
 .foot-link:hover { color: var(--on-ink); }
-.foot-word { font-family: var(--serif); font-size: 1.6rem; color: var(--on-ink); letter-spacing: 0.06em; margin-bottom: var(--s3); }
+.foot-brand { margin-bottom: var(--s3); }
+.foot-brand .brand-word { color: var(--on-ink); font-size: 1.05rem; }
+.foot-brand .brand-sub { color: var(--coral); }
 
 /* ─── shell de área (sidebar editorial) ────────────────────────────────── */
 .area-root { display: flex; min-height: 100vh; }

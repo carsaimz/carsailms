@@ -143,7 +143,7 @@ export function SiteFooter() {
       <div className="wrap">
         <div className="foot-grid">
           <div>
-            <div className="foot-word">Carsai<span className="coral" style={{ color: 'var(--coral)' }}>.</span></div>
+            <div className="foot-brand"><Brand onInk /></div>
             <p className="t-body" style={{ color: 'var(--on-ink-mute)', maxWidth: 320 }}>{t('h.claim') || 'Aprende uma ideia. Experimenta-a hoje.'}</p>
           </div>
           <div>
