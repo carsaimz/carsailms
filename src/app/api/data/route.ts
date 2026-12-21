@@ -149,6 +149,30 @@ const ALLOWED: Record<string, string[]> = {
 
 const SENSITIVE_SETTINGS = ['chatbot_api_key', 'smtp_password', 'smtp_user', 'api_secret', 'push_fcm_key']
 
+// Blobs privados nunca devem viajar numa listagem CRUD genérica. Os fluxos de
+// revisão/download usam endpoints autorizados e colunas explícitas.
+const HIDDEN_RESPONSE_FIELDS: Record<string, string[]> = {
+  kyc_submissions: ['doc_base64', 'id_front_base64', 'id_back_base64', 'cert_base64', 'cv_base64', 'photo_base64'],
+  payments: ['proof_base64'],
+  donations: ['proof_base64'],
+  material_purchases: ['proof_base64'],
+  materials: ['file_base64'],
+  assignment_submissions: ['file_base64'],
+  lessons: ['pdf_base64'],
+  messages: ['attachment_url'],
+}
+
+function hideSensitiveResponseFields(table: string, rows: Record<string, unknown>[] | null): Record<string, unknown>[] | null {
+  if (!rows) return rows
+  const fields = HIDDEN_RESPONSE_FIELDS[table]
+  if (!fields?.length) return rows
+  return rows.map((row) => {
+    const clean = { ...row }
+    for (const field of fields) delete clean[field]
+    return clean
+  })
+}
+
 async function getSessionUser() {
   const jar = await cookies()
   const session = (await sessionFromRequest()) ?? decodeSession(jar.get(SESSION_COOKIE)?.value)
@@ -2476,6 +2500,9 @@ async function handleData(req: NextRequest) {
       if (T === 'profiles' && !isStaff && Array.isArray(rows)) {
         rows = rows.map((r) => ({ id: r.id, full_name: r.full_name, avatar_base64: r.avatar_base64, role: r.role }))
       }
+      const responseList = Array.isArray(rows) ? rows : rows ? [rows] : null
+      const sanitizedList = hideSensitiveResponseFields(T, responseList)
+      rows = Array.isArray(rows) ? sanitizedList : sanitizedList?.[0] || null
       return NextResponse.json({ data: rows, count: res.count ?? null })
     }
 
