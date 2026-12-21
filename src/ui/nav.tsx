@@ -10,7 +10,7 @@ import { Tag,
   FileBarChart2, FileText, MessageCircle, MessageCircleQuestion, MessageSquareQuote, Bot,
   BrainCircuit, Wallet, Percent, Banknote, Coins, Heart, Megaphone, Handshake, Images,
   Mail, Bell, BadgeCheck, Building2, ScrollText, Bug, Database, HelpCircle, PlayCircle,
-  Star, Newspaper, type LucideIcon,
+  Star, Newspaper,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 
@@ -23,10 +23,6 @@ export interface AreaNavItem {
 }
 
 export type AreaKey = 'student' | 'instructor' | 'admin' | 'organisation' | 'partner'
-
-const I = LucideIcon as never // tipagem tranquila abaixo
-
-void I
 
 export const STUDENT_NAV: AreaNavItem[] = [
   { key: 'n.dashboard', path: 'student/dashboard', icon: LayoutDashboard, group: 'navg.main' },
