@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, BookOpen, Code2, GraduationCap, Smartphone, Terminal } from 'lucide-react'
 import { FluidBackdrop } from '@/components/lms/fluid-backdrop'
-import { Reveal3D, Scrub, Perspective, Tilt, Float } from '@/components/motion'
+import { Reveal3D, Scrub, Perspective, Tilt } from '@/components/motion'
 import { HeroScene } from './hero-scene'
 import { LogoMarquee, type BrandLogo } from '@/components/lms/logo-marquee'
 import { isWebsite } from '@/lib/app-shell'
@@ -37,7 +37,7 @@ export function HomeHero({ collabs }: { collabs: BrandLogo[] }) {
       <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-[1.02fr_.98fr] xl:gap-16">
           <div className="max-w-2xl">
-            <Reveal3D preset="drop" className="flex items-center gap-3 mb-7" testid="hero-logo">
+            <div className="mb-7 flex items-center gap-3" data-testid="hero-logo">
               <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/15 shadow-xl shadow-black/20">
                 <img src="/logo.png" alt="Carsai LMS" width={40} height={40} className="h-10 w-10 object-contain" />
               </div>
@@ -47,54 +47,44 @@ export function HomeHero({ collabs }: { collabs: BrandLogo[] }) {
                   <LogoMarquee items={collabs} dark speedSec={36} testid="hero-collabs" staticBelow={6} />
                 </div>
               )}
-            </Reveal3D>
+            </div>
 
-            <Reveal3D preset="left" delay={60}>
-              <span className="carsai-eyebrow text-white/80" data-testid="hero-eyebrow">{t('h.eyebrow')}</span>
-            </Reveal3D>
-            <Reveal3D preset="rise" delay={100}>
-              <h1 id="home-hero-title" className="mt-5 max-w-[14ch] text-4xl font-semibold leading-[1.04] tracking-[-.045em] sm:text-5xl lg:text-6xl xl:text-7xl" data-testid="hero-highlight">
-                {t('h.title')}
-                <span aria-hidden className="mt-4 block h-1 w-16 rounded-full bg-primary" />
-              </h1>
-            </Reveal3D>
-            <Reveal3D preset="rise" delay={140}>
-              <p className="mt-6 max-w-xl text-base leading-7 text-stone-300 sm:text-lg sm:leading-8">{t('h.sub')}</p>
-            </Reveal3D>
-            <Reveal3D preset="rise" delay={190}>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base shadow-lg shadow-primary/20" data-testid="hero-courses">
-                  {t('h.cta1')} <ArrowRight className="h-4 w-4" />
+            <span className="carsai-eyebrow text-white/80" data-testid="hero-eyebrow">{t('h.eyebrow')}</span>
+            <h1 id="home-hero-title" className="mt-5 max-w-[14ch] text-4xl font-semibold leading-[1.04] tracking-[-.045em] sm:text-5xl lg:text-6xl xl:text-7xl" data-testid="hero-highlight">
+              {t('h.title')}
+              <span aria-hidden className="mt-4 block h-1 w-16 rounded-full bg-primary" />
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-7 text-stone-300 sm:text-lg sm:leading-8">{t('h.sub')}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base shadow-lg shadow-primary/20" data-testid="hero-courses">
+                {t('h.cta1')} <ArrowRight className="h-4 w-4" />
+              </Button>
+              {profile ? (
+                <Button size="lg" variant="outline" onClick={() => navigateToArea(profile.role)} data-testid="hero-go-dashboard"
+                  className="gap-2 border-white/25 bg-white/[.04] text-base text-white hover:bg-white/10 hover:text-white">
+                  {t(dashKey)} <ArrowRight className="h-4 w-4" />
                 </Button>
-                {profile ? (
-                  <Button size="lg" variant="outline" onClick={() => navigateToArea(profile.role)} data-testid="hero-go-dashboard"
-                    className="gap-2 border-white/25 bg-white/[.04] text-base text-white hover:bg-white/10 hover:text-white">
-                    {t(dashKey)} <ArrowRight className="h-4 w-4" />
-                  </Button>
-                ) : (
-                  <Button size="lg" variant="outline" onClick={() => useApp.getState().navigate('auth', { tab: 'register' })}
-                    className="border-white/25 bg-white/[.04] text-base text-white hover:bg-white/10 hover:text-white">
-                    {t('h.cta2')}
-                  </Button>
-                )}
-                {webSite && (
-                  <Button size="lg" variant="ghost" onClick={() => router.push('/download-app')} data-testid="hero-appdl"
-                    className="gap-2 text-base text-white/75 hover:bg-white/10 hover:text-white">
-                    <Smartphone className="h-4 w-4" /> {t('h.appBtn')}
-                  </Button>
-                )}
-              </div>
-            </Reveal3D>
-            <Reveal3D preset="rise" delay={240}>
-              <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-white/55">
-                <span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4 text-primary" />{t('h.featured')}</span>
-                <span className="hidden h-4 w-px bg-white/20 sm:block" aria-hidden />
-                <span className="inline-flex items-center gap-2"><GraduationCap className="h-4 w-4 text-primary" />{t('h.whyTitle')}</span>
-              </div>
-            </Reveal3D>
+              ) : (
+                <Button size="lg" variant="outline" onClick={() => useApp.getState().navigate('auth', { tab: 'register' })}
+                  className="border-white/25 bg-white/[.04] text-base text-white hover:bg-white/10 hover:text-white">
+                  {t('h.cta2')}
+                </Button>
+              )}
+              {webSite && (
+                <Button size="lg" variant="ghost" onClick={() => router.push('/download-app')} data-testid="hero-appdl"
+                  className="gap-2 text-base text-white/75 hover:bg-white/10 hover:text-white">
+                  <Smartphone className="h-4 w-4" /> {t('h.appBtn')}
+                </Button>
+              )}
+            </div>
+            <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-white/55">
+              <span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4 text-primary" />{t('h.featured')}</span>
+              <span className="hidden h-4 w-px bg-white/20 sm:block" aria-hidden />
+              <span className="inline-flex items-center gap-2"><GraduationCap className="h-4 w-4 text-primary" />{t('h.whyTitle')}</span>
+            </div>
           </div>
 
-          <Reveal3D preset="zoom" delay={180} className="relative mx-auto w-full max-w-[34rem]" testid="hero-biglogo">
+          <Reveal3D preset="zoom" duration={360} once className="relative mx-auto w-full max-w-[34rem]" testid="hero-biglogo">
             <Perspective amount={1400}>
               <Scrub refOverride={heroRef} metric="exit" rotY={[0, -9]} scale={[1, .94]} opacity={[1, .4]} className="relative">
                 <div className="absolute -inset-8 rounded-[2.5rem] bg-primary/15 blur-3xl" aria-hidden />
@@ -103,6 +93,9 @@ export function HomeHero({ collabs }: { collabs: BrandLogo[] }) {
                     <img src="/home/hero-stage.png" alt="Livros, aprendizagem digital e programação numa composição para Carsai LMS" width={1024} height={1024}
                       className="aspect-square w-full rounded-[1.55rem] object-cover" />
                     <div aria-hidden className="absolute inset-x-2 bottom-2 h-1/3 rounded-b-[1.55rem] bg-gradient-to-t from-black/70 to-transparent" />
+                    <div aria-hidden className="pointer-events-none absolute right-5 top-5 z-10 grid h-36 w-24 place-items-center rounded-2xl border border-white/20 bg-stone-950/35 p-2 shadow-2xl shadow-black/40 backdrop-blur-sm">
+                      <img src="/brand/logo-3d-clean.webp" alt="" width={702} height={960} className="h-full w-full object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,.4)]" />
+                    </div>
                     <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4">
                       <div>
                         <span className="mb-2 block text-[10px] font-semibold uppercase tracking-[.2em] text-white/65">Carsai LMS</span>
@@ -114,16 +107,16 @@ export function HomeHero({ collabs }: { collabs: BrandLogo[] }) {
                     </div>
                   </div>
                 </Tilt>
-                <Float amp={5} dur={6.2} className="absolute -left-3 top-[15%] sm:-left-7">
+                <div className="absolute -left-3 top-[15%] sm:-left-7">
                   <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-stone-950/90 px-3 py-2.5 text-xs text-stone-200 shadow-xl backdrop-blur">
                     <Terminal className="h-4 w-4 text-primary" /><span className="font-mono">~/carsai-lab</span>
                   </div>
-                </Float>
-                <Float amp={6} dur={7.1} delay={.7} rot={2} className="absolute -right-2 top-[44%] sm:-right-7">
+                </div>
+                <div className="absolute -right-2 top-[44%] sm:-right-7">
                   <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-stone-950/90 px-3 py-2.5 text-xs text-stone-200 shadow-xl backdrop-blur">
                     <Code2 className="h-4 w-4 text-primary" /><span className="font-mono">{'</>'}</span>
                   </div>
-                </Float>
+                </div>
               </Scrub>
             </Perspective>
           </Reveal3D>
