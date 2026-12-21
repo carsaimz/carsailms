@@ -19,6 +19,44 @@ function EditorialThumb({ src, alt, seed, loading = 'lazy' }: { src?: string | n
   return src ? <img src={src} alt={alt} loading={loading} decoding="async" className="carsai-editorial-thumb" /> : <div className="carsai-editorial-thumb carsai-thumb-fallback" aria-label={alt}><span>carsai / {seed.slice(0, 8)}</span></div>
 }
 
+function HomeAmbientMesh() {
+  const meshRef = React.useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const mesh = meshRef.current
+    const host = mesh?.closest<HTMLElement>('.carsai-home-hero')
+    if (!mesh || !host || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let frame = 0
+    let targetX = 0
+    let targetY = 0
+    const render = () => {
+      frame = 0
+      mesh.style.setProperty('--mesh-x', `${targetX}px`)
+      mesh.style.setProperty('--mesh-y', `${targetY}px`)
+    }
+    const onMove = (event: PointerEvent) => {
+      const rect = host.getBoundingClientRect()
+      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 28
+      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 22
+      if (!frame) frame = window.requestAnimationFrame(render)
+    }
+    const onLeave = () => {
+      targetX = 0
+      targetY = 0
+      if (!frame) frame = window.requestAnimationFrame(render)
+    }
+    host.addEventListener('pointermove', onMove, { passive: true })
+    host.addEventListener('pointerleave', onLeave, { passive: true })
+    return () => {
+      host.removeEventListener('pointermove', onMove)
+      host.removeEventListener('pointerleave', onLeave)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  return <div ref={meshRef} className="carsai-home-ambient" aria-hidden="true" />
+}
+
 function CourseCard({ course, index, onOpen }: { course: CourseFull; index: number; onOpen: (id: string) => void }) {
   const level = course.level === 'beginner' ? 'Iniciante' : course.level === 'advanced' ? 'Avançado' : 'Intermédio'
   return <article className="carsai-course-card">
@@ -50,7 +88,7 @@ export function HomePage() {
   const instructors = useMemo(() => new Set((courses || []).map((course) => course.instructor_name).filter(Boolean)).size, [courses])
   const dashboard = profile ? (profile.role === 'admin' ? 'admin/dashboard' : profile.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard') : ''
   return <div className="carsai-home carsai-public-surface">
-    <section className="carsai-home-hero"><div className="carsai-home-hero-shell"><div className="carsai-home-copy"><span className="carsai-kicker">{t('h.eyebrow')}</span><h1>Aprende a construir o teu próximo passo.</h1><p>{t('h.sub')}</p><div className="carsai-home-actions"><button className="carsai-action carsai-action-primary" onClick={() => navigate('courses')}>{t('h.cta1')} <ArrowRight aria-hidden="true" /></button><button className="carsai-action carsai-action-quiet" onClick={() => navigate('lab')}><FlaskConical aria-hidden="true" /> Abrir o Lab</button>{profile ? <button className="carsai-action carsai-action-quiet" onClick={() => navigate(dashboard)}>{t(profile.role === 'admin' ? 'h.goDashAdmin' : profile.role === 'instructor' ? 'h.goDashInstructor' : 'h.goDashStudent')} <ArrowRight aria-hidden="true" /></button> : <button className="carsai-action carsai-action-quiet" onClick={() => navigate('auth', { tab: 'register' })}>{t('h.cta2')}</button>}</div><div className="carsai-hero-note"><span /> Cursos · prática · certificado <span className="carsai-hero-note-rule" /> Moçambique / PALOP</div></div><div className="carsai-hero-object" aria-hidden="true"><div className="carsai-hero-object-mark"><Code2 /><span>build / learn</span></div><div className="carsai-hero-object-line" /></div></div></section>
+    <section className="carsai-home-hero"><HomeAmbientMesh /><div className="carsai-home-hero-shell"><div className="carsai-home-copy"><span className="carsai-kicker">{t('h.eyebrow')}</span><h1>Aprende a construir o teu próximo passo.</h1><p>{t('h.sub')}</p><div className="carsai-home-actions"><button className="carsai-action carsai-action-primary" onClick={() => navigate('courses')}>{t('h.cta1')} <ArrowRight aria-hidden="true" /></button><button className="carsai-action carsai-action-quiet" onClick={() => navigate('lab')}><FlaskConical aria-hidden="true" /> Abrir o Lab</button>{profile ? <button className="carsai-action carsai-action-quiet" onClick={() => navigate(dashboard)}>{t(profile.role === 'admin' ? 'h.goDashAdmin' : profile.role === 'instructor' ? 'h.goDashInstructor' : 'h.goDashStudent')} <ArrowRight aria-hidden="true" /></button> : <button className="carsai-action carsai-action-quiet" onClick={() => navigate('auth', { tab: 'register' })}>{t('h.cta2')}</button>}</div><div className="carsai-hero-note"><span /> Cursos · prática · certificado <span className="carsai-hero-note-rule" /> Moçambique / PALOP</div></div><div className="carsai-hero-object" aria-hidden="true"><div className="carsai-hero-object-mark"><img className="carsai-hero-3d-logo" src="/brand/logo-3d.png" alt="" /><span>build / learn</span></div><div className="carsai-hero-object-line" /></div></div></section>
     <div className="carsai-ad-rail"><AdSlot placement="home_top" /><ExternalAdSlot placement="home_top" /></div>
     <section className="carsai-metrics-section" aria-label="Estatísticas da plataforma"><div className="carsai-section-shell carsai-metrics-grid"><Metric icon={BookOpen} value={stats?.published_courses ?? null} label={t('h.statsCourses')} /><Metric icon={Users} value={stats?.students ?? null} label={t('h.statsStudents')} /><Metric icon={GraduationCap} value={instructors || null} label={t('h.statsInstructors')} /><Metric icon={Award} value={stats?.certificates ?? null} label={t('h.statsCert')} /></div></section>
     <LearningPath />
