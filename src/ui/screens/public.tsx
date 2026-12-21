@@ -378,7 +378,7 @@ export function BlogPage() {
     <div className="wrap band">
       <Fio idx="01" title={t('n.blog') || 'Blogue'} />
       <p className="t-body mb-3" style={{ maxWidth: 560 }}>{t('bl.sub') || 'Notas de campo sobre aprender, ensinar e construir com o que se aprende.'}</p>
-      <div style={{ maxWidth: 380, marginBottom: 24 }}><SearchBox value={q} onChange={setQ} placeholder={t('c.searchPh') || 'Pesquisar…'} /></div>
+      <div style={{ maxWidth: 380, marginBottom: 24 }}><SearchBox value={q} onChange={setQ} placeholder={t('blog.searchPh') || 'Pesquisar no blog…'} /></div>
       {!posts ? <Loading /> : rows.length === 0
         ? <Empty title={t('bl.empty') || 'Sem artigos por agora'} />
         : (

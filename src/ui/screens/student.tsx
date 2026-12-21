@@ -750,7 +750,6 @@ export type StudentScreensMap = {
   CourseCertificatePrintPage: typeof CourseCertificatePrintPage
 }
 
-void Filter
 void CourseCard
 void Clock
 void Wallet

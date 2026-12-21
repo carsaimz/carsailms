@@ -3281,4 +3281,5 @@ export const PT: Dict = {
   'docs.offline.b1': 'No leitor de aulas, clica «Guardar para offline» — a aula fica disponível sem internet. O ícone offline na barra lateral abre a lista do que está guardado.',
   'docs.offline.h2': 'Sincronizar o progresso',
   'docs.offline.b2': 'Quando a internet volta, o progresso e as notas feitas offline sincronizam automaticamente com a tua conta — nada se perde.',
+  'blog.searchPh': 'Pesquisar no blog…',
 }
