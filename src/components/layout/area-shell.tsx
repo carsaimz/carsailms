@@ -185,7 +185,6 @@ export function AreaShell({ area, items, children }: {
       {!miniMode && (
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-semibold text-sidebar-foreground">{t(theme.titleKey)}</span>
-          <span className="block truncate text-[11px] text-sidebar-foreground/55">{profile?.full_name}</span>
         </span>
       )}
     </span>
