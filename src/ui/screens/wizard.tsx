@@ -127,5 +127,4 @@ export function WizardPage() {
   )
 }
 
-void profile
 void cx

@@ -752,7 +752,6 @@ export type StudentScreensMap = {
 
 void Filter
 void CourseCard
-void confirm
 void Clock
 void Wallet
 void BookOpen

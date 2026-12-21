@@ -87,4 +87,3 @@ export function SettingsPage({ area }: { area?: string }) {
 void Fio
 void Field
 void cx
-void busy

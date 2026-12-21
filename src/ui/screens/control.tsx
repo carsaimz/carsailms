@@ -99,4 +99,3 @@ void Input
 void RefreshCw
 void fmtDate
 void fmtDateTime
-void Database
