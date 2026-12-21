@@ -359,7 +359,7 @@ kbd { font-family: var(--mono); font-size: 0.72rem; border: 1px solid var(--line
 .brand-word { font-family: var(--sans); font-weight: 800; font-size: 1.02rem; letter-spacing: 0.14em; color: var(--ink); line-height: 1.1; }
 .brand-sub { font-size: 0.58rem; letter-spacing: 0.26em; color: var(--coral-ink); font-weight: 700; display: block; }
 .site-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-.site-nav a, .site-nav button { padding: 8px 12px; font-size: 0.88rem; font-weight: 600; color: var(--ink-soft); border-radius: var(--r1); transition: color var(--fast), background var(--fast); }
+.site-nav a, .site-nav button { padding: 8px 12px; font-size: 0.88rem; font-weight: 600; color: var(--ink-soft); border-radius: var(--r1); transition: color var(--fast), background var(--fast); white-space: nowrap; }
 .site-nav a:hover, .site-nav button:hover { color: var(--ink); background: var(--paper-sunken); }
 .site-nav a.on { color: var(--coral-ink); }
 .head-actions { display: flex; align-items: center; gap: var(--s2); flex: none; margin-left: auto; }

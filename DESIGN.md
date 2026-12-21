@@ -1,28 +1,34 @@
 # Carsai LMS — Decisões de design do novo front-end
 
-Front-end 100% novo, escrito do zero sobre o mesmo backend (rotas API, Supabase, lógica de dados intactas). Nada de código, classes, estruturas ou composições da versão anterior foi reaproveitado.
+Front-end 100% novo, escrito do zero sobre o mesmo backend (rotas API, Supabase, lógica de dados intactas). Nenhum ficheiro, classe, árvore de componentes ou decisão visual da versão anterior sobreviveu — `src/components/` (138 ficheiros) e `src/hooks/` foram removidos do repositório.
 
-## Conceito — «Selo & Arco»
+## Conceito — «Papel & Coral»
 
-A escola como **editorial impresso africano**: papel creme quente, tinta preta profunda, vermelhão da marca aplicado como **selos** (carimbos circulares) e **arcos** (portais — a porta de entrada do saber) como assinatura geométrica. Títulos e números em serif (Fraunces); corpo em Inter. Tátil, generoso, digno — sem degradês, sem glass, sem símbolos de programação, sem numeração decorativa.
+A escola como **publicação impressa**: papel mineral quente como superfície, tinta escura para leitura, e **uma** cor de sinal — coral — reservada para acções, rotas e progresso. A linguagem segue o protótipo de referência (design fornecido pelo dono): serifa nos títulos e nos números de secção, eyebrows minúsculos em maiúsculas com espaçamento largo, fios de 1px a dividir secções, cartões planos com fio (sem sombra pesada), notas flutuantes sobre as imagens e numeração editorial (`01`, `02`) a ordenar a página.
 
 ## Porquê estas decisões
 
-- **Paleta**: vermelho é a cor primária da marca (exigência do dono), preto a secundária. O fundo nunca é branco clínico: papel creme quente (`oklch 0.965 0.014 84`) com tinta quente (`oklch 0.175`) — no escuro, tinta profunda com texto creme. Cores de apoio (dourado, verde-floresta) só em pontos específicos (selos de área, estados).
-- **Contraste não negociável**: nenhuma superfície clara tem texto claro. As bandas escuras (`ink-band`, `carsai-strip`, rodapé, sidebar de área) são **sempre** tinta nos dois modos, com texto creme explícito — o erro histórico de "branco sobre claro" é impossível por construção.
-- **Arcos**: substituem as hairlines sharp do design anterior pela forma oposta — cartões com topo em portal (`arch-card`), janelas de imagem em arco (`arch-frame`), arcos flutuantes de fundo. Diferença estrutural visível à primeira vista.
-- **Selos**: substituem réguas e quadrados por carimbos circulares (marca, contadores, ícones de pilares) — assinatura de identidade repetida com ritmo.
-- **Tipografia**: Fraunces (opsz 9..144) nos títulos/números dá voz editorial e acadêmica; Inter mantém a UI legível. Hierarquia por tamanho/peso/serif, nunca por decoração.
-- **Catálogo, não vitrine**: a home mostra **todos** os cursos em grelha com janelas em arco — fim de carris de 3.
-- **Sidebar de área sempre em tinta**: contrasta com o papel do conteúdo e resolve a legibilidade em ambos os modos; identidade de cada área por selo com tinta própria (vermelho=admin, dourado=formador, verde=estudante, ardósia=organização, turquesa=parceiro).
-- **3D**: mantido apenas como ambiente de luz abstrata (orbes/anéis) no fundo das áreas, só desktop com rato fino, `pointer-events: none`, oculto no telemóvel e no modo leve; o herói passou a composição CSS/SVG (nicho em arco + selo) — mais leve e sem dependência de imagem.
-- **Ritmo da home**: portal (herói) → números em banda de tinta → catálogo completo → pilares em arco → artigos → portal final de tinta → patrocinadores, com slots de anúncio nos mesmos pontos (monetização intacta).
+- **Paleta**: papel `#F7F3EC` (fundo) e `#F4F0E8` (sunken), tinta `#252A28`, coral `#F06A4E` como ÚNICA cor de acção; oliva `#A9B87A` (sucesso), lavanda `#C9BFEA` (equilíbrio) e âmbar só em reputação. Menos cores = mais hierarquia.
+- **Tipografia**: Georgia/Iowan (serif de sistema, zero fontes remotas — a página abre com a pilha do dispositivo) nos títulos, números e citações; sans de sistema na interface. Sem webfonts = carregamento instantâneo em qualquer rede moçambicana.
+- **Composição**: conteúdo num só eixo central; faixas full-width alternam papel/papel-sunken/tinta para criar ritmo sem caixas. Números de secção em serif cor de coral dão ordem de leitura.
+- **Assinatura geométrica**: arcos concêntricos gerados (SVG) nas capas de curso e no herói — abstracto, sem símbolos de programação, sem placeholder; cada curso recebe uma variante de cor pela categoria.
+- **Áreas autenticadas**: sidebar de papel (não tinta) com grupos editoriais (Principal / Formação / Comunidade / Recompensas / Conta), item activo marcado por régua coral à esquerda; cartões de estatística com filete de cor no topo.
+- **Acessibilidade**: foco visível, `aria-label` em todo o controlo de ícone, contraste AA nos pares papel/tinta e coral/tinta.
+- **Responsividade**: grelhas colapsam 3→2→1, sidebar vira empilhada com barra de topo, herói passa a coluna única — verificado em 1440px e 390px.
 
-## Arquitetura
+## Arquitectura
 
-- `src/app/globals.css` — sistema único de estilo (tokens + base + classes da casa). Nenhuma camada externa.
-- `src/components/layout/header-footer.tsx` — chrome público novo (faixa de tinta + barra de papel + gaveta em secções + rodapé com arcos).
-- `src/components/layout/area-shell.tsx` — shell de áreas novo (sidebar em tinta + header de papel com selo).
-- `src/components/home/*` — landing nova (hero, stats, catálogo, pilares, artigos, CTA).
-- Views (`src/components/views/*`) — templates reescritos; lógica, i18n, testids e dados preservados.
-- Limpesa: screenshots antigos, `supabase/schema.sql` + migrações e imagens de palco removidos; `unique-design-3.css` e 3D do herói (`logo-3d.tsx`, `hero-scene.tsx`) eliminados.
+- `src/ui/` — a totalidade do novo front-end: `App.tsx` (router com URLs reais sobre History API), `shells.tsx` (cabeçalho/rodapé público + moldura de áreas + chatbot), `nav.tsx` (dados de navegação das 5 áreas), `pieces.tsx` (primitivas: Botão, Painel, Fio, Select, Tabs, Tabela…), `brand.tsx` (marca + símbolos), `course-bits.tsx` (capas geridas), `data.ts` (helpers de formatação), `screens/` (25 ecrãs: públicos, autenticação, aluno, formador, admin, organização, parceiro…).
+- Code-splitting: aterragem + público no bundle inicial; cada área é chunk preguiçoso.
+- i18n: todas as strings via `t()` — 628 chaves novas adicionadas a `dict-pt.ts` (incl. conteúdo real da documentação); as outras línguas caem no fallback pt.
+- Backend intocado: `src/app/api/*`, `src/lib/server-db`, stores e plataformas mantidos; apenas o alvo `@/ui/App` substituiu o antigo `@/components/app-root`.
+
+## Limpeza executada (registo)
+
+- Removidos do repositório: `src/components/` (138 ficheiros — antigo front-end), `src/hooks/` (2), `assets/`, `desktop/`, `res/` (imagens/splash de builds nativas), `components.json`, logos antigos (`logo.png`, `logo-black.png`, `logo-white-orange.jpg`, SVGs antigos), `desktop/main.js` + `desktop/package.json`.
+- Sem ficheiros `.sql` no repositório (referência a `supabase/schema.sql` no `next.config` é residuária e não existe).
+- Imagens restantes: apenas as funcionais regeneradas na nova identidade (ícones PWA, favicon, og-image, carimbos oficiais de certificados e fonte de assinatura).
+
+## Verificação
+
+Ciclo git push → GitHub Actions → Vercel → capturas em 1440px e 390px após cada entrega. Rotas públicas, autenticação (registo + login), painel do estudante e documento de verificação testados ao vivo, sem erros de consola.
