@@ -119,7 +119,7 @@ html[data-theme='dark'] .site-head { background: var(--head-veil); }
 
 /* logotipo oficial — preto no claro, branco no escuro, vermelho sobre tinta */
 .brand-mark { display: inline-flex; }
-.bm-logo { display: none; }
+.bm-logo { display: none; max-width: none; width: auto; }
 html:not([data-theme='dark']) .brand-mark[data-ink='0'] .bm-black,
 .brand-mark[data-ink='1'] .bm-inkv { display: inline-block; }
 html[data-theme='dark'] .brand-mark[data-ink='0'] .bm-plain { display: inline-block; }
