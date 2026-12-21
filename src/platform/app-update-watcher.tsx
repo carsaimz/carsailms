@@ -1,4 +1,4 @@
-// Carsai LMS — v2.117.0: VIGIA de actualizações da APP (global)
+// Carsai Academy — vigia de actualizações da APP (plataforma, UI nova)
 // PT: Nas apps (Electron/Android) verifica actualizações AO ABRIR (em segundo
 //     plano, 8 s depois do arranque) e DEPOIS A CADA 30 MINUTOS (regra: «assim
 //     que houver, deve notificar (através de um diálogo)… verificação periódica
@@ -14,10 +14,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+import { Btn, Modal } from '@/ui/pieces'
 import { Download, Globe, RefreshCw } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { APP_BUNDLE } from '@/lib/app-shell'
@@ -119,25 +116,20 @@ export default function AppUpdateWatcher() {
 
   if (!avail) return null
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) setAvail(null) }}>
-      <DialogContent className="max-w-md" data-testid="app-update-dialog">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><RefreshCw className="w-4 h-4 text-orange-500" /> {t('upd.title')}</DialogTitle>
-          <DialogDescription>
-            {t('upd.desc').replace('{v}', avail.version)}
-            {avail.size ? ` (${Math.max(1, Math.round((avail.size || 0) / 1024 / 1024))} MB)` : ''}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="ghost" onClick={() => setAvail(null)} data-testid="app-update-later">{t('upd.later')}</Button>
-          <Button variant="outline" onClick={() => { openWebDownload(); setAvail(null) }} data-testid="app-update-web">
-            <Globe className="w-4 h-4 mr-1.5" /> {t('upd.openWeb')}
-          </Button>
-          <Button className="bg-orange-600 hover:bg-orange-700" onClick={download} disabled={busy} data-testid="app-update-download">
-            <Download className="w-4 h-4 mr-1.5" /> {t('upd.downloadNow')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal
+      open
+      onClose={() => setAvail(null)}
+      title={<span className="row" style={{ gap: 8 }}><RefreshCw size={16} className="coral" /> {t('upd.title')}</span>}
+      foot={<>
+        <Btn v="ghost" onClick={() => setAvail(null)} data-testid="app-update-later">{t('upd.later')}</Btn>
+        <Btn v="out" onClick={() => { openWebDownload(); setAvail(null) }} data-testid="app-update-web" icon={<Globe size={14} />}>{t('upd.openWeb')}</Btn>
+        <Btn v="coral" onClick={download} disabled={busy} data-testid="app-update-download" icon={<Download size={14} />}>{t('upd.downloadNow')}</Btn>
+      </>}
+    >
+      <p className="t-body">
+        {t('upd.desc').replace('{v}', avail.version)}
+        {avail.size ? ` (${Math.max(1, Math.round((avail.size || 0) / 1024 / 1024))} MB)` : ''}
+      </p>
+    </Modal>
   )
 }

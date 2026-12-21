@@ -25,7 +25,7 @@
 import { useEffect } from 'react'
 import { useApp } from '@/store/app'
 import { injectHtml } from '@/lib/inject-head'
-import { adsAudienceAllowed } from '@/components/ads-network-scripts'
+import { adsAudienceAllowed } from '@/platform/ads-network-scripts'
 
 export default function AnalyticsScripts() {
   const { profile, cosmetics, settings, sessionLoaded, settingsLoaded } = useApp()

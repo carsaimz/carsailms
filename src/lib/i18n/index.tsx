@@ -10,7 +10,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { DICTS, hasDict, PT } from './dicts-client'
 import { ensureDict } from './dicts-loaders'
 import { useApp } from '@/store/app'
-import ManualTranslateBridge from '@/components/lms/manual-translate'
+import ManualTranslateBridge from '@/platform/manual-translate'
 
 export interface LangInfo { code: string; name: string; native: string; rtl: boolean; flag: string }
 

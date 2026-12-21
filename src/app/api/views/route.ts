@@ -8,7 +8,7 @@ import { ensureCalendarReminders } from '@/lib/calendar-reminders' // v2.51: lem
 import { healCourseTypeColumn } from '@/lib/sql-heal' // v2.178: auto-reparação da coluna courses.course_type
 import { fetchVerifyCertificate } from '@/lib/verify-cert' // v2.125: dados públicos do certificado (partilhados com /api/certificates/pdf)
 import type { Profile, Course, Lesson, Enrollment, Payment, Post, Ticket, Review, Certificate, Conversation, Message, Quiz, QuizQuestion, ProfileCover } from '@/lib/types'
-import type { AvatarFrame } from '@/components/lms/shared'
+import type { AvatarFrame } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
 
