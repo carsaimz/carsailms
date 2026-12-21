@@ -2,7 +2,7 @@
 // Estrutura nova: o cabeçalho é uma faixa de leitura com fio inferior; a área
 // interna usa margem editorial (sidebar de papel, sem caixas escuras).
 'use client'
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useApp, urlFor, areaForRole } from '@/store/app'
 import { useI18n, LANGS } from '@/lib/i18n'
 import { api } from '@/lib/client'

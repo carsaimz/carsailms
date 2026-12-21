@@ -117,15 +117,24 @@ export function PremiumPage() {
 
 /* ─── FAQ ────────────────────────────────────────────────────────────────── */
 export function FaqPage() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const items = useMemo(() => {
-    const data = (FAQ_DATA || []) as Array<{ q?: string; a?: string; question?: string; answer?: string }>
-    return data.map((d) => ({ q: d.q || d.question || '', a: d.a || d.answer || '' }))
+    /** FaqItem.q/.a são Record<FaqLang,string> — resolver para a língua activa. */
+    const L = (v: unknown): string => {
+      if (typeof v === 'string') return v
+      if (v && typeof v === 'object') {
+        const rec = v as Record<string, string>
+        return rec[lang] || rec.pt || Object.values(rec)[0] || ''
+      }
+      return ''
+    }
+    const data = (FAQ_DATA || []) as Array<Record<string, unknown>>
+    return data.map((d) => ({ q: L(d.q ?? d.question), a: L(d.a ?? d.answer) }))
       .filter((d) => d.q)
       .filter((d) => !q.trim() || `${d.q} ${d.a}`.toLowerCase().includes(q.toLowerCase()))
-  }, [q])
+  }, [q, lang])
   return (
     <div className="wrap band wrap-narrow" style={{ display: 'block' }}>
       <Fio idx="01" title={t('n.faq') || 'Perguntas frequentes'} />
