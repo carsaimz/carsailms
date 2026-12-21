@@ -178,8 +178,10 @@ export function DocsPage() {
         </nav>
         <div>
           {DOC_SECTIONS.filter((s) => s === active).map((s) => {
-            const blocks = [1, 2, 3, 4].map((i) => ({ h: t(`${s}.h${i}`), b: t(`${s}.b${i}`) })).filter((x) => x.h !== `${s}.h1` && x.h !== `${s}.h1`)
-            const realBlocks = blocks.filter((x) => x.h && x.h !== `${s}.h2` && x.h !== `${s}.h3` && x.h !== `${s}.h4`)
+            // Bloco só entra se existir de verdade — t devolve a própria chave quando falta.
+            const realBlocks = [1, 2, 3, 4]
+              .map((i) => ({ h: t(`${s}.h${i}`), b: t(`${s}.b${i}`) }))
+              .filter((x) => x.h && x.h !== `${s}.h1` && x.h !== `${s}.h2` && x.h !== `${s}.h3` && x.h !== `${s}.h4` && !x.h.startsWith(`${s}.`))
             return (
               <div key={s} className="stack-lg">
                 <h2 className="t-h2">{t(s)}</h2>
