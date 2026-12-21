@@ -1445,3 +1445,42 @@ html.lite .animate-spin {
 @media (max-width: 640px) {
   [data-slot="card"] { gap: 1rem; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   ÁREAS AUTENTICADAS — «Papel & Coral» em toda a app (v3.0.0)
+   O escopo é a shell das áreas (AreaShell: admin/formador/estudante/
+   instituição/parceiro). As páginas públicas já usam as assinaturas
+   (.carsai-display, .carsai-eyebrow, …) no JSX; aqui a mesma linguagem
+   editorial chega às áreas SEM tocar no JSX de cada página:
+   • títulos h1-h3 em serifa institucional (mesma pilha do .carsai-display)
+   • números de display (tabular-nums ≥ text-2xl) em serifa com dígitos
+     tabulares — estatísticas e carteira leem-se como números impressos
+   • parágrafos de lead (primeiro <p> após h1) em tom de papel/antigo
+   Tudo em CSS puro: zero JSX, zero risco funcional.
+   ════════════════════════════════════════════════════════════════════════ */
+.carsai-area-editorial h1,
+.carsai-area-editorial h2,
+.carsai-area-editorial h3 {
+  font-family: var(--font-editor-custom, Georgia, 'Iowan Old Style', 'Lora', 'Merriweather', serif);
+  letter-spacing: -0.015em;
+}
+.carsai-area-editorial h1 { font-weight: 700; }
+.carsai-area-editorial h2 { font-weight: 600; }
+.carsai-area-editorial h3 { font-weight: 600; }
+/* Números de estatística em tamanho de display → serifa editorial */
+.carsai-area-editorial .text-2xl.tabular-nums,
+.carsai-area-editorial .text-3xl.tabular-nums,
+.carsai-area-editorial .text-4xl.tabular-nums,
+.carsai-area-editorial .text-5xl.tabular-nums {
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+}
+/* O parágrafo de entrada (logo a seguir ao h1) ganha o tom de «lead» editorial */
+.carsai-area-editorial h1 + p {
+  color: var(--muted-foreground);
+}
+/* No modo escuro a serifa mantém o contraste do papel sobre tinta */
+.dark .carsai-area-editorial h1,
+.dark .carsai-area-editorial h2,
+.dark .carsai-area-editorial h3 { color: inherit; }

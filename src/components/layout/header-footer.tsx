@@ -275,7 +275,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b bg-background/85 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-50 border-b bg-background pt-[env(safe-area-inset-top)]">
         {/* v2.173 (EQ): hairline institucional da marca — assinatura do redesign */}
         <div aria-hidden className="h-[3px] w-full bg-gradient-to-r from-primary via-rose-500 to-primary opacity-80" />
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
@@ -326,7 +326,9 @@ export function Header() {
       </header>
 
       {/* overlay + sidebar offcanvas pública (direita) — FORA do <header>:
-          o backdrop-blur do header torna-o containing block dos fixed descendentes */}
+          o overlay tem z-40 e o cabeçalho z-50 — o cabeçalho fica VISÍVEL
+          (fundo sólido, sem backdrop-filter: o blur + scroll-lock do Radix
+          fazia o cabeçalho desaparecer no telemóvel — relatório do dono) */}
       <div
         className={cn('fixed inset-0 z-40 bg-black/50 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
         onClick={() => setOpen(false)}
