@@ -105,7 +105,7 @@ const MOVE_ASIDE = [
 
 /** variante do catch-all para export estático (só a raiz; navegação via hash) */
 const CATCH_ALL = path.join(ROOT, 'src/app/[[...slug]]/page.tsx')
-const PAGE_WEB = `import AppRoot from '@/components/app-root'
+const PAGE_WEB = `import AppRoot from '@/ui/App'
 
 // Rota catch-all opcional: serve TODAS as URLs reais (/courses, /admin, /student/..., ...)
 // sem quebrar as rotas específicas /c/[slug] (Next dá prioridade às rotas estáticas/dinâmicas).
@@ -113,7 +113,7 @@ export default function Page() {
   return <AppRoot />
 }
 `
-const PAGE_APP = `import AppRoot from '@/components/app-root'
+const PAGE_APP = `import AppRoot from '@/ui/App'
 
 // v2.27 — build de export da app nativa: só a raiz é gerada; a navegação corre
 // no fragmento (#/rota) dentro do WebView local. No site, tudo sob pedido.

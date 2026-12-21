@@ -30,7 +30,7 @@ import { HomePage } from '@/ui/screens/home'
 import {
   CoursesPage, CourseDetailPage, BlogPage, PostDetailPage, AboutPage, ContactPage,
   StaticPage, VerifyPage, BecomeInstructorPage,
-  TestimonialsPage, PartnersPage, DonatePage, ToolsPage, RankingPage, PremiumPage,
+  TestimonialsPage, PartnersPage, DonatePage,
   InstructorProfilePage,
 } from '@/ui/screens/public'
 import { AuthPage, ResetPasswordPage } from '@/ui/screens/auth'
@@ -39,6 +39,7 @@ import { WizardPage } from '@/ui/screens/wizard'
 import { OfflineReaderPage } from '@/ui/screens/offline'
 import {
   FaqPage, DocsPage, LabPage, InvoicePage, MaintenancePage, MaintenanceAdminBar,
+  ToolsPage, RankingPage, PremiumPage,
 } from '@/ui/screens/extras'
 
 // ─── loaders estáveis (import() em cache após a 1.ª resolução) ──────────────
