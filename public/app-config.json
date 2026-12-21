@@ -1,6 +1,6 @@
 {
   "_note": "Gerado no build por scripts/gen-app-config.mjs — NÃO editar à mão. Valores PÚBLICOS por design (ids Firebase, Supabase anon); segredos nunca entram aqui.",
-  "generated_at": "2026-12-20T17:02:09.950Z",
+  "generated_at": "2026-12-21T01:54:35.190Z",
   "supabase": {
     "url": "",
     "anonKey": ""

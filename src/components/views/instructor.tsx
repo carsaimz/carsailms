@@ -25,7 +25,8 @@ import { useI18n } from '@/lib/i18n'
 import { MessagesChat } from '@/components/messages/chat-core'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, rawFileToBase64, youtubeEmbed } from '@/lib/client'
-import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
+import { B64Image, RichEditor, RichContent, Loading } from '@/components/lms/shared'
+import { Reveal3D } from '@/components/motion'
 // v2.144 (AY): carteirinha digital do membro — o formador também tem a sua
 import { MemberCardTeaser } from '@/components/lms/my-card'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
@@ -41,6 +42,72 @@ import { CERT_MOTIFS } from '@/lib/cert-motifs'
 // v2.169 (EM): tipos de curso — padrão (aulas fixas) vs. ao vivo (agendado)
 import { courseTypeOf } from '@/lib/live-course'
 import { CertMotifPreview } from '@/components/lms/cert-preview'
+
+// ─── SELO & ARCO — blocos locais de apresentação (zero lógica de negócio) ────
+
+/** Cartão de estatística editorial: superfície de papel + selo de ícone + numeral serif. */
+function DashStat({ icon: Icon, label, value, tone = 'primary' }: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  value: string | number
+  tone?: 'primary' | 'green' | 'amber' | 'red' | 'violet'
+}) {
+  const tones: Record<string, string> = {
+    primary: 'seal',
+    green: 'grid place-items-center rounded-full bg-emerald-600 text-white',
+    amber: 'grid place-items-center rounded-full bg-amber-500 text-white',
+    red: 'grid place-items-center rounded-full bg-rose-600 text-white',
+    violet: 'grid place-items-center rounded-full bg-violet-600 text-white',
+  }
+  return (
+    <div className="carsai-surface carsai-surface-hover">
+      <div className="p-4 sm:p-5 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-3 min-w-0">
+          <p className="carsai-label">{label}</p>
+          <span className={`w-9 h-9 shrink-0 ${tones[tone]}`}><Icon className="w-4 h-4" /></span>
+        </div>
+        <p className="stat-num text-3xl leading-none break-words">{value}</p>
+      </div>
+    </div>
+  )
+}
+
+/** Estado vazio da casa: selo vazado + título serif + texto. */
+function SealEmpty({ icon: Icon, title, text, action }: {
+  icon: React.ComponentType<{ className?: string }>
+  title: string
+  text?: string
+  action?: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 text-center py-14 px-6">
+      <span className="seal-outline w-14 h-14"><Icon className="w-6 h-6" /></span>
+      <p className="font-display font-bold text-lg">{title}</p>
+      {text ? <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">{text}</p> : null}
+      {action ? <div className="pt-1">{action}</div> : null}
+    </div>
+  )
+}
+
+/** Cabeçalho editorial: sobretítulo + título serif + ações à direita. */
+function PageHead({ eyebrow, title, sub, actions }: { eyebrow: string; title: string; sub?: string; actions?: React.ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="space-y-2 min-w-0">
+        <p className="eyebrow">{eyebrow}</p>
+        <h1 className="carsai-h2">{title}</h1>
+        {sub ? <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">{sub}</p> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </header>
+  )
+}
+
+/** Célula de cabeçalho de tabela em sobretítulo (overline). */
+function TH({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <th className={`px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground ${className}`}>{children}</th>
+}
+
 
 /** v2.21: conversão ISO ↔ formato de <input type="datetime-local"> */
 export function toLocalInput(iso?: string | null): string {
@@ -162,7 +229,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
 }) {
   return (
     <Dialog open={!!state} onOpenChange={(o) => !o && setState(null)}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl rounded-2xl">
         <DialogHeader><DialogTitle>{state?.id ? t('c.edit') : t('in.addLesson')}</DialogTitle></DialogHeader>
         {state && (
           <div className="space-y-4">
@@ -178,8 +245,8 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
               {courseType === 'live' ? (
                 /* v2.169 (EM): curso «live» — o tipo da aula é FIXO em «ao vivo» */
                 <div><Label>{t('in.lessonType')}</Label>
-                  <div className="mt-1.5 border rounded-lg px-3 py-2.5 text-sm bg-secondary/40 flex items-center gap-2">
-                    <Video className="w-4 h-4 text-violet-600 shrink-0" /> {t('lty.live')}
+                  <div className="mt-1.5 border rounded-xl px-3 py-2.5 text-sm bg-secondary/40 flex items-center gap-2">
+                    <Video className="w-4 h-4 text-primary shrink-0" /> {t('lty.live')}
                     <span className="text-[11px] text-muted-foreground">· {t('cty.lockedLive')}</span>
                   </div></div>
               ) : (
@@ -228,7 +295,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
                     <Button type="button" variant="outline" size="sm" onClick={() => setSubsList([...subsList, { lang: 'pt', label: 'Português', src: '' }])}>
                       <Plus className="w-4 h-4 mr-1.5" /> {t('in.addSubtitle')}
                     </Button>
-                    <label className="flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-secondary/60 text-xs">
+                    <label className="flex items-center gap-1.5 border rounded-full px-3 py-1.5 cursor-pointer hover:bg-secondary/60 text-xs">
                       <Upload className="w-3.5 h-3.5" /> {t('in.uploadVtt')}
                       <input type="file" accept=".vtt,text/vtt" className="hidden" onChange={async (e) => {
                         const f = e.target.files?.[0]; if (!f) return
@@ -276,7 +343,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
             )}
             {state.lesson_type === 'pdf' && (
               <div><Label>{t('in.pdfFile')}</Label>
-                <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+                <label className="mt-1.5 flex items-center gap-2 border rounded-xl px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
                   <Upload className="w-4 h-4" /><span className="truncate">{state.pdf_base64 ? '✓ PDF carregado' : 'PDF (máx. 10MB)'}</span>
                   <input type="file" accept="application/pdf" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setState({ ...state, pdf_base64: await fileToBase64(f) }) }} />
                 </label></div>
@@ -311,8 +378,8 @@ export function RubricEditor({ rubric, onChange, t }: {
   const rows = rubric || []
   const total = rows.reduce((s, c) => s + (Number(c.max) || 0), 0)
   return (
-    <div className="border rounded-xl p-3 space-y-2" data-testid="rubric-editor">
-      <p className="text-sm font-medium flex items-center gap-1.5"><ClipboardCheck className="w-4 h-4 text-orange-600" /> {t('asg.rubric')}</p>
+    <div className="rounded-2xl border p-4 space-y-2 bg-secondary/30" data-testid="rubric-editor">
+      <p className="text-sm font-medium flex items-center gap-1.5"><ClipboardCheck className="w-4 h-4 text-primary" /> {t('asg.rubric')}</p>
       <p className="text-xs text-muted-foreground">{t('asg.rubricHint')}</p>
       {rows.map((c, i) => (
         <div key={c.id || i} className="flex gap-2 items-center">
@@ -383,14 +450,14 @@ export function GradingDialogShared({ state, setState, t, onSaved }: {
   }
   return (
     <Dialog open={!!state} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-orange-600" /> {state?.assignment.title}</DialogTitle></DialogHeader>
+      <DialogContent className="max-w-2xl rounded-2xl">
+        <DialogHeader><DialogTitle className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-primary" /> {state?.assignment.title}</DialogTitle></DialogHeader>
         {state && (
           <div className="space-y-3">
             {state.assignment.due_date && <p className="text-xs text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" /> {t('asg.due')}: {fmtDateTime(state.assignment.due_date)}</p>}
             {state.submissions.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">{t('asg.noSubmissions')}</p>}
             {state.submissions.map((s) => (
-              <div key={s.id} className="border rounded-xl">
+              <div key={s.id} className="border rounded-2xl carsai-surface">
                 <button className="w-full flex items-center gap-3 px-3 py-2.5 text-left" onClick={() => {
                   setSel(sel?.id === s.id ? null : s)
                   const sc: Record<string, string> = {}
@@ -402,18 +469,18 @@ export function GradingDialogShared({ state, setState, t, onSaved }: {
                 }} data-testid="submission-row">
                   <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase shrink-0">{(s.user_name || 'A').charAt(0)}</div>
                   <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{s.user_name}</p><p className="text-xs text-muted-foreground">{fmtDateTime(s.updated_at || s.created_at)}</p></div>
-                  {s.status === 'graded' ? <Badge className="bg-emerald-600 text-[10px]">{t('asg.graded')} · {Number(s.grade)}%</Badge> : <Badge variant="secondary" className="text-[10px]">{t('asg.pendingReview')}</Badge>}
+                  {s.status === 'graded' ? <Badge className="bg-emerald-600 text-[10px] rounded-full">{t('asg.graded')} · {Number(s.grade)}%</Badge> : <Badge variant="secondary" className="text-[10px] rounded-full">{t('asg.pendingReview')}</Badge>}
                 </button>
                 {sel?.id === s.id && (
                   <div className="px-3 pb-3 space-y-3 border-t pt-3">
                     {s.body && <RichContent html={s.body} className="text-sm bg-secondary/40 rounded-lg p-3" />}
                     {s.file_base64 && (
-                      <a href={s.file_base64} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline">
+                      <a href={s.file_base64} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
                         <FileText className="w-3.5 h-3.5" /> {t('asg.openAttachment')}
                       </a>
                     )}
                     {rubric.length > 0 && totalMax > 0 ? (
-                      <div className="space-y-2 border rounded-xl p-3 bg-secondary/30" data-testid="rubric-grading">
+                      <div className="space-y-2 border rounded-2xl p-3 bg-secondary/30" data-testid="rubric-grading">
                         <p className="text-sm font-medium">{t('asg.rubricScored')}</p>
                         {rubric.map((c) => (
                           <div key={c.id} className="flex items-center gap-2">
@@ -505,26 +572,31 @@ export function InstructorDashboard() {
   const maxBar = Math.max(1, ...(data.students_by_course || []).map((c) => c.students))
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="instructor-dashboard">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('in.dash')}</h1>
-        <Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
-          <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
-        </Button>
-      </div>
+    <div className="max-w-6xl mx-auto space-y-7 carsai-page-in" data-testid="instructor-dashboard">
+      <Reveal3D preset="rise">
+        <PageHead
+          eyebrow={t('n.instructorArea')}
+          title={t('in.dash')}
+          actions={
+            <Button className="rounded-full" onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
+              <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
+            </Button>
+          }
+        />
+      </Reveal3D>
       {/* v2.69 — X-3: dica contextual — novo formador vê o tutorial do 1.º curso */}
       {docsTip && data.total_courses === 0 && (
-        <div className="rounded-2xl border border-orange-500/30 bg-orange-500/5 p-4 flex flex-wrap items-center gap-3" data-testid="instructor-docs-tip">
-          <span className="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-600 flex items-center justify-center shrink-0">
-            <Presentation className="w-5 h-5" />
+        <div className="carsai-surface rounded-2xl p-4 flex flex-wrap items-center gap-3" data-testid="instructor-docs-tip">
+          <span className="seal-outline w-9 h-9 shrink-0">
+            <Presentation className="w-4.5 h-4.5" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">{t('ins.docsTipT')}</p>
             <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{t('ins.docsTipB')}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <Button size="sm" variant="ghost" onClick={() => hideDocsTip(true)} data-testid="instructor-docs-tip-hide">{t('ins.docsTipHide')}</Button>
-            <Button size="sm" onClick={openDocsTip} data-testid="instructor-docs-tip-go">{t('ins.docsTipGo')}</Button>
+            <Button size="sm" variant="ghost" className="rounded-full" onClick={() => hideDocsTip(true)} data-testid="instructor-docs-tip-hide">{t('ins.docsTipHide')}</Button>
+            <Button size="sm" className="rounded-full" onClick={openDocsTip} data-testid="instructor-docs-tip-go">{t('ins.docsTipGo')}</Button>
           </div>
         </div>
       )}
@@ -532,44 +604,44 @@ export function InstructorDashboard() {
       <AdSlot placement="instructor_dashboard" />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} />
-        <StatCard icon={Users} label={t('in.totalStudents')} value={data.total_students} tone="violet" />
-        <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(data.total_earnings)} tone="green" />
-        <StatCard icon={Star} label={t('in.avgRating')} value={data.avg_rating || '—'} tone="amber" />
+        <DashStat icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} />
+        <DashStat icon={Users} label={t('in.totalStudents')} value={data.total_students} tone="violet" />
+        <DashStat icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(data.total_earnings)} tone="green" />
+        <DashStat icon={Star} label={t('in.avgRating')} value={data.avg_rating || '—'} tone="amber" />
       </div>
 
       {/* v2.144 (AY): carteirinha digital do membro */}
       <MemberCardTeaser testid="instructor-my-card" />
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
-          <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
+        <section className="carsai-surface p-6">
+          <p className="eyebrow mb-4">{t('co.popular')}</p>
           <div className="space-y-3">
             {(data.students_by_course || []).map((c, i) => (
               <div key={i}>
-                <div className="flex justify-between gap-3 text-sm mb-1 min-w-0"><span className="truncate min-w-0 flex-1">{c.title}</span><span className="font-semibold shrink-0">{c.students}</span></div>
+                <div className="flex justify-between gap-3 text-sm mb-1 min-w-0"><span className="truncate min-w-0 flex-1 font-medium">{c.title}</span><span className="tnum font-semibold shrink-0">{c.students}</span></div>
                 <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full" style={{ width: `${(c.students / maxBar) * 100}%` }} />
+                  <div className="h-full bg-primary rounded-full" style={{ width: `${(c.students / maxBar) * 100}%` }} />
                 </div>
               </div>
             ))}
             {(data.students_by_course || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
           </div>
-        </CardContent></Card>
+        </section>
 
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
-          <h3 className="font-semibold mb-4">{t('in.recentEnroll')}</h3>
-          <div className="space-y-2.5 max-h-64 overflow-y-auto">
+        <section className="carsai-surface p-6">
+          <p className="eyebrow mb-4">{t('in.recentEnroll')}</p>
+          <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
             {(data.recent || []).map((e, i) => (
               <div key={i} className="flex items-center gap-3 text-sm">
-                <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase">{(e.student_name || 'A').charAt(0)}</div>
+                <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs uppercase shrink-0">{(e.student_name || 'A').charAt(0)}</span>
                 <div className="flex-1 min-w-0"><p className="font-medium truncate">{e.student_name}</p><p className="text-xs text-muted-foreground truncate">{e.course_title}</p></div>
-                <span className="text-xs text-muted-foreground">{fmtDate(e.created_at)}</span>
+                <span className="text-xs text-muted-foreground tnum">{fmtDate(e.created_at)}</span>
               </div>
             ))}
             {(data.recent || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
           </div>
-        </CardContent></Card>
+        </section>
       </div>
     </div>
   )
@@ -762,42 +834,45 @@ export function InstructorCourses() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="instructor-courses">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('in.myCourses')}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setImpDlg({ phase: 'pick', fileName: '', fileB64: '', mime: '', paste: '', error: '' })} data-testid="ai-import-open">
-            <Sparkles className="w-4 h-4 mr-1.5" /> {t('in.aiImport')}
-          </Button>
-          <Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
-            <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
-          </Button>
-        </div>
-      </div>
+    <div className="max-w-6xl mx-auto space-y-7 carsai-page-in" data-testid="instructor-courses">
+      <PageHead
+        eyebrow={t('n.instructorArea')}
+        title={t('in.myCourses')}
+        actions={
+          <>
+            <Button variant="outline" className="rounded-full" onClick={() => setImpDlg({ phase: 'pick', fileName: '', fileB64: '', mime: '', paste: '', error: '' })} data-testid="ai-import-open">
+              <Sparkles className="w-4 h-4 mr-1.5" /> {t('in.aiImport')}
+            </Button>
+            <Button className="rounded-full" onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
+              <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
+            </Button>
+          </>
+        }
+      />
       {courses.length === 0 ? (
-        <Empty icon={BookOpen} title={t('in.noCourses')}
-          action={<Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>{t('in.newCourse')}</Button>} />
+        <SealEmpty icon={BookOpen} title={t('in.noCourses')}
+          action={<Button className="rounded-full" onClick={() => navigate('instructor/course-editor', { id: 'new' })}>{t('in.newCourse')}</Button>} />
       ) : (
         <div className="space-y-3">
-          {/* v3.0.0 fusão: brilho do redesign nas linhas de gestão de cursos (hover acende a primária) */}
+          {/* v3.0.0 fusão: superfície editorial — hover levanta o cartão e acende o selo */}
           {courses.map((c) => (
-            <Card key={c.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
-              <div className="w-20 h-14 rounded-lg overflow-hidden shrink-0">
+            <Card key={c.id} className="py-0 carsai-surface carsai-card-lift"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+              <div className="w-16 h-20 arch-frame overflow-hidden shrink-0 bg-secondary">
                 <B64Image src={c.thumbnail_base64} alt={c.title} seed={c.id} className="w-full h-full object-cover" />
               </div>
               <div className="flex-1 min-w-48">
                 <p className="font-semibold flex items-center gap-2 flex-wrap">
                   {c.title}
                   {/* v2.169 (EM): o tipo fica visível na lista do formador */}
-                  {courseTypeOf(c) === 'live' && <Badge className="bg-violet-600 text-white text-[10px] gap-1"><Radio className="w-3 h-3" />{t('cty.liveBadge')}</Badge>}
+                  {courseTypeOf(c) === 'live' && <Badge className="bg-violet-600 text-white text-[10px] gap-1 rounded-full"><Radio className="w-3 h-3" />{t('cty.liveBadge')}</Badge>}
                 </p>
-                <p className="text-xs text-muted-foreground">{c.category_name} · {c.total_lessons || 0} {t('co.lessonsCount')} · {c.total_students || 0} {t('co.students')} · ★ {c.rating || '—'}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{c.category_name} · <span className="tnum">{c.total_lessons || 0}</span> {t('co.lessonsCount')} · <span className="tnum">{c.total_students || 0}</span> {t('co.students')} · ★ {c.rating || '—'}</p>
               </div>
               <Badge variant={c.status === 'published' ? 'default' : c.status === 'pending' ? 'secondary' : c.status === 'rejected' ? 'destructive' : 'outline'}
-                className={c.status === 'published' ? 'bg-emerald-600' : ''}>
+                className={`rounded-full ${c.status === 'published' ? 'bg-emerald-600' : ''}`}>
                 {t(`s.${c.status}`)}
               </Badge>
-              <span className="font-bold text-primary">{c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</span>
+              <span className="font-bold text-primary tnum">{c.is_free ? t('co.free') : fmtMoney(c.discount_price || c.price, c.currency)}</span>
               <div className="flex gap-1.5">
                 <Button size="icon" variant="ghost" onClick={() => navigate(`course/${c.slug || c.id}`)} aria-label={t('c.view')}><Eye className="w-4 h-4" /></Button>
                 <Button size="icon" variant="ghost" onClick={() => navigate('instructor/course-editor', { id: c.id })} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
@@ -812,7 +887,7 @@ export function InstructorCourses() {
       )}
       {/* v2.60 (O-1): progresso da duplicação — passos animados + resumo final */}
       <Dialog open={!!dupDlg} onOpenChange={(o) => { if (!o && dupDoneStep) setDupDlg(null) }}>
-        <DialogContent className="max-w-md" data-testid="in-dup-dialog">
+        <DialogContent className="max-w-md rounded-2xl" data-testid="in-dup-dialog">
           <DialogHeader><DialogTitle>{t('co.dupTitle')}</DialogTitle></DialogHeader>
           {dupDlg && (
             <div className="space-y-3">
@@ -824,10 +899,10 @@ export function InstructorCourses() {
                   return (
                     <li key={k} className="flex items-center gap-2 text-sm" data-testid={`in-dup-step-${i}`}>
                       {st === 'done' ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        : st === 'active' ? <Loader2 className="w-4 h-4 animate-spin text-orange-500 shrink-0" />
+                        : st === 'active' ? <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
                         : <span className="w-4 h-4 rounded-full border border-muted-foreground/30 shrink-0" />}
                       <span className={st === 'pending' ? 'text-muted-foreground' : ''}>{t(k)}</span>
-                      {note > 0 && <Badge variant="outline" className="ml-auto text-[10px]">{note}</Badge>}
+                      {note > 0 && <Badge variant="outline" className="ml-auto text-[10px] rounded-full tnum">{note}</Badge>}
                     </li>
                   )
                 })}
@@ -852,16 +927,16 @@ export function InstructorCourses() {
       </Dialog>
       {/* v2.90 (Lote AI-2): importar programa com IA — ficheiro ou texto colado */}
       <Dialog open={!!impDlg} onOpenChange={(o) => { if (!o && !impBusy) setImpDlg(null) }}>
-        <DialogContent className="max-w-lg" data-testid="in-ai-import">
+        <DialogContent className="max-w-lg rounded-2xl" data-testid="in-ai-import">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base"><Sparkles className="w-4 h-4 text-orange-500" /> {t('in.aiImport')}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-base"><Sparkles className="w-4 h-4 text-primary" /> {t('in.aiImport')}</DialogTitle>
           </DialogHeader>
           {impDlg && (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">{t('in.aiImportSub')}</p>
               {impDlg.phase === 'pick' ? (
                 <>
-                  <label className="block rounded-xl border border-dashed p-4 text-center cursor-pointer hover:border-orange-500/50 transition-colors" data-testid="in-ai-import-file">
+                  <label className="block rounded-2xl border-2 border-dashed p-4 text-center cursor-pointer hover:border-primary/50 transition-colors bg-secondary/30" data-testid="in-ai-import-file">
                     <input type="file" accept=".pdf,.docx,.txt,.md,application/pdf,text/plain" className="hidden"
                       onChange={async (e) => {
                         const f = e.target.files?.[0]
@@ -885,7 +960,7 @@ export function InstructorCourses() {
                 </>
               ) : (
                 <div className="py-6 text-center space-y-2" data-testid="in-ai-import-working">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto text-orange-500" />
+                  <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" />
                   <p className="text-sm text-muted-foreground">{t('in.aiImportWorking')}</p>
                 </div>
               )}
@@ -1314,40 +1389,41 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="course-editor">
+    <div className="max-w-5xl mx-auto space-y-7 carsai-page-in" data-testid="course-editor">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate('instructor/courses')}>
+        <div className="space-y-2">
+          <button className="carsai-underline text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate('instructor/courses')}>
             <ArrowLeft className="w-4 h-4" /> {t('in.myCourses')}
           </button>
-          <h1 className="text-2xl font-bold mt-1">{isNew ? t('in.newCourse') : t('c.edit')}</h1>
+          <p className="eyebrow">{t('n.instructorArea')}</p>
+          <h1 className="carsai-h2">{isNew ? t('in.newCourse') : t('c.edit')}</h1>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => saveMeta()} disabled={busy}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+          <Button variant="outline" className="rounded-full" onClick={() => saveMeta()} disabled={busy}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
           {!isNew && (
-            <Button onClick={() => { setMeta({ ...meta, status: meta.status === 'published' ? 'published' : 'pending' }); setTimeout(() => saveMeta(true), 50) }} disabled={busy}>
+            <Button className="rounded-full" onClick={() => { setMeta({ ...meta, status: meta.status === 'published' ? 'published' : 'pending' }); setTimeout(() => saveMeta(true), 50) }} disabled={busy}>
               {meta.status === 'published' ? <><ExternalLink className="w-4 h-4 mr-2" /> {t('s.published')}</> : t('c.submit')}
             </Button>
           )}
         </div>
       </div>
 
-      {meta.status === 'published' && <p className="text-xs bg-emerald-500/10 text-emerald-600 rounded-lg px-3 py-2">✓ {t('s.published')} — {t('co.goToCourse')}</p>}
+      {meta.status === 'published' && <p className="text-xs bg-emerald-500/10 text-emerald-600 rounded-full px-3.5 py-1.5 w-fit">✓ {t('s.published')} — {t('co.goToCourse')}</p>}
 
       {/* v2.169 (EM): TIPO DE CURSO — a separação pedida: cursos normais têm aulas
           FIXAS (sem ao vivo); o tipo «ao vivo» só tem aulas AGENDADAS. Explicação
           sempre à vista; a escolha FIXA quando o curso já tem aulas. */}
-      <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-3" data-testid="course-type-card">
+      <Card className="py-0 carsai-surface"><CardContent className="p-5 space-y-3" data-testid="course-type-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label>{t('cty.title')}</Label>
-          {typeLocked && <Badge variant="outline" className="text-[11px] gap-1"><Lock className="w-3 h-3" />{t('cty.locked')}</Badge>}
+          <p className="carsai-label">{t('cty.title')}</p>
+          {typeLocked && <Badge variant="outline" className="text-[11px] gap-1 rounded-full"><Lock className="w-3 h-3" />{t('cty.locked')}</Badge>}
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           <button type="button" data-testid="course-type-standard"
             onClick={() => { if (!typeLocked) setMeta({ ...meta, course_type: 'standard' }) }}
             disabled={typeLocked}
-            className={`text-left rounded-xl border p-4 transition-colors ${ctype === 'standard' ? 'border-orange-500/70 bg-orange-500/5' : 'hover:bg-secondary/50'} ${typeLocked && ctype !== 'standard' ? 'opacity-60 cursor-not-allowed' : ''}`}>
-            <span className="flex items-center gap-2 font-semibold text-sm"><BookOpen className="w-4 h-4 text-orange-600" />{t('cty.standard')}</span>
+            className={`text-left rounded-2xl border p-4 transition-colors ${ctype === 'standard' ? 'border-primary/70 bg-primary/5' : 'hover:bg-secondary/50'} ${typeLocked && ctype !== 'standard' ? 'opacity-60 cursor-not-allowed' : ''}`}>
+            <span className="flex items-center gap-2 font-semibold text-sm"><BookOpen className="w-4 h-4 text-primary" />{t('cty.standard')}</span>
             <span className="text-xs text-muted-foreground block mt-1 leading-relaxed">{t('cty.standardDesc')}</span>
           </button>
           <button type="button" data-testid="course-type-live"
@@ -1362,7 +1438,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       </CardContent></Card>
 
       {/* Meta */}
-      <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
+      <Card className="py-0 carsai-surface"><CardContent className="p-6 space-y-4">
         <div><Label>{t('in.courseTitle')} *</Label>
           <Input value={meta.title || ''} onChange={(e) => setMeta({ ...meta, title: e.target.value })} className="mt-1.5" data-testid="course-title" /></div>
         {/* v2.77: slug editável — endereço público /c/[slug] (pedido do produto) */}
@@ -1372,13 +1448,13 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         <div><Label>{t('in.shortDesc')}</Label>
           <div className="mt-1.5 flex gap-2">
             <Input value={meta.short_description || ''} onChange={(e) => setMeta({ ...meta, short_description: e.target.value })} />
-            <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={() => setAiGen({ kind: 'short', topic: meta.title || '' })} disabled={!meta.title} aria-label={t('cg.button')} title={t('cg.button')} data-testid="course-ai-short">
-              <Sparkles className="w-4 h-4 text-orange-500" />
+            <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={() => setAiGen({ kind: 'short', topic: meta.title || '' })} disabled={!meta.title} aria-label={t('cg.button')} title={t('cg.button')} data-testid="course-ai-short">
+              <Sparkles className="w-4 h-4 text-primary" />
             </Button>
           </div></div>
         <div><div className="flex flex-wrap items-center justify-between gap-2">
           <Label>{t('in.fullDesc')}</Label>
-          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-orange-600 hover:text-orange-700" onClick={() => setAiGen({ kind: 'full', topic: meta.title || '' })} disabled={!meta.title} data-testid="course-ai-full">
+          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs rounded-full text-primary hover:text-primary" onClick={() => setAiGen({ kind: 'full', topic: meta.title || '' })} disabled={!meta.title} data-testid="course-ai-full">
             <Sparkles className="w-3.5 h-3.5 mr-1" /> {t('cg.button')}
           </Button>
         </div>
@@ -1422,7 +1498,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
             <SelectContent>
               <SelectItem value=""><span className="flex items-center gap-2"><Wand2 className="w-4 h-4 text-muted-foreground" />{t('cert.motifAuto')}</span></SelectItem>
               {CERT_MOTIFS.map((m) => { const I = MOTIF_ICON[m]; return (
-                <SelectItem key={m} value={m}><span className="flex items-center gap-2"><I className="w-4 h-4 text-orange-600" />{t(`cert.motif.${m}`)}</span></SelectItem>
+                <SelectItem key={m} value={m}><span className="flex items-center gap-2"><I className="w-4 h-4 text-primary" />{t(`cert.motif.${m}`)}</span></SelectItem>
               )})}
             </SelectContent>
           </Select>
@@ -1437,50 +1513,50 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           <label className="flex items-center gap-2 text-sm" title={t('co.showGradesHint')}><Switch checked={!!meta.show_grades_on_verify} onCheckedChange={(v) => setMeta({ ...meta, show_grades_on_verify: v })} data-testid="course-show-grades" /> {t('co.showGradesOnVerify')}</label>
         </div>
         <div><Label>{t('in.courseThumb')}</Label>
-          <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm w-full sm:w-96">
+          <label className="mt-1.5 flex items-center gap-2 border rounded-xl px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm w-full sm:w-96">
             <Upload className="w-4 h-4" /><span className="truncate">{thumb ? '✓ imagem carregada' : 'PNG, JPG (máx. 2MB)'}</span>
             <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setThumb(await fileToBase64(f, 900)) }} />
           </label>
-          {thumb && <img src={thumb} alt="thumb" className="mt-2 w-40 rounded-lg" />}
+          {thumb && <img src={thumb} alt="thumb" className="mt-2 w-40 rounded-xl arch-frame" />}
         </div>
       </CardContent></Card>
 
       {/* Aulas */}
       {!isNew && (
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
+        <Card className="py-0 carsai-surface"><CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold">{t('in.lessons')} ({lessons.length})</h3>
+            <h3 className="font-display text-lg">{t('in.lessons')} <span className="tnum text-muted-foreground">({lessons.length})</span></h3>
             <div className="flex gap-2 flex-wrap">
-              <Button variant="outline" size="sm" onClick={() => setQuizDialog({ title: '', passing_score: 70, time_limit: null, questions: [] })}>
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setQuizDialog({ title: '', passing_score: 70, time_limit: null, questions: [] })}>
                 <HelpCircle className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
               </Button>
               {ctype === 'standard' && (
-                <Button variant="outline" size="sm" onClick={() => setSyllOpen(true)} data-testid="in-syllabus-open">{t('in.syllabusBtn')}</Button>
+                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setSyllOpen(true)} data-testid="in-syllabus-open">{t('in.syllabusBtn')}</Button>
               )}
               {/* v2.169 (EM): agenda recorrente — só cursos «live» (gera sessões
                   agendadas em dias da semana escolhidos) */}
               {ctype === 'live' && (
-                <Button variant="outline" size="sm" onClick={() => { const t0 = new Date(Date.now() + 86400000); setAgenda({ start: `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, '0')}-${String(t0.getDate()).padStart(2, '0')}`, time: '18:00', duration: 60, count: 8, days: [1, 3] }); setAgendaOpen(true) }} data-testid="in-agenda-open">
+                <Button variant="outline" size="sm" className="rounded-full" onClick={() => { const t0 = new Date(Date.now() + 86400000); setAgenda({ start: `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, '0')}-${String(t0.getDate()).padStart(2, '0')}`, time: '18:00', duration: 60, count: 8, days: [1, 3] }); setAgendaOpen(true) }} data-testid="in-agenda-open">
                   <CalendarClock className="w-4 h-4 mr-1.5" /> {t('cty.agendaBtn')}
                 </Button>
               )}
               {/* v2.56 — Y-4: backup do curso em JSON (exportar sempre; importar só padrão) */}
-              <Button variant="outline" size="sm" onClick={() => void exportBackup()} data-testid="in-backup-export">
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => void exportBackup()} data-testid="in-backup-export">
                 <Download className="w-4 h-4 mr-1.5" /> {t('in.backupBtn')}
               </Button>
               {ctype === 'standard' && (
-              <label className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 h-8 text-xs font-medium cursor-pointer hover:bg-secondary/60" data-testid="in-backup-import-label">
+              <label className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-input bg-background px-3 h-8 text-xs font-medium cursor-pointer hover:bg-secondary/60" data-testid="in-backup-import-label">
                 <Upload className="w-4 h-4" /> {t('in.importBackupBtn')}
                 <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importBackup(f); e.currentTarget.value = '' }} />
               </label>
               )}
-              <Button size="sm" onClick={() => { setSubsList([]); setLessonDialog({ lesson_type: ctype === 'live' ? 'live' : 'video', sort_order: lessons.length + 1, is_free: false }) }} data-testid={ctype === 'live' ? 'in-add-session' : 'in-add-lesson'}>
+              <Button size="sm" className="rounded-full" onClick={() => { setSubsList([]); setLessonDialog({ lesson_type: ctype === 'live' ? 'live' : 'video', sort_order: lessons.length + 1, is_free: false }) }} data-testid={ctype === 'live' ? 'in-add-session' : 'in-add-lesson'}>
                 <Plus className="w-4 h-4 mr-1.5" /> {ctype === 'live' ? t('cty.addSession') : t('in.addLesson')}
               </Button>
             </div>
             {/* v2.54 — W-2: diálogo de importação de sílaba (esboço antes de criar) */}
             <Dialog open={syllOpen} onOpenChange={setSyllOpen}>
-              <DialogContent className="max-w-lg" data-testid="in-syllabus">
+              <DialogContent className="max-w-lg rounded-2xl" data-testid="in-syllabus">
                 <DialogHeader><DialogTitle>{t('in.syllabus')}</DialogTitle></DialogHeader>
                 <p className="text-xs text-muted-foreground">{t('in.syllabusHint')}</p>
                 <Textarea value={syllText} onChange={(e) => setSyllText(e.target.value)} placeholder={t('in.syllabusPh')} className="min-h-[180px] font-mono text-sm" data-testid="in-syllabus-text" />
@@ -1513,7 +1589,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                 <div
                   onDragOver={(e) => { if (dragLesson) e.preventDefault() }}
                   onDrop={() => moveLessonModule(dragLesson, null)}
-                  className={`rounded-xl border border-dashed px-3 py-1.5 text-center text-[11px] text-muted-foreground transition-colors ${dragLesson ? 'border-orange-500/60 bg-orange-500/5 text-orange-600' : ''}`}
+                  className={`rounded-xl border border-dashed px-3 py-1.5 text-center text-[11px] text-muted-foreground transition-colors ${dragLesson ? 'border-primary/60 bg-primary/5 text-primary' : ''}`}
                   data-testid="module-none-zone"
                 >
                   {t('in.noModule')}
@@ -1541,16 +1617,16 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                           onDragOver={(e) => { if (dragLesson) e.preventDefault(); else if (dragMod && dragMod !== mod) e.preventDefault() }}
                           onDrop={() => { if (dragLesson) moveLessonModule(dragLesson, mod); else if (dragMod && dragMod !== mod) void reorderModules(dragMod, mod) }}
                         >
-                          <GripVertical className="w-3.5 h-3.5 text-orange-500/60 shrink-0" />
-                          <BookOpen className="w-3.5 h-3.5 text-orange-500/80 shrink-0" />
-                          <span className="text-xs font-semibold uppercase tracking-wide text-orange-600 truncate">{mod}</span>
-                          <div className="flex-1 border-t border-orange-500/20" />
-                          <span className="text-[10px] text-muted-foreground shrink-0">{grp.length} · {modDur} min</span>
+                          <GripVertical className="w-3.5 h-3.5 text-primary/60 shrink-0" />
+                          <BookOpen className="w-3.5 h-3.5 text-primary/80 shrink-0" />
+                          <span className="text-xs font-bold uppercase tracking-[0.12em] text-primary truncate">{mod}</span>
+                          <div className="flex-1 border-t border-primary/20" />
+                          <span className="text-[10px] text-muted-foreground shrink-0 tnum">{grp.length} · {modDur} min</span>
                         </div>
                       )
                     })()}
                     <div
-                      className={`flex items-center gap-3 border rounded-xl px-3 py-2.5 ${dragLesson === l.id ? 'border-orange-500/60 bg-orange-500/5' : ''}`}
+                      className={`flex items-center gap-3 border rounded-xl px-3 py-2.5 bg-card transition-colors ${dragLesson === l.id ? 'border-primary/60 bg-primary/5' : 'hover:border-primary/30'}`}
                       draggable
                       onDragStart={() => setDragLesson(l.id)}
                       onDragEnd={() => setDragLesson(null)}
@@ -1559,23 +1635,23 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                     <button onClick={() => move(i, -1)} className="text-muted-foreground hover:text-foreground rotate-180" aria-label="mover cima"><GripVertical className="w-3.5 h-3.5" /></button>
                     <button onClick={() => move(i, 1)} className="text-muted-foreground hover:text-foreground" aria-label="mover baixo"><GripVertical className="w-3.5 h-3.5" /></button>
                   </div>
-                  <span className="text-orange-600">{lessonIcon(l)}</span>
+                  <span className="text-primary">{lessonIcon(l)}</span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{l.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      {t(`lty.${l.lesson_type}`, l.lesson_type)} · {l.duration || 0} min
-                      {l.quiz_title ? ` · 📋 ${l.quiz_title}` : ''}
+                      {t(`lty.${l.lesson_type}`, l.lesson_type)} · <span className="tnum">{l.duration || 0}</span> min
+                      {l.quiz_title ? ` · ${l.quiz_title}` : ''}
                       {l.lesson_type === 'live' && l.scheduled_at ? ` · ${fmtDateTime(l.scheduled_at)}` : ''}
                     </p>
                   </div>
                   {/* v2.40: badge PRÉVIA (única) + badge Gratuita independentes */}
-                  {l.is_preview && <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30">{t('ls.freePreview')}</Badge>}
-                  {l.is_free && <Badge variant="outline" className="text-[10px]">{t('co.free')}</Badge>}
+                  {l.is_preview && <Badge variant="outline" className="text-[10px] rounded-full bg-primary/10 text-primary border-primary/30">{t('ls.freePreview')}</Badge>}
+                  {l.is_free && <Badge variant="outline" className="text-[10px] rounded-full">{t('co.free')}</Badge>}
                   {l.lesson_type === 'assignment' && (() => {
                     const row = asgRows.find((a) => a.lesson_id === l.id)
                     return row ? (
-                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openGrading(l.id)} data-testid="grading-btn">
-                        <ClipboardCheck className="w-3.5 h-3.5 mr-1" /> {t('asg.submissionsBtn').replace('{n}', String(row.submissions_count))}{row.pending_count > 0 && <span className="ml-1 rounded-full bg-orange-500 text-white px-1.5 text-[10px]">{row.pending_count}</span>}
+                      <Button size="sm" variant="outline" className="h-7 text-xs rounded-full" onClick={() => openGrading(l.id)} data-testid="grading-btn">
+                        <ClipboardCheck className="w-3.5 h-3.5 mr-1" /> {t('asg.submissionsBtn').replace('{n}', String(row.submissions_count))}{row.pending_count > 0 && <span className="ml-1 rounded-full bg-primary text-primary-foreground px-1.5 text-[10px] tnum">{row.pending_count}</span>}
                       </Button>
                     ) : null
                   })()}
@@ -1595,12 +1671,12 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
           {/* lista de quizzes */}
           {quizzes.length > 0 && (
             <div className="mt-5 pt-4 border-t space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase">{t('n.quizzes')}</p>
+              <p className="carsai-label">{t('n.quizzes')}</p>
               {quizzes.map((q) => (
                 <button key={q.id} onClick={() => setQuizDialog({ id: q.id, title: q.title, passing_score: q.passing_score ?? null, time_limit: q.time_limit ?? null, questions: [], kind: q.kind || 'exercise', lesson_id: q.lesson_id || null, after_lesson_id: q.after_lesson_id || null })}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/50 hover:bg-secondary text-sm">
-                  <span>📋 {q.title}</span>
-                  <span className="text-xs text-muted-foreground">{t('st.minRequired')}: {q.passing_score}%</span>
+                  className="w-full flex items-center justify-between px-3.5 py-2 rounded-full bg-secondary/50 hover:bg-secondary text-sm transition-colors">
+                  <span className="font-medium truncate">{q.title}</span>
+                  <span className="text-xs text-muted-foreground tnum">{t('st.minRequired')}: {q.passing_score}%</span>
                 </button>
               ))}
             </div>
@@ -1626,7 +1702,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
       {/* v2.169 (EM): agenda recorrente — gera sessões «ao vivo» em dias da semana
           escolhidos, à mesma hora (a lista de aulas mostra cada uma com a data) */}
       <Dialog open={agendaOpen} onOpenChange={setAgendaOpen}>
-        <DialogContent className="max-w-md" data-testid="in-agenda">
+        <DialogContent className="max-w-md rounded-2xl" data-testid="in-agenda">
           <DialogHeader><DialogTitle className="flex items-center gap-2"><CalendarClock className="w-4 h-4 text-violet-600" /> {t('cty.agendaTitle')}</DialogTitle></DialogHeader>
           <p className="text-xs text-muted-foreground">{t('cty.agendaHint')}</p>
           <div className="space-y-3">
@@ -1642,7 +1718,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
                 {[0, 1, 2, 3, 4, 5, 6].map((dw) => (
                   <button type="button" key={dw} data-testid={`in-agenda-dow-${dw}`}
                     onClick={() => setAgenda((a) => (a ? { ...a, days: a.days.includes(dw) ? a.days.filter((x) => x !== dw) : [...a.days, dw] } : a))}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${agenda?.days?.includes(dw) ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary/60'}`}>
+                    className={`px-3 py-1.5 rounded-full border text-xs transition-colors ${agenda?.days?.includes(dw) ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-secondary/60'}`}>
                     {t(`cty.dow${dw}`)}
                   </button>
                 ))}
@@ -1662,8 +1738,8 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
 
       {/* dialog IA — gerar descrições (v2.13) */}
       <Dialog open={!!aiGen} onOpenChange={(o) => !o && setAiGen(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-500" /> {t('cg.title')}</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /> {t('cg.title')}</DialogTitle></DialogHeader>
           {aiGen && (
             <div className="space-y-3">
               <div>
@@ -1864,7 +1940,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
 
   return (
     <Dialog open onOpenChange={(o) => !o && setState(null)}>
-      <DialogContent className="max-w-2xl" data-testid="quiz-builder">
+      <DialogContent className="max-w-2xl rounded-2xl" data-testid="quiz-builder">
         <DialogHeader><DialogTitle>{t('in.quizBuilder')}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           {/* v2.118: atribuição do teste a um curso — o formador escolhe entre os
@@ -1943,9 +2019,9 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
 
           <div className="space-y-3">
             {state.questions.map((q, i) => (
-              <div key={i} className="border rounded-xl p-4 space-y-3">
+              <div key={i} className="rounded-2xl border bg-card p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant="outline">{t(q.question_type === 'multiple_choice' ? 'in.multipleChoice' : 'in.shortAnswer')}</Badge>
+                  <Badge variant="outline" className="rounded-full">{t(q.question_type === 'multiple_choice' ? 'in.multipleChoice' : 'in.shortAnswer')}</Badge>
                   <button onClick={() => setState({ ...state, questions: state.questions.filter((_, x) => x !== i) })}
                     className="text-rose-600 hover:bg-rose-500/10 rounded p-1" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
                 </div>
@@ -1980,21 +2056,21 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
           </div>
 
           <div className="flex gap-2 flex-wrap">
-            <Button variant="outline" className="flex-1" onClick={() => addQ('multiple_choice')}>+ {t('in.multipleChoice')}</Button>
-            <Button variant="outline" className="flex-1" onClick={() => addQ('short_answer')}>+ {t('in.shortAnswer')}</Button>
+            <Button variant="outline" className="flex-1 rounded-full" onClick={() => addQ('multiple_choice')}>+ {t('in.multipleChoice')}</Button>
+            <Button variant="outline" className="flex-1 rounded-full" onClick={() => addQ('short_answer')}>+ {t('in.shortAnswer')}</Button>
           </div>
-          <Button variant="secondary" className="w-full" onClick={openBank} data-testid="quiz-bank-open">
+          <Button variant="secondary" className="w-full rounded-full" onClick={openBank} data-testid="quiz-bank-open">
             <Database className="w-4 h-4 mr-2" /> {t('qb.import')}
           </Button>
-          <Button variant="outline" className="w-full border-orange-500/50 text-orange-600 hover:bg-orange-500/10" onClick={openAI} data-testid="quiz-ai-open">
+          <Button variant="outline" className="w-full rounded-full border-primary/50 text-primary hover:bg-primary/10" onClick={openAI} data-testid="quiz-ai-open">
             <Sparkles className="w-4 h-4 mr-2" /> {t('qb.aiGenerate')}
           </Button>
-          <Button className="w-full" onClick={onSave}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+          <Button className="w-full rounded-full" onClick={onSave}><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
           {/* v2.156 (CK): FOLHA IMPRIMÍVEL do teste — perguntas com opções A-D e a
               chave de correcção em secção própria no fim. Serve salas offline
               (imprimir e responder no papel) e arquivo do formador; imprime o
               estado ACTUAL do editor (nem precisa de gravar antes). */}
-          <Button variant="outline" className="w-full" onClick={printSheet} disabled={!state.questions.length} data-testid="quiz-print">
+          <Button variant="outline" className="w-full rounded-full" onClick={printSheet} disabled={!state.questions.length} data-testid="quiz-print">
             <Printer className="w-4 h-4 mr-2" /> {t('qz.printSheet')}
           </Button>
         </div>
@@ -2002,7 +2078,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
 
       {/* v2.9: dialog do banco de perguntas */}
       <Dialog open={bankOpen} onOpenChange={setBankOpen}>
-        <DialogContent className="max-w-xl" data-testid="quiz-bank">
+        <DialogContent className="max-w-xl rounded-2xl" data-testid="quiz-bank">
           <DialogHeader><DialogTitle>{t('qb.title')}</DialogTitle></DialogHeader>
           {/* v2.118: o banco é comum a todos os formadores (reutilização); apagar só as próprias */}
           <p className="text-xs text-muted-foreground -mt-2">{t('qb.sharedHint')}</p>
@@ -2024,7 +2100,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
             ) : (
               <div className="space-y-2">
                 {bankFiltered.map((b) => (
-                  <label key={b.id} className="flex items-start gap-2.5 border rounded-xl p-3 cursor-pointer hover:bg-secondary/50">
+                  <label key={b.id} className="flex items-start gap-2.5 border rounded-2xl p-3 cursor-pointer hover:bg-secondary/50 transition-colors">
                     <input type="checkbox" className="mt-1" checked={bankSel.has(b.id)} onChange={(e) => {
                       const n = new Set(bankSel); if (e.target.checked) n.add(b.id); else n.delete(b.id); setBankSel(n)
                     }} />
@@ -2054,8 +2130,8 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
 
       {/* v2.12: diálogo de geração por IA */}
       <Dialog open={aiOpen} onOpenChange={setAiOpen}>
-        <DialogContent className="max-w-md" data-testid="quiz-ai-dialog">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-500" /> {t('qb.aiTitle')}</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-md rounded-2xl" data-testid="quiz-ai-dialog">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /> {t('qb.aiTitle')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
               <Label>{t('qb.aiTopic')} *</Label>
@@ -2090,8 +2166,8 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
               <Input type="number" min={1} max={10} value={aiCount} onChange={(e) => setAiCount(Math.min(10, Math.max(1, Number(e.target.value) || 5)))} className="mt-1.5 w-24" />
             </div>
             <p className="text-xs text-muted-foreground">{t('qb.aiHint')}</p>
-            {state?.course_id && <p className="text-xs text-orange-600 dark:text-orange-400" data-testid="quiz-ai-ctx">{t('qb.aiCtx')}</p>}
-            <Button className="w-full" onClick={generateWithAI} disabled={aiBusy || !aiTopic.trim()} data-testid="quiz-ai-generate">
+            {state?.course_id && <p className="text-xs text-primary" data-testid="quiz-ai-ctx">{t('qb.aiCtx')}</p>}
+            <Button className="w-full rounded-full" onClick={generateWithAI} disabled={aiBusy || !aiTopic.trim()} data-testid="quiz-ai-generate">
               <Sparkles className="w-4 h-4 mr-2" /> {aiBusy ? t('c.loading') : t('qb.aiGenerate')}
             </Button>
           </div>
@@ -2176,25 +2252,26 @@ export function InstructorStudents() {
   }
   if (!data) return <Loading />
   return (
-    <div className="max-w-6xl mx-auto space-y-5" data-testid="instructor-students">
-      <div>
-        <h1 className="text-2xl font-bold">{t('in.studentsTable')} ({data.length})</h1>
+    <div className="max-w-6xl mx-auto space-y-6 carsai-page-in" data-testid="instructor-students">
+      <header className="space-y-3">
+        <p className="eyebrow">{t('n.instructorArea')}</p>
+        <h1 className="carsai-h2">{t('in.studentsTable')} <span className="tnum text-muted-foreground">({data.length})</span></h1>
         {/* v2.154 (BZ): exportação CSV — botão ABAIXO do título (regra: empilhados) */}
-        <Button size="sm" variant="outline" className="mt-3" disabled={!data.length}
+        <Button size="sm" variant="outline" className="rounded-full" disabled={!data.length}
           onClick={exportCsv} data-testid="students-csv">
           <Download className="w-4 h-4 mr-1.5" /> {t('in.exportCsv')}
         </Button>
-      </div>
+      </header>
       {/* v2.154 (BX): ALUNOS EM RISCO — só sinais reais (nunca começou ≥14 dias /
           parou ≥21 dias / devagar ≥7 dias com <25%); uma mensagem directa abre a
           conversa — o texto fica sempre ao critério do formador */}
       {risk && risk.length > 0 && (
-        <Card className="py-0 border-amber-500/40 carsai-card-glow" data-testid="at-risk-panel">
+        <Card className="py-0 border-amber-500/40 carsai-surface" data-testid="at-risk-panel">
           <CardContent className="p-4 space-y-3">
             <div>
-              <h2 className="font-semibold flex items-center gap-2">
+              <h2 className="font-display text-lg flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                {t('in.atTitle')} ({risk.length})
+                {t('in.atTitle')} <span className="tnum text-muted-foreground">({risk.length})</span>
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">{t('in.atDesc')}</p>
             </div>
@@ -2203,19 +2280,19 @@ export function InstructorStudents() {
                 const key = `${r.student_id}|${r.course_id}`
                 const label = r.risk === 'never_started' ? t('in.atNever') : r.risk === 'stalled' ? t('in.atStalled') : t('in.atSlow')
                 return (
-                  <div key={key} className="rounded-xl border bg-card p-3 flex flex-wrap items-center gap-3" data-testid={`at-risk-row-${r.risk}`}>
+                  <div key={key} className="rounded-2xl border bg-card p-3 flex flex-wrap items-center gap-3" data-testid={`at-risk-row-${r.risk}`}>
                     <div className="min-w-0 flex-1 basis-48">
                       <p className="text-sm font-medium truncate">{r.student_name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{r.course_title} · {r.completed_lessons}/{r.total_lessons} {t('co.lessonsCount')}</p>
+                      <p className="text-xs text-muted-foreground truncate">{r.course_title} · <span className="tnum">{r.completed_lessons}/{r.total_lessons}</span> {t('co.lessonsCount')}</p>
                     </div>
                     <div className="w-28 shrink-0">
                       <Progress value={r.progress} />
-                      <p className="text-[11px] text-muted-foreground mt-1">{r.progress}% · {t('in.atDays').replace('{n}', String(r.days_inactive))}</p>
+                      <p className="text-[11px] text-muted-foreground mt-1 tnum">{r.progress}% · {t('in.atDays').replace('{n}', String(r.days_inactive))}</p>
                     </div>
-                    <Badge variant="outline" className={r.risk === 'never_started' ? 'border-rose-500/50 text-rose-600 shrink-0' : r.risk === 'stalled' ? 'border-amber-500/50 text-amber-600 shrink-0' : 'border-sky-500/50 text-sky-600 shrink-0'}>
+                    <Badge variant="outline" className={`rounded-full shrink-0 ${r.risk === 'never_started' ? 'border-rose-500/50 text-rose-600' : r.risk === 'stalled' ? 'border-amber-500/50 text-amber-600' : 'border-sky-500/50 text-sky-600'}`}>
                       {label}
                     </Badge>
-                    <Button size="sm" variant="outline" className="h-8 shrink-0" disabled={nudging === key}
+                    <Button size="sm" variant="outline" className="h-8 shrink-0 rounded-full" disabled={nudging === key}
                       onClick={() => void nudge(r)} data-testid="at-risk-nudge">
                       {nudging === key ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
                       {t('in.atMessage')}
@@ -2227,29 +2304,30 @@ export function InstructorStudents() {
           </CardContent>
         </Card>
       )}
-      {data.length === 0 ? <Empty icon={Users} title={t('c.noData')} /> : (
-        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+      {data.length === 0 ? <SealEmpty icon={Users} title={t('c.noData')} /> : (
+        <Card className="py-0 overflow-x-auto carsai-surface"><CardContent className="p-0">
+          <div className="px-4 pt-4"><p className="eyebrow">{t('n.enrollments')}</p></div>
           <table className="w-full text-sm min-w-[640px]">
-            <thead><tr className="border-b bg-muted/50 text-left">
-              <th className="px-4 py-3 font-medium">{t('c.name')}</th>
-              <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
-              <th className="px-4 py-3 font-medium">{t('st.myProgress')}</th>
-              <th className="px-4 py-3 font-medium">{t('c.status')}</th>
-              <th className="px-4 py-3 font-medium">{t('n.enrollments')}</th>
-              <th className="px-4 py-3 font-medium text-end">{t('c.actions')}</th>
+            <thead><tr className="border-b text-left">
+              <TH className="pl-4">{t('c.name')}</TH>
+              <TH>{t('n.courses')}</TH>
+              <TH>{t('st.myProgress')}</TH>
+              <TH>{t('c.status')}</TH>
+              <TH>{t('n.enrollments')}</TH>
+              <TH className="text-end pr-4">{t('c.actions')}</TH>
             </tr></thead>
-            <tbody>
+            <tbody className="divide-y">
               {data.map((e) => (
-                <tr key={e.id} className="border-b last:border-0 hover:bg-muted/30">
+                <tr key={e.id} className="hover:bg-secondary/40 transition-colors">
                   <td className="px-4 py-3 max-w-[180px]"><p className="font-medium truncate">{e.student_name}</p><p className="text-xs text-muted-foreground truncate">{e.student_email}</p></td>
                   <td className="px-4 py-3 max-w-[180px]"><span className="line-clamp-2">{e.course_title}</span></td>
-                  <td className="px-4 py-3 w-40"><Progress value={e.progress} /><span className="text-xs text-muted-foreground">{e.progress}%</span></td>
-                  <td className="px-4 py-3"><Badge variant={e.is_completed ? 'default' : 'secondary'} className={e.is_completed ? 'bg-emerald-600' : ''}>{e.is_completed ? '✓' : t('s.active')}</Badge></td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{fmtDate(e.created_at)}</td>
+                  <td className="px-4 py-3 w-40"><Progress value={e.progress} /><span className="text-xs text-muted-foreground tnum">{e.progress}%</span></td>
+                  <td className="px-4 py-3"><Badge variant={e.is_completed ? 'default' : 'secondary'} className={`rounded-full ${e.is_completed ? 'bg-emerald-600' : ''}`}>{e.is_completed ? '✓' : t('s.active')}</Badge></td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap tnum">{fmtDate(e.created_at)}</td>
                   <td className="px-4 py-3 text-end">
                     <Button
                       size="sm" variant="outline"
-                      className="h-8 text-rose-600 hover:bg-rose-500/10 shrink-0"
+                      className="h-8 text-rose-600 hover:bg-rose-500/10 shrink-0 rounded-full"
                       disabled={busy === e.id}
                       title={t('rv.action')}
                       onClick={() => void revoke(e)}
@@ -2326,15 +2404,16 @@ export function InstructorGradebook() {
 
   if (!courses) return <Loading />
   return (
-    <div className="max-w-6xl mx-auto space-y-5" data-testid="instructor-gradebook">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('gb.title')}</h1>
-        {data && data.students.length > 0 && (
-          <Button variant="outline" size="sm" onClick={exportCsv} data-testid="gradebook-csv">
+    <div className="max-w-6xl mx-auto space-y-6 carsai-page-in" data-testid="instructor-gradebook">
+      <PageHead
+        eyebrow={t('n.instructorArea')}
+        title={t('gb.title')}
+        actions={data && data.students.length > 0 && (
+          <Button variant="outline" size="sm" className="rounded-full" onClick={exportCsv} data-testid="gradebook-csv">
             <Download className="w-4 h-4 mr-1.5" />{t('ad.exportCsv')}
           </Button>
         )}
-      </div>
+      />
       <div className="max-w-md">
         <Label>{t('gb.course')}</Label>
         <Select value={courseId} onValueChange={setCourseId}>
@@ -2348,31 +2427,32 @@ export function InstructorGradebook() {
       </div>
 
       {!courseId ? (
-        <Empty icon={ClipboardList} title={t('gb.pickCourse')} />
+        <SealEmpty icon={ClipboardList} title={t('gb.pickCourse')} />
       ) : loading ? (
         <Loading />
       ) : !data ? (
-        <Empty icon={ClipboardList} title={t('c.noData')} />
+        <SealEmpty icon={ClipboardList} title={t('c.noData')} />
       ) : data.students.length === 0 ? (
-        <Empty icon={Users} title={t('c.noData')} />
+        <SealEmpty icon={Users} title={t('c.noData')} />
       ) : data.quizzes.length === 0 ? (
         <div className="space-y-4">
-          <Empty icon={HelpCircle} title={t('gb.noQuizzes')} />
-          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+          <SealEmpty icon={HelpCircle} title={t('gb.noQuizzes')} />
+          <Card className="py-0 overflow-x-auto carsai-surface"><CardContent className="p-0">
+            <div className="px-4 pt-4"><p className="eyebrow">{t('n.students')}</p></div>
             <table className="w-full text-sm min-w-[560px]">
-              <thead><tr className="border-b bg-muted/50 text-left">
-                <th className="px-4 py-3 font-medium">{t('c.name')}</th>
-                <th className="px-4 py-3 font-medium">{t('st.myProgress')}</th>
-                <th className="px-4 py-3 font-medium">{t('gb.time')}</th>
-                <th className="px-4 py-3 font-medium">{t('n.certificates')}</th>
+              <thead><tr className="border-b text-left">
+                <TH className="pl-4">{t('c.name')}</TH>
+                <TH>{t('st.myProgress')}</TH>
+                <TH>{t('gb.time')}</TH>
+                <TH>{t('n.certificates')}</TH>
               </tr></thead>
-              <tbody>
+              <tbody className="divide-y">
                 {data.students.map((st) => (
-                  <tr key={st.id} className="border-b last:border-0 hover:bg-muted/30">
+                  <tr key={st.id} className="hover:bg-secondary/40 transition-colors">
                     <td className="px-4 py-3 max-w-[200px]"><p className="font-medium truncate">{st.name}</p><p className="text-xs text-muted-foreground truncate">{st.email}</p></td>
-                    <td className="px-4 py-3 w-36"><Progress value={st.progress} /><span className="text-xs text-muted-foreground">{st.progress}%</span></td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{fmtTime(st.time_spent)}</td>
-                    <td className="px-4 py-3">{st.certificate ? <Badge className="bg-emerald-600">✓</Badge> : <span className="text-muted-foreground">—</span>}</td>
+                    <td className="px-4 py-3 w-36"><Progress value={st.progress} /><span className="text-xs text-muted-foreground tnum">{st.progress}%</span></td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap tnum">{fmtTime(st.time_spent)}</td>
+                    <td className="px-4 py-3">{st.certificate ? <Badge className="bg-emerald-600 rounded-full">✓</Badge> : <span className="text-muted-foreground">—</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -2380,23 +2460,24 @@ export function InstructorGradebook() {
           </CardContent></Card>
         </div>
       ) : (
-        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+        <Card className="py-0 overflow-x-auto carsai-surface"><CardContent className="p-0">
+          <div className="px-4 pt-4"><p className="eyebrow">{t('n.students')} · {t('n.quizzes')}</p></div>
           <table className="w-full text-sm min-w-[720px]" data-testid="gradebook-table">
-            <thead><tr className="border-b bg-muted/50 text-left">
-              <th className="px-4 py-3 font-medium sticky left-0 bg-muted/50 min-w-[180px]">{t('c.name')}</th>
+            <thead><tr className="border-b text-left">
+              <TH className="pl-4 sticky left-0 bg-card min-w-[180px]">{t('c.name')}</TH>
               {data.quizzes.map((q) => (
                 <th key={q.id} className="px-3 py-3 font-medium text-center min-w-[110px]" title={q.title}>
                   <span className="block truncate max-w-[110px] mx-auto">{q.title}</span>
                   <span className="block text-[10px] font-normal text-muted-foreground">{q.kind === 'final' ? t('qz.kindFinal') : q.kind === 'periodic' ? t('qz.kindPeriodic') : t('qz.kindExercise')}</span>
                 </th>
               ))}
-              <th className="px-4 py-3 font-medium min-w-[120px]">{t('st.myProgress')}</th>
-              <th className="px-4 py-3 font-medium whitespace-nowrap">{t('gb.time')}</th>
-              <th className="px-4 py-3 font-medium text-center">{t('n.certificates')}</th>
+              <TH>{t('st.myProgress')}</TH>
+              <TH className="whitespace-nowrap">{t('gb.time')}</TH>
+              <TH className="text-center">{t('n.certificates')}</TH>
             </tr></thead>
-            <tbody>
+            <tbody className="divide-y">
               {data.students.map((st) => (
-                <tr key={st.id} className="border-b last:border-0 hover:bg-muted/30">
+                <tr key={st.id} className="hover:bg-secondary/40 transition-colors">
                   <td className="px-4 py-3 sticky left-0 bg-card max-w-[200px]"><p className="font-medium truncate">{st.name}</p><p className="text-xs text-muted-foreground truncate">{st.email}</p></td>
                   {data.quizzes.map((q) => {
                     const sc = st.best[q.id]
@@ -2404,16 +2485,16 @@ export function InstructorGradebook() {
                     return (
                       <td key={q.id} className="px-3 py-3 text-center">
                         {typeof sc === 'number' ? (
-                          <Badge variant="outline" className={pass ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/40' : 'bg-amber-500/10 text-amber-600 border-amber-500/40'} data-testid={`gb-score-${q.id}`}>
+                          <Badge variant="outline" className={`rounded-full tnum ${pass ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/40' : 'bg-amber-500/10 text-amber-600 border-amber-500/40'}`} data-testid={`gb-score-${q.id}`}>
                             {sc}%
                           </Badge>
                         ) : <span className="text-muted-foreground/50">—</span>}
                       </td>
                     )
                   })}
-                  <td className="px-4 py-3 w-32"><Progress value={st.progress} /><span className="text-xs text-muted-foreground">{st.progress}%</span></td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{fmtTime(st.time_spent)}</td>
-                  <td className="px-4 py-3 text-center">{st.certificate ? <Badge className="bg-emerald-600">✓</Badge> : <span className="text-muted-foreground">—</span>}</td>
+                  <td className="px-4 py-3 w-32"><Progress value={st.progress} /><span className="text-xs text-muted-foreground tnum">{st.progress}%</span></td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap tnum">{fmtTime(st.time_spent)}</td>
+                  <td className="px-4 py-3 text-center">{st.certificate ? <Badge className="bg-emerald-600 rounded-full">✓</Badge> : <span className="text-muted-foreground">—</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -2463,53 +2544,54 @@ export function InstructorEarnings() {
   for (const l of myRows) if (l.payment_id) netByPayment.set(String(l.payment_id), Number(l.instructor_amount || 0))
   const s = wd.summary
   return (
-    <div className="max-w-5xl mx-auto space-y-5" data-testid="instructor-earnings">
-      <h1 className="text-2xl font-bold">{t('n.earnings')}</h1>
-      {/* v2.32: herói = saldo disponível para saque (líquido) */}
-      <Card className="py-0 border-emerald-500/30 bg-emerald-500/5 carsai-card-glow"><CardContent className="p-5 flex flex-wrap items-center gap-4">
-        <div className="w-12 h-12 rounded-full flex items-center justify-center bg-emerald-500/10 shrink-0"><Wallet className="w-6 h-6 text-emerald-500" /></div>
+    <div className="max-w-5xl mx-auto space-y-6 carsai-page-in" data-testid="instructor-earnings">
+      <PageHead eyebrow={t('n.instructorArea')} title={t('n.earnings')} />
+      {/* v2.32: herói = saldo disponível para saque (líquido) — banda de tinta */}
+      <div className="carsai-panel-ink p-5 flex flex-wrap items-center gap-4">
+        <span className="w-12 h-12 rounded-full grid place-items-center bg-[oklch(1_0_0/10%)] shrink-0"><Wallet className="w-6 h-6 text-[color:var(--gold)]" /></span>
         <div className="flex-1 min-w-40">
-          <p className="text-xs text-muted-foreground">{t('wd.available')}</p>
-          <p className="text-2xl font-bold text-emerald-600" data-testid="wd-available">{fmtMoney(s.available)}</p>
-          {s.institution_total > 0 && <p className="text-[11px] text-muted-foreground mt-0.5">{t('wd.instCommission')}: {fmtMoney(s.institution_total)}</p>}
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--ink-muted)]">{t('wd.available')}</p>
+          <p className="stat-num text-3xl mt-1 text-[color:var(--ink-text)]" data-testid="wd-available">{fmtMoney(s.available)}</p>
+          {s.institution_total > 0 && <p className="text-[11px] text-[color:var(--ink-muted)] mt-1 tnum">{t('wd.instCommission')}: {fmtMoney(s.institution_total)}</p>}
         </div>
-        <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => navigate('instructor/withdrawals')} data-testid="go-withdrawals"><Banknote className="w-4 h-4 mr-1.5" /> {t('wd.cta')}</Button>
-      </CardContent></Card>
+        <Button className="bg-emerald-600 hover:bg-emerald-700 rounded-full" onClick={() => navigate('instructor/withdrawals')} data-testid="go-withdrawals"><Banknote className="w-4 h-4 mr-1.5" /> {t('wd.cta')}</Button>
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <StatCard icon={Wallet} label={t('wd.netTotal')} value={fmtMoney(myNet)} tone="violet" />
-        <StatCard icon={BookOpen} label={t('n.enrollments')} value={pays.length} />
-        <StatCard icon={Clock} label={t('wd.pendingSum')} value={fmtMoney(s.reserved)} tone="amber" />
-        <StatCard icon={CheckCircle2} label={t('wd.paidSum')} value={fmtMoney(s.paid_total)} tone="green" />
+        <DashStat icon={Wallet} label={t('wd.netTotal')} value={fmtMoney(myNet)} tone="violet" />
+        <DashStat icon={BookOpen} label={t('n.enrollments')} value={pays.length} />
+        <DashStat icon={Clock} label={t('wd.pendingSum')} value={fmtMoney(s.reserved)} tone="amber" />
+        <DashStat icon={CheckCircle2} label={t('wd.paidSum')} value={fmtMoney(s.paid_total)} tone="green" />
       </div>
       {/* v2.31: regra de comissões pessoal (20/25% independente · 10%+10% instituição) */}
-      <Card className="py-0 border-emerald-500/20 bg-emerald-500/5 carsai-card-glow"><CardContent className="p-4">
-        <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-emerald-500" /> {t('wd.rulesTitle')}</p>
+      <Card className="py-0 border-primary/20 bg-primary/5 carsai-surface"><CardContent className="p-4">
+        <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-primary" /> {t('wd.rulesTitle')}</p>
         <p className="text-xs text-muted-foreground mt-1">{t('wd.rulesBody')}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{verified ? t('cm.rulesVerified') : t('cm.rulesUnverified')}</p>
       </CardContent></Card>
       {/* v2.32: tabela de inscrições mostra o LÍQUIDO em destaque (bruto só como referência ténue) */}
-      <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+      <Card className="py-0 overflow-x-auto carsai-surface"><CardContent className="p-0">
+        <div className="px-4 pt-4"><p className="eyebrow">{t('n.earnings')}</p></div>
         <table className="w-full text-sm">
-          <thead><tr className="border-b bg-muted/50 text-left">
-            <th className="px-4 py-3 font-medium">{t('c.date')}</th>
-            <th className="px-4 py-3 font-medium">{t('r.student')}</th>
-            <th className="px-4 py-3 font-medium">{t('n.courses')}</th>
-            <th className="px-4 py-3 font-medium">{t('st.method')}</th>
-            <th className="px-4 py-3 font-medium text-right">{t('wd.netCol')}</th>
+          <thead><tr className="border-b text-left">
+            <TH className="pl-4">{t('c.date')}</TH>
+            <TH>{t('r.student')}</TH>
+            <TH>{t('n.courses')}</TH>
+            <TH>{t('st.method')}</TH>
+            <TH className="text-right pr-4">{t('wd.netCol')}</TH>
           </tr></thead>
-          <tbody>
+          <tbody className="divide-y">
             {pays.map((p, i) => {
               const net = netByPayment.get(String(p.id))
               const gross = Number(p.amount || 0)
               return (
-                <tr key={i} className="border-b last:border-0">
-                  <td className="px-4 py-3 text-xs">{fmtDate(String(p.created_at))}</td>
+                <tr key={i} className="hover:bg-secondary/40 transition-colors">
+                  <td className="px-4 py-3 text-xs tnum">{fmtDate(String(p.created_at))}</td>
                   <td className="px-4 py-3">{String(p.user_name || '—')}</td>
                   <td className="px-4 py-3">{String(p.course_title || '—')}</td>
                   <td className="px-4 py-3">{String(p.method || '—')}</td>
                   <td className="px-4 py-3 text-right">
-                    <span className="font-semibold text-emerald-600">{fmtMoney(net ?? gross, String(p.currency || 'MZN'))}</span>
-                    {net != null && net !== gross && <span className="ml-1.5 text-[11px] text-muted-foreground line-through">{fmtMoney(gross, String(p.currency || 'MZN'))}</span>}
+                    <span className="font-semibold text-emerald-600 tnum">{fmtMoney(net ?? gross, String(p.currency || 'MZN'))}</span>
+                    {net != null && net !== gross && <span className="ml-1.5 text-[11px] text-muted-foreground line-through tnum">{fmtMoney(gross, String(p.currency || 'MZN'))}</span>}
                   </td>
                 </tr>
               )
@@ -2520,20 +2602,20 @@ export function InstructorEarnings() {
       </CardContent></Card>
       {/* v2.31: últimas repartições (ledger) — líquido em destaque */}
       {myRows.length > 0 && (
-        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
-          <div className="px-4 py-3 border-b bg-muted/30 text-sm font-medium">{t('cm.recentSplits')}</div>
+        <Card className="py-0 overflow-x-auto carsai-surface"><CardContent className="p-0">
+          <div className="px-4 py-3 border-b bg-secondary/40 text-sm font-medium">{t('cm.recentSplits')}</div>
           <table className="w-full text-sm">
-            <thead><tr className="border-b bg-muted/50 text-left">
-              <th className="px-4 py-3 font-medium">{t('c.date')}</th>
-              <th className="px-4 py-3 font-medium">{t('cm.item')}</th>
-              <th className="px-4 py-3 font-medium text-right">{t('wd.netCol')}</th>
+            <thead><tr className="border-b text-left">
+              <TH className="pl-4">{t('c.date')}</TH>
+              <TH>{t('cm.item')}</TH>
+              <TH className="text-right pr-4">{t('wd.netCol')}</TH>
             </tr></thead>
-            <tbody>
+            <tbody className="divide-y">
               {myRows.slice(0, 15).map((l) => (
-                <tr key={String(l.id)} className="border-b last:border-0">
-                  <td className="px-4 py-3 text-xs">{fmtDate(String(l.created_at))}</td>
+                <tr key={String(l.id)} className="hover:bg-secondary/40 transition-colors">
+                  <td className="px-4 py-3 text-xs tnum">{fmtDate(String(l.created_at))}</td>
                   <td className="px-4 py-3">{String(l.course_title || l.material_title || '—')}</td>
-                  <td className="px-4 py-3 text-right font-semibold text-emerald-600">{fmtMoney(Number(l.instructor_amount), String(l.currency || 'MZN'))} <span className="text-[10px] font-normal text-muted-foreground">({Number(l.instructor_pct)}%)</span></td>
+                  <td className="px-4 py-3 text-right font-semibold text-emerald-600 tnum">{fmtMoney(Number(l.instructor_amount), String(l.currency || 'MZN'))} <span className="text-[10px] font-normal text-muted-foreground">({Number(l.instructor_pct)}%)</span></td>
                 </tr>
               ))}
             </tbody>
@@ -2633,51 +2715,50 @@ export function InstructorWithdrawals() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5" data-testid="instructor-withdrawals">
-      <h1 className="text-2xl font-bold flex items-center gap-2"><Banknote className="w-6 h-6 text-emerald-500" /> {t('wd.title')}</h1>
-      <p className="text-sm text-muted-foreground -mt-3">{t('wd.subtitle')}</p>
+    <div className="max-w-5xl mx-auto space-y-6 carsai-page-in" data-testid="instructor-withdrawals">
+      <PageHead eyebrow={t('n.instructorArea')} title={t('wd.title')} sub={t('wd.subtitle')} />
 
       <div className="grid grid-cols-3 gap-4">
-        <StatCard icon={Wallet} label={t('wd.available')} value={fmtMoney(s.available)} tone="green" />
-        <StatCard icon={Clock} label={t('wd.pendingSum')} value={fmtMoney(s.reserved)} tone="amber" />
-        <StatCard icon={CheckCircle2} label={t('wd.paidSum')} value={fmtMoney(s.paid_total)} tone="violet" />
+        <DashStat icon={Wallet} label={t('wd.available')} value={fmtMoney(s.available)} tone="green" />
+        <DashStat icon={Clock} label={t('wd.pendingSum')} value={fmtMoney(s.reserved)} tone="amber" />
+        <DashStat icon={CheckCircle2} label={t('wd.paidSum')} value={fmtMoney(s.paid_total)} tone="violet" />
       </div>
 
-      <Card className="py-0 border-emerald-500/20 bg-emerald-500/5 carsai-card-glow"><CardContent className="p-4">
-        <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-emerald-500" /> {t('wd.rulesTitle')}</p>
+      <Card className="py-0 border-primary/20 bg-primary/5 carsai-surface"><CardContent className="p-4">
+        <p className="text-sm font-semibold flex items-center gap-1.5"><Percent className="w-4 h-4 text-primary" /> {t('wd.rulesTitle')}</p>
         <p className="text-xs text-muted-foreground mt-1">{t('wd.rulesBody')}</p>
         <p className="text-xs text-muted-foreground mt-0.5">{t('wd.minHint').replace('{min}', String(s.min_amount)).replace('{avail}', fmtMoney(s.available))}</p>
       </CardContent></Card>
 
       {/* métodos de pagamento */}
-      <Card className="py-0 carsai-card-glow"><CardContent className="p-4 sm:p-5">
+      <Card className="py-0 carsai-surface"><CardContent className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-semibold">{t('wd.methods')}</h3>
+            <h3 className="font-display text-lg">{t('wd.methods')}</h3>
             <p className="text-xs text-muted-foreground">{t('wd.methodsHint')}</p>
           </div>
-          <Button size="sm" onClick={() => setDlgMethod(true)} data-testid="wd-add-method"><Plus className="w-4 h-4 mr-1" /> {t('wd.addMethod')}</Button>
+          <Button size="sm" className="rounded-full" onClick={() => setDlgMethod(true)} data-testid="wd-add-method"><Plus className="w-4 h-4 mr-1" /> {t('wd.addMethod')}</Button>
         </div>
         {ov.methods.length === 0 ? (
           <p className="text-sm text-muted-foreground mt-4">{t('wd.noMethods')}</p>
         ) : (
           <div className="mt-4 space-y-2">
             {ov.methods.map((m) => (
-              <div key={m.id} className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2.5" data-testid="wd-method">
-                <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                  {m.mode === 'auto' ? <Smartphone className="w-4.5 h-4.5 text-emerald-600" /> : <Landmark className="w-4.5 h-4.5 text-violet-600" />}
-                </div>
+              <div key={m.id} className="flex flex-wrap items-center gap-3 rounded-2xl border px-3 py-2.5 hover:border-primary/30 transition-colors" data-testid="wd-method">
+                <span className="w-9 h-9 rounded-full bg-primary/10 text-primary grid place-items-center shrink-0">
+                  {m.mode === 'auto' ? <Smartphone className="w-4.5 h-4.5" /> : <Landmark className="w-4.5 h-4.5" />}
+                </span>
                 <div className="flex-1 min-w-40">
                   <p className="text-sm font-medium leading-tight">
                     {m.label || kindLabel(m.kind)}
-                    <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px]">{m.mode === 'auto' ? t('wd.modeAuto') : t('wd.modeManual')}</Badge>
-                    {m.is_default && <Badge className="ml-1 h-5 px-1.5 text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{t('wd.isDefault')}</Badge>}
+                    <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px] rounded-full">{m.mode === 'auto' ? t('wd.modeAuto') : t('wd.modeManual')}</Badge>
+                    {m.is_default && <Badge className="ml-1 h-5 px-1.5 text-[10px] rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{t('wd.isDefault')}</Badge>}
                   </p>
-                  <p className="text-xs text-muted-foreground" dir="ltr">{kindLabel(m.kind)} · {m.holder_name} · {m.account}</p>
+                  <p className="text-xs text-muted-foreground tnum" dir="ltr">{kindLabel(m.kind)} · {m.holder_name} · {m.account}</p>
                 </div>
                 <div className="flex gap-1 flex-wrap">
-                  {!m.is_default && <Button size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => void makeDefault(m)}>{t('wd.setDefault')}</Button>}
-                  <Button size="sm" variant="outline" className="h-8 text-rose-500" disabled={busy} onClick={() => void removeMethod(m)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                  {!m.is_default && <Button size="sm" variant="outline" className="h-8 rounded-full" disabled={busy} onClick={() => void makeDefault(m)}>{t('wd.setDefault')}</Button>}
+                  <Button size="sm" variant="outline" className="h-8 text-rose-500 rounded-full" disabled={busy} onClick={() => void removeMethod(m)}><Trash2 className="w-3.5 h-3.5" /></Button>
                 </div>
               </div>
             ))}
@@ -2686,39 +2767,39 @@ export function InstructorWithdrawals() {
       </CardContent></Card>
 
       {/* CTA pedir saque */}
-      <Button size="lg" className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={s.available < s.min_amount || ov.methods.length === 0} onClick={() => { setRMethod(ov.methods.find((m) => m.is_default)?.id || ov.methods[0]?.id || ''); setDlgReq(true) }} data-testid="wd-request">
+      <Button size="lg" className="w-full rounded-full bg-emerald-600 hover:bg-emerald-700" disabled={s.available < s.min_amount || ov.methods.length === 0} onClick={() => { setRMethod(ov.methods.find((m) => m.is_default)?.id || ov.methods[0]?.id || ''); setDlgReq(true) }} data-testid="wd-request">
         <Banknote className="w-5 h-5 mr-2" /> {t('wd.request')} — {fmtMoney(s.available)}
       </Button>
 
       {/* histórico */}
-      <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
-        <div className="px-4 py-3 border-b bg-muted/30 text-sm font-medium">{t('wd.history')}</div>
+      <Card className="py-0 overflow-x-auto carsai-surface"><CardContent className="p-0">
+        <div className="px-4 py-3 border-b bg-secondary/40 text-sm font-medium">{t('wd.history')}</div>
         {ov.withdrawals.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t('wd.noWithdrawals')}</p>
         ) : (
           <table className="w-full text-sm">
-            <thead><tr className="border-b bg-muted/50 text-left">
-              <th className="px-4 py-3 font-medium">{t('c.date')}</th>
-              <th className="px-4 py-3 font-medium text-right">{t('c.amount')}</th>
-              <th className="px-4 py-3 font-medium">{t('wd.method')}</th>
-              <th className="px-4 py-3 font-medium">{t('c.status')}</th>
-              <th className="px-4 py-3 font-medium">{t('wd.reference')}</th>
+            <thead><tr className="border-b text-left">
+              <TH className="pl-4">{t('c.date')}</TH>
+              <TH className="text-right">{t('c.amount')}</TH>
+              <TH>{t('wd.method')}</TH>
+              <TH>{t('c.status')}</TH>
+              <TH>{t('wd.reference')}</TH>
             </tr></thead>
-            <tbody>
+            <tbody className="divide-y">
               {ov.withdrawals.map((w) => {
                 const st = WD_STATUS[w.status] || WD_STATUS.pending
                 return (
-                  <tr key={w.id} className="border-b last:border-0" data-testid="wd-row">
-                    <td className="px-4 py-3 text-xs">{fmtDate(w.created_at)}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{fmtMoney(w.amount, w.currency)}</td>
+                  <tr key={w.id} className="hover:bg-secondary/40 transition-colors" data-testid="wd-row">
+                    <td className="px-4 py-3 text-xs tnum">{fmtDate(w.created_at)}</td>
+                    <td className="px-4 py-3 text-right font-semibold tnum">{fmtMoney(w.amount, w.currency)}</td>
                     <td className="px-4 py-3">
-                      <Badge variant="secondary" className="mr-1.5 h-5 px-1.5 text-[10px]">{w.method_mode === 'auto' ? t('wd.modeAuto') : t('wd.modeManual')}</Badge>
+                      <Badge variant="secondary" className="mr-1.5 h-5 px-1.5 text-[10px] rounded-full">{w.method_mode === 'auto' ? t('wd.modeAuto') : t('wd.modeManual')}</Badge>
                       <span className="text-xs">{w.method_details}</span>
                     </td>
-                    <td className="px-4 py-3"><Badge variant="secondary" className={st.cls}>{t(st.key)}</Badge>
+                    <td className="px-4 py-3"><Badge variant="secondary" className={`rounded-full ${st.cls}`}>{t(st.key)}</Badge>
                       {w.admin_note && <span className="block text-[11px] text-muted-foreground mt-0.5">{w.admin_note}</span>}
                     </td>
-                    <td className="px-4 py-3 text-xs" dir="ltr">{w.reference || w.note || '—'}</td>
+                    <td className="px-4 py-3 text-xs tnum" dir="ltr">{w.reference || w.note || '—'}</td>
                   </tr>
                 )
               })}
@@ -2729,7 +2810,7 @@ export function InstructorWithdrawals() {
 
       {/* diálogo: adicionar método */}
       <Dialog open={dlgMethod} onOpenChange={setDlgMethod}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader><DialogTitle>{t('wd.addMethod')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5"><Label>{t('wd.kind')}</Label>
@@ -2754,10 +2835,10 @@ export function InstructorWithdrawals() {
 
       {/* diálogo: pedir saque */}
       <Dialog open={dlgReq} onOpenChange={setDlgReq}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader><DialogTitle>{t('wd.request')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{t('wd.minHint').replace('{min}', String(s.min_amount)).replace('{avail}', fmtMoney(s.available))}</div>
+            <div className="rounded-xl bg-secondary/50 px-3 py-2 text-xs text-muted-foreground">{t('wd.minHint').replace('{min}', String(s.min_amount)).replace('{avail}', fmtMoney(s.available))}</div>
             <div className="space-y-1.5"><Label>{t('wd.amount')}</Label>
               <Input type="number" min={s.min_amount} max={s.available} step="0.01" value={rAmount} onChange={(e) => setRAmount(e.target.value)} placeholder={String(s.min_amount)} dir="ltr" />
             </div>
@@ -2774,7 +2855,7 @@ export function InstructorWithdrawals() {
               </Select>
             </div>
             <div className="space-y-1.5"><Label>{t('wd.noteOpt')}</Label><Input value={rNote} onChange={(e) => setRNote(e.target.value)} placeholder={t('wd.notePh')} /></div>
-            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={busy} onClick={() => void requestWd()} data-testid="wd-send">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : t('wd.sendReq')}</Button>
+            <Button className="w-full rounded-full bg-emerald-600 hover:bg-emerald-700" disabled={busy} onClick={() => void requestWd()} data-testid="wd-send">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : t('wd.sendReq')}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -2791,19 +2872,19 @@ export function InstructorReviews() {
   }, [])
   if (!reviews) return <Loading />
   return (
-    <div className="max-w-4xl mx-auto space-y-5" data-testid="instructor-reviews">
-      <h1 className="text-2xl font-bold">{t('n.reviews')}</h1>
-      {reviews.length === 0 ? <Empty icon={Star} title={t('co.noReviews')} /> : (
+    <div className="max-w-4xl mx-auto space-y-6 carsai-page-in" data-testid="instructor-reviews">
+      <PageHead eyebrow={t('n.instructorArea')} title={t('n.reviews')} />
+      {reviews.length === 0 ? <SealEmpty icon={Star} title={t('co.noReviews')} /> : (
         <div className="space-y-3">
           {reviews.map((r) => (
-            <Card key={r.id} className="py-0 carsai-card-glow"><CardContent className="p-4">
+            <Card key={r.id} className="py-0 carsai-surface carsai-card-lift"><CardContent className="p-4">
               <div className="flex items-center gap-2">
                 <div className="flex">{[...Array(5)].map((_, i) => <Star key={i} className={`w-4 h-4 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />)}</div>
                 <p className="text-sm font-medium">{r.user_name}</p>
                 <span className="text-xs text-muted-foreground">· {r.course_title}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{fmtDate(r.created_at)}</span>
+                <span className="ml-auto text-xs text-muted-foreground tnum">{fmtDate(r.created_at)}</span>
               </div>
-              <p className="text-sm text-muted-foreground mt-2">{r.comment}</p>
+              <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{r.comment}</p>
             </CardContent></Card>
           ))}
         </div>
@@ -2887,53 +2968,54 @@ export function InstructorLessons() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-lessons">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{t('n.lessons')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('ls.hint')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={courseId} onValueChange={setCourseId}>
-            <SelectTrigger className="w-full sm:w-64" data-testid="lessons-course-select"><SelectValue placeholder={t('ls.chooseCourse')} /></SelectTrigger>
-            <SelectContent>{courses.map((c) => <SelectItem key={c.id} value={c.id}>{courseTypeOf(c) === 'live' ? `${c.title} · ${t('cty.liveBadge')}` : c.title}</SelectItem>)}</SelectContent>
-          </Select>
-          <Button size="sm" disabled={!courseId} onClick={openNew} data-testid="lessons-add">
-            <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
-          </Button>
-        </div>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-7 carsai-page-in" data-testid="instructor-lessons">
+      <PageHead
+        eyebrow={t('n.instructorArea')}
+        title={t('n.lessons')}
+        sub={t('ls.hint')}
+        actions={
+          <>
+            <Select value={courseId} onValueChange={setCourseId}>
+              <SelectTrigger className="w-full sm:w-64" data-testid="lessons-course-select"><SelectValue placeholder={t('ls.chooseCourse')} /></SelectTrigger>
+              <SelectContent>{courses.map((c) => <SelectItem key={c.id} value={c.id}>{courseTypeOf(c) === 'live' ? `${c.title} · ${t('cty.liveBadge')}` : c.title}</SelectItem>)}</SelectContent>
+            </Select>
+            <Button size="sm" className="rounded-full" disabled={!courseId} onClick={openNew} data-testid="lessons-add">
+              <Plus className="w-4 h-4 mr-1.5" /> {t('in.addLesson')}
+            </Button>
+          </>
+        }
+      />
 
       {courses.length === 0 ? (
-        <Empty icon={BookOpen} title={t('in.noCourses')}
-          action={<Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>{t('in.newCourse')}</Button>} />
+        <SealEmpty icon={BookOpen} title={t('in.noCourses')}
+          action={<Button className="rounded-full" onClick={() => navigate('instructor/course-editor', { id: 'new' })}>{t('in.newCourse')}</Button>} />
       ) : !courseId ? null : lessons.length === 0 ? (
-        <Empty icon={ListVideo} title={t('ls.empty')} action={<Button onClick={openNew}>{t('in.addLesson')}</Button>} />
+        <SealEmpty icon={ListVideo} title={t('ls.empty')} action={<Button className="rounded-full" onClick={openNew}>{t('in.addLesson')}</Button>} />
       ) : (
         <div className="space-y-2">
           {lessons.map((l, i) => (
-            <div key={l.id} className="flex items-center gap-3 border rounded-xl px-3 py-2.5 flex-wrap">
+            <div key={l.id} className="flex items-center gap-3 border rounded-xl px-3 py-2.5 flex-wrap bg-card hover:border-primary/30 transition-colors">
               <div className="flex flex-col gap-0.5">
                 <button onClick={() => move(i, -1)} className="text-muted-foreground hover:text-foreground rotate-180" aria-label="mover cima"><GripVertical className="w-3.5 h-3.5" /></button>
                 <button onClick={() => move(i, 1)} className="text-muted-foreground hover:text-foreground" aria-label="mover baixo"><GripVertical className="w-3.5 h-3.5" /></button>
               </div>
-              <span className="text-orange-600">{lessonIcon(l)}</span>
+              <span className="text-primary">{lessonIcon(l)}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{l.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {t(`lty.${l.lesson_type}`, l.lesson_type)} · {l.duration || 0} min
-                  {l.quiz_title ? ` · 📋 ${l.quiz_title}` : ''}
+                  {t(`lty.${l.lesson_type}`, l.lesson_type)} · <span className="tnum">{l.duration || 0}</span> min
+                  {l.quiz_title ? ` · ${l.quiz_title}` : ''}
                   {l.lesson_type === 'live' && l.scheduled_at ? ` · ${fmtDateTime(l.scheduled_at)}` : ''}
                 </p>
               </div>
               {/* v2.40: badge PRÉVIA (única) + badge Gratuita independentes */}
-              {l.is_preview && <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30">{t('ls.freePreview')}</Badge>}
-              {l.is_free && <Badge variant="outline" className="text-[10px]">{t('co.free')}</Badge>}
+              {l.is_preview && <Badge variant="outline" className="text-[10px] rounded-full bg-primary/10 text-primary border-primary/30">{t('ls.freePreview')}</Badge>}
+              {l.is_free && <Badge variant="outline" className="text-[10px] rounded-full">{t('co.free')}</Badge>}
               {l.lesson_type === 'assignment' && (() => {
                 const row = asgRows.find((a) => a.lesson_id === l.id)
                 return row ? (
-                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => navigate('instructor/assessments')}>
-                    <ClipboardCheck className="w-3.5 h-3.5 mr-1" /> {t('asg.submissionsBtn').replace('{n}', String(row.submissions_count))}{row.pending_count > 0 && <span className="ml-1 rounded-full bg-orange-500 text-white px-1.5 text-[10px]">{row.pending_count}</span>}
+                  <Button size="sm" variant="outline" className="h-7 text-xs rounded-full" onClick={() => navigate('instructor/assessments')}>
+                    <ClipboardCheck className="w-3.5 h-3.5 mr-1" /> {t('asg.submissionsBtn').replace('{n}', String(row.submissions_count))}{row.pending_count > 0 && <span className="ml-1 rounded-full bg-primary text-primary-foreground px-1.5 text-[10px] tnum">{row.pending_count}</span>}
                   </Button>
                 ) : null
               })()}
@@ -3075,43 +3157,42 @@ export function InstructorAssessments() {
   if (!quizzes || !asgs || !courses) return <Loading />
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-assessments">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{t('n.assessments')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('av.hint')}</p>
-        </div>
-        {tab === 'quizzes' && (
-          <Button size="sm" onClick={() => openBuilder()} data-testid="assessments-new-quiz">
+    <div className="max-w-5xl mx-auto space-y-7 carsai-page-in" data-testid="instructor-assessments">
+      <PageHead
+        eyebrow={t('n.instructorArea')}
+        title={t('n.assessments')}
+        sub={t('av.hint')}
+        actions={tab === 'quizzes' && (
+          <Button size="sm" className="rounded-full" onClick={() => openBuilder()} data-testid="assessments-new-quiz">
             <Plus className="w-4 h-4 mr-1.5" /> {t('in.newQuiz')}
           </Button>
         )}
-      </div>
+      />
 
       {/* separadores */}
       <div className="flex gap-2 border-b pb-px">
         <button onClick={() => setTab('quizzes')} data-testid="tab-quizzes"
-          className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 -mb-px flex items-center gap-1.5 ${tab === 'quizzes' ? 'border-orange-500 text-orange-600 bg-orange-500/5' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-          <HelpCircle className="w-4 h-4" /> {t('n.quizzes')} ({quizzes.length})
+          className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 -mb-px flex items-center gap-1.5 transition-colors ${tab === 'quizzes' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <HelpCircle className="w-4 h-4" /> {t('n.quizzes')} <span className="tnum">({quizzes.length})</span>
         </button>
         <button onClick={() => setTab('assignments')} data-testid="tab-assignments"
-          className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 -mb-px flex items-center gap-1.5 ${tab === 'assignments' ? 'border-orange-500 text-orange-600 bg-orange-500/5' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-          <ClipboardList className="w-4 h-4" /> {t('asg.pageTitle')} ({asgs.length})
+          className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 -mb-px flex items-center gap-1.5 transition-colors ${tab === 'assignments' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <ClipboardList className="w-4 h-4" /> {t('asg.pageTitle')} <span className="tnum">({asgs.length})</span>
         </button>
       </div>
 
       {tab === 'quizzes' && (
-        quizzes.length === 0 ? <Empty icon={HelpCircle} title={t('av.noQuizzes')} action={<Button onClick={() => openBuilder()}>{t('in.newQuiz')}</Button>} /> : (
+        quizzes.length === 0 ? <SealEmpty icon={HelpCircle} title={t('av.noQuizzes')} action={<Button className="rounded-full" onClick={() => openBuilder()}>{t('in.newQuiz')}</Button>} /> : (
           <div className="space-y-3">
             {quizzes.map((x) => (
-              <Card key={x.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
-                <span className="text-orange-600"><HelpCircle className="w-5 h-5" /></span>
+              <Card key={x.id} className="py-0 carsai-surface carsai-card-lift"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+                <span className="seal-outline w-10 h-10 shrink-0"><HelpCircle className="w-4.5 h-4.5" /></span>
                 <div className="flex-1 min-w-52">
                   <p className="font-semibold">{x.title}</p>
                   <p className="text-xs text-muted-foreground">{x.course_title} · {x.question_count || 0} {t('ad.questionCount')} · {t('st.minRequired')}: {x.passing_score}%{x.time_limit ? ` · ${x.time_limit} min` : ''}</p>
                   {/* v2.117: tipo do teste + a aula onde aparece (ou aviso de fora das aulas) */}
                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                    <Badge variant="outline" className={`text-[10px] px-1.5 ${x.kind === 'final' ? 'border-rose-500/40 text-rose-600' : x.kind === 'periodic' ? 'border-sky-500/40 text-sky-600' : 'border-orange-500/40 text-orange-600'}`} data-testid={`av-quiz-kind-${x.id}`}>
+                    <Badge variant="outline" className={`text-[10px] px-2 rounded-full ${x.kind === 'final' ? 'border-rose-500/40 text-rose-600' : x.kind === 'periodic' ? 'border-sky-500/40 text-sky-600' : 'border-primary/40 text-primary'}`} data-testid={`av-quiz-kind-${x.id}`}>
                       {t(x.kind === 'final' ? 'qz.kindFinal' : x.kind === 'periodic' ? 'qz.kindPeriodic' : 'qz.kindExercise')}
                     </Badge>
                     {x.kind === 'exercise' && x.lesson_id && (
@@ -3126,7 +3207,7 @@ export function InstructorAssessments() {
                   </div>
                 </div>
                 <div className="flex gap-1.5 flex-wrap">
-                  <Button size="sm" variant="outline" onClick={() => openBuilder(x)} data-testid={`av-quiz-edit-${x.id}`}><Pencil className="w-3.5 h-3.5 mr-1.5" /> {t('c.edit')}</Button>
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => openBuilder(x)} data-testid={`av-quiz-edit-${x.id}`}><Pencil className="w-3.5 h-3.5 mr-1.5" /> {t('c.edit')}</Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(x)} aria-label={t('c.delete')} disabled={busy}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </CardContent></Card>
@@ -3136,21 +3217,21 @@ export function InstructorAssessments() {
       )}
 
       {tab === 'assignments' && (
-        asgs.length === 0 ? <Empty icon={ClipboardList} title={t('av.noAssignments')} /> : (
+        asgs.length === 0 ? <SealEmpty icon={ClipboardList} title={t('av.noAssignments')} /> : (
           <div className="space-y-3">
             {asgs.map((a) => (
-              <Card key={a.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
-                <span className="text-orange-600"><ClipboardList className="w-5 h-5" /></span>
+              <Card key={a.id} className="py-0 carsai-surface carsai-card-lift"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+                <span className="seal-outline w-10 h-10 shrink-0"><ClipboardList className="w-4.5 h-4.5" /></span>
                 <div className="flex-1 min-w-52">
                   <p className="font-semibold">{a.title}</p>
                   <p className="text-xs text-muted-foreground truncate">{a.course_title}{a.lesson_title ? ` · ${a.lesson_title}` : ''}</p>
                 </div>
                 {/* v2.117: duração do trabalho — abre em + prazo (encerra) */}
-                <span className="text-xs flex items-center gap-1 text-muted-foreground"><CalendarClock className="w-3.5 h-3.5" />{a.opens_at ? ` ${t('asg.opens')}: ${fmtDateTime(a.opens_at)} →` : ''}{a.due_date ? ` ${t('asg.due')}: ${fmtDateTime(a.due_date)}` : !a.opens_at ? ` ${t('asg.noWindow')}` : ''}</span>
-                {a.due_date && Date.now() > new Date(a.due_date).getTime() && <Badge variant="destructive" className="text-[10px]">{t('asg.closed')}</Badge>}
-                <Button size="sm" variant={a.pending_count > 0 ? 'default' : 'outline'} className={a.pending_count > 0 ? 'bg-orange-600 hover:bg-orange-700' : ''} onClick={() => openGrading(a.id)} data-testid={`av-grade-${a.id}`}>
+                <span className="text-xs flex items-center gap-1 text-muted-foreground tnum"><CalendarClock className="w-3.5 h-3.5" />{a.opens_at ? ` ${t('asg.opens')}: ${fmtDateTime(a.opens_at)} →` : ''}{a.due_date ? ` ${t('asg.due')}: ${fmtDateTime(a.due_date)}` : !a.opens_at ? ` ${t('asg.noWindow')}` : ''}</span>
+                {a.due_date && Date.now() > new Date(a.due_date).getTime() && <Badge variant="destructive" className="text-[10px] rounded-full">{t('asg.closed')}</Badge>}
+                <Button size="sm" variant={a.pending_count > 0 ? 'default' : 'outline'} className={`rounded-full ${a.pending_count > 0 ? 'bg-primary hover:bg-primary/90' : ''}`} onClick={() => openGrading(a.id)} data-testid={`av-grade-${a.id}`}>
                   <ClipboardCheck className="w-3.5 h-3.5 mr-1.5" /> {t('asg.submissionsBtn').replace('{n}', String(a.submissions_count))}
-                  {a.pending_count > 0 && <span className="ml-1.5 rounded-full bg-white/25 px-1.5 text-[10px]">{a.pending_count}</span>}
+                  {a.pending_count > 0 && <span className="ml-1.5 rounded-full bg-white/25 px-1.5 text-[10px] tnum">{a.pending_count}</span>}
                 </Button>
               </CardContent></Card>
             ))}
@@ -3260,36 +3341,37 @@ export function InstructorLive() {
   const openEdit = (r: LiveRow) => setDlg({ id: r.id, course_id: r.course_id, title: r.title, when: toLocalInput(r.scheduled_at), url: r.live_url || '' })
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-live">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Radio className="w-6 h-6 text-rose-500" /> {t('n.live')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('live.pageHint')}</p>
-        </div>
-        <Button size="sm" onClick={openNew} data-testid="live-new">
-          <Plus className="w-4 h-4 mr-1.5" /> {t('live.schedule')}
-        </Button>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-7 carsai-page-in" data-testid="instructor-live">
+      <PageHead
+        eyebrow={t('n.instructorArea')}
+        title={t('n.live')}
+        sub={t('live.pageHint')}
+        actions={
+          <Button size="sm" className="rounded-full" onClick={openNew} data-testid="live-new">
+            <Plus className="w-4 h-4 mr-1.5" /> {t('live.schedule')}
+          </Button>
+        }
+      />
 
       {rows.length === 0 ? (
-        <Empty icon={Radio} title={t('live.none')} action={<Button onClick={openNew}>{t('live.schedule')}</Button>} />
+        <SealEmpty icon={Radio} title={t('live.none')} action={<Button className="rounded-full" onClick={openNew}>{t('live.schedule')}</Button>} />
       ) : (
         <>
           <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-muted-foreground uppercase">{t('live.upcomingTitle')} ({upcoming.length})</h2>
+            <p className="carsai-label">{t('live.upcomingTitle')} <span className="tnum">({upcoming.length})</span></p>
             {upcoming.length === 0 && <p className="text-sm text-muted-foreground">{t('live.none')}</p>}
             {upcoming.map((r) => (
-              <Card key={r.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-4">
-                <span className="text-rose-500"><Radio className="w-5 h-5" /></span>
+              <Card key={r.id} className="py-0 carsai-surface carsai-card-lift"><CardContent className="p-4 flex flex-wrap items-center gap-4">
+                <span className="seal w-10 h-10 shrink-0"><Radio className="w-4.5 h-4.5" /></span>
                 <div className="flex-1 min-w-52">
                   <p className="font-semibold">{r.title}</p>
                   <p className="text-xs text-muted-foreground truncate">{r.course_title} · {r.students} {t('co.students')}</p>
                 </div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" /> {r.scheduled_at ? fmtDateTime(r.scheduled_at) : t('live.unscheduled')}</div>
+                <div className="text-xs text-muted-foreground flex items-center gap-1 tnum"><CalendarClock className="w-3.5 h-3.5" /> {r.scheduled_at ? fmtDateTime(r.scheduled_at) : t('live.unscheduled')}</div>
                 <div className="flex gap-1.5 flex-wrap">
                   {/* v2.29: abrir a sala Jitsi embutida desta aula (link meet.jit.si ou sala automática) */}
                   {jitsiRoomFor(r.id, r.live_url) && (
-                    <Button size="sm" onClick={() => setEmbed({ room: jitsiRoomFor(r.id, r.live_url) as string, title: r.title })} data-testid={`live-room-${r.id}`}>
+                    <Button size="sm" className="rounded-full" onClick={() => setEmbed({ room: jitsiRoomFor(r.id, r.live_url) as string, title: r.title })} data-testid={`live-room-${r.id}`}>
                       <Video className="w-4 h-4 mr-1.5" /> {t('live.openRoom')}
                     </Button>
                   )}
@@ -3299,7 +3381,7 @@ export function InstructorLive() {
                   {r.live_url && (
                     <Button size="icon" variant="ghost" onClick={() => copyLink(r.live_url as string)} aria-label={t('live.copyLink')} title={t('live.copyLink')}><Copy className="w-4 h-4" /></Button>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => notify(r)} data-testid={`live-notify-${r.id}`}>
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => notify(r)} data-testid={`live-notify-${r.id}`}>
                     <Megaphone className="w-3.5 h-3.5 mr-1.5" /> {t('live.notifyBtn')}
                   </Button>
                   <Button size="icon" variant="ghost" onClick={() => openEdit(r)} aria-label={t('c.edit')}><Pencil className="w-4 h-4" /></Button>
@@ -3310,15 +3392,15 @@ export function InstructorLive() {
           </div>
           {past.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase">{t('live.pastTitle')} ({past.length})</h2>
+              <p className="carsai-label">{t('live.pastTitle')} <span className="tnum">({past.length})</span></p>
               {past.slice(0, 12).map((r) => (
-                <Card key={r.id} className="py-0 opacity-75 carsai-card-glow"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
-                  <span className="text-muted-foreground"><Radio className="w-4 h-4" /></span>
+                <Card key={r.id} className="py-0 opacity-75 carsai-surface"><CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                  <span className="w-9 h-9 rounded-full bg-secondary text-muted-foreground grid place-items-center shrink-0"><Radio className="w-4 h-4" /></span>
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium truncate">{r.title}</p>
                     <p className="text-xs text-muted-foreground truncate">{r.course_title}</p>
                   </div>
-                  <span className="text-xs text-muted-foreground">{r.scheduled_at ? fmtDateTime(r.scheduled_at) : '—'}</span>
+                  <span className="text-xs text-muted-foreground tnum">{r.scheduled_at ? fmtDateTime(r.scheduled_at) : '—'}</span>
                   <Button size="icon" variant="ghost" onClick={() => openEdit(r)} aria-label={t('c.edit')}><Pencil className="w-3.5 h-3.5" /></Button>
                   <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => del(r)} aria-label={t('c.delete')}><Trash2 className="w-3.5 h-3.5" /></Button>
                 </CardContent></Card>
@@ -3330,8 +3412,8 @@ export function InstructorLive() {
 
       {/* dialog agendar/editar aula ao vivo */}
       <Dialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><Radio className="w-4 h-4 text-rose-500" /> {dlg?.id ? t('c.edit') : t('live.schedule')}</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Radio className="w-4 h-4 text-primary" /> {dlg?.id ? t('c.edit') : t('live.schedule')}</DialogTitle></DialogHeader>
           {dlg && (
             <div className="space-y-4">
               <div><Label>{t('ls.course')} *</Label>
@@ -3350,8 +3432,8 @@ export function InstructorLive() {
                 <Input value={dlg.url} onChange={(e) => setDlg({ ...dlg, url: e.target.value })} className="mt-1.5" placeholder="https://meet.google.com/… · https://zoom.us/j/… · https://meet.jit.si/…" dir="ltr" data-testid="live-url" />
                 <p className="text-xs text-muted-foreground mt-1">{t('live.urlHint')}</p>
                 {/* v2.29: sem link externo os alunos entram numa sala Jitsi embutida automática */}
-                <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1.5"><Video className="w-3.5 h-3.5" /> {t('live.embedAutoHint')}</p></div>
-              <Button className="w-full" onClick={save} disabled={busy} data-testid="live-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
+                <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1.5"><Video className="w-3.5 h-3.5" /> {t('live.embedAutoHint')}</p></div>
+              <Button className="w-full rounded-full" onClick={save} disabled={busy} data-testid="live-save"><Save className="w-4 h-4 mr-2" /> {t('c.save')}</Button>
             </div>
           )}
         </DialogContent>
@@ -3385,35 +3467,35 @@ export function InstructorProfile() {
   if (!core) return <Loading />
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6" data-testid="profile-page">
-      <h1 className="text-2xl font-bold">{t('n.profile')}</h1>
+    <div className="max-w-4xl mx-auto space-y-7 carsai-page-in" data-testid="profile-page">
+      <PageHead eyebrow={t('n.instructorArea')} title={t('n.profile')} />
 
       <ProfileIdentityCard core={core} stats={<>
-        <StatCard icon={BookOpen} label={t('n.courses')} value={stats?.total_courses ?? '—'} tone="primary" />
-        <StatCard icon={Users} label={t('n.students')} value={stats?.total_students ?? '—'} />
-        <StatCard icon={Wallet} label={t('in.totalEarnings')} value={stats ? fmtMoney(stats.total_earnings) : '—'} tone="green" />
-        <StatCard icon={Star} label={t('pf.avgRating')} value={stats?.avg_rating != null ? stats.avg_rating : '—'} tone="amber" />
-        <StatCard icon={ShoppingBag} label={t('pf.cosmetics')} value={core.mine?.items?.length ?? 0} tone="amber" />
+        <DashStat icon={BookOpen} label={t('n.courses')} value={stats?.total_courses ?? '—'} tone="primary" />
+        <DashStat icon={Users} label={t('n.students')} value={stats?.total_students ?? '—'} />
+        <DashStat icon={Wallet} label={t('in.totalEarnings')} value={stats ? fmtMoney(stats.total_earnings) : '—'} tone="green" />
+        <DashStat icon={Star} label={t('pf.avgRating')} value={stats?.avg_rating != null ? stats.avg_rating : '—'} tone="amber" />
+        <DashStat icon={ShoppingBag} label={t('pf.cosmetics')} value={core.mine?.items?.length ?? 0} tone="amber" />
       </>} />
 
       {/* docência — os meus cursos com alunos/avaliação/aulas */}
       <section data-testid="profile-teaching">
-        <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><BookOpen className="w-5 h-5 text-primary" /> {t('pf.teaching')}</h2>
+        <h2 className="font-display text-xl mb-3 flex items-center gap-2"><BookOpen className="w-5 h-5 text-primary" /> {t('pf.teaching')}</h2>
         {courses === null ? <Loading /> : courses.length === 0 ? (
-          <Empty icon={BookOpen} title={t('in.noCourses')} action={<Button onClick={() => navigate('instructor/courses')}><Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}</Button>} />
+          <SealEmpty icon={BookOpen} title={t('in.noCourses')} action={<Button className="rounded-full" onClick={() => navigate('instructor/courses')}><Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}</Button>} />
         ) : (
           <div className="space-y-2.5">
             {courses.slice(0, 6).map((c) => (
-              <Card key={c.id} className="py-0 carsai-card-glow">
+              <Card key={c.id} className="py-0 carsai-surface carsai-card-lift">
                 <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium line-clamp-1">{c.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5 tnum">
                       {c.total_students ?? 0} {t('n.students').toLowerCase()} · {(c.total_lessons ?? 0)} {t('n.lessons').toLowerCase()} · ★ {c.rating ?? 0}
                     </p>
                   </div>
-                  <Badge variant={c.status === 'published' ? 'default' : 'secondary'} className={c.status === 'published' ? 'bg-emerald-600 shrink-0' : 'shrink-0'}>{t(`s.${c.status || 'draft'}`)}</Badge>
-                  <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('instructor/courses')}>{t('ad.manageCourses')}</Button>
+                  <Badge variant={c.status === 'published' ? 'default' : 'secondary'} className={`rounded-full shrink-0 ${c.status === 'published' ? 'bg-emerald-600' : ''}`}>{t(`s.${c.status || 'draft'}`)}</Badge>
+                  <Button size="sm" variant="outline" className="rounded-full shrink-0" onClick={() => navigate('instructor/courses')}>{t('ad.manageCourses')}</Button>
                 </CardContent>
               </Card>
             ))}
@@ -3423,18 +3505,19 @@ export function InstructorProfile() {
 
       {/* inscrições recentes nos meus cursos */}
       <section data-testid="profile-recent-enroll">
-        <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Users className="w-5 h-5 text-primary" /> {t('pf.recentEnroll')}</h2>
-        {!stats?.recent?.length ? <Empty icon={Users} title={t('c.noData')} /> : (
+        <h2 className="font-display text-xl mb-3 flex items-center gap-2"><Users className="w-5 h-5 text-primary" /> {t('pf.recentEnroll')}</h2>
+        {!stats?.recent?.length ? <SealEmpty icon={Users} title={t('c.noData')} /> : (
           <div className="space-y-2.5">
             {stats.recent.slice(0, 5).map((e) => (
-              <Card key={e.id} className="py-0 carsai-card-glow">
+              <Card key={e.id} className="py-0 carsai-surface">
                 <CardContent className="p-3.5 flex flex-wrap items-center gap-3">
+                  <span className="w-9 h-9 rounded-full bg-primary/10 text-primary grid place-items-center font-bold text-xs uppercase shrink-0">{(e.student_name || 'A').charAt(0)}</span>
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium truncate">{e.student_name || '—'}</p>
                     <p className="text-xs text-muted-foreground truncate">{e.course_title || '—'}</p>
                   </div>
-                  <span className="text-xs text-muted-foreground shrink-0">{fmtDate(e.created_at)}</span>
-                  <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('instructor/students')}>{t('n.students')}</Button>
+                  <span className="text-xs text-muted-foreground shrink-0 tnum">{fmtDate(e.created_at)}</span>
+                  <Button size="sm" variant="outline" className="rounded-full shrink-0" onClick={() => navigate('instructor/students')}>{t('n.students')}</Button>
                 </CardContent>
               </Card>
             ))}
@@ -3511,14 +3594,14 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
   const flagged = (rows || []).filter((r) => r.hidden && r.mod_source === 'ai').length
 
   return (
-    <Card className="py-0 carsai-card-glow" data-testid="instructor-qa">
+    <Card className="py-0 carsai-surface" data-testid="instructor-qa">
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.instructorTitle')}</h2>
+          <h2 className="font-display text-base flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-primary" /> {t('qa.instructorTitle')}</h2>
           <div className="flex items-center gap-2">
-            {flagged > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px]" data-testid="qa-ai-flagged-badge">{t('qa.aiBadge').replace('{n}', String(flagged))}</Badge>}
-            {unanswered > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px]" data-testid="qa-unanswered">{t('qa.unansweredBadge').replace('{n}', String(unanswered))}</Badge>}
-            <Button size="sm" variant={showFlagged ? 'default' : 'ghost'} className="h-7 text-[11px]" onClick={() => setShowFlagged((v) => !v)} data-testid="qa-toggle-flagged">
+            {flagged > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px] rounded-full" data-testid="qa-ai-flagged-badge">{t('qa.aiBadge').replace('{n}', String(flagged))}</Badge>}
+            {unanswered > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[11px] rounded-full" data-testid="qa-unanswered">{t('qa.unansweredBadge').replace('{n}', String(unanswered))}</Badge>}
+            <Button size="sm" variant={showFlagged ? 'default' : 'ghost'} className="h-7 text-[11px] rounded-full" onClick={() => setShowFlagged((v) => !v)} data-testid="qa-toggle-flagged">
               {showFlagged ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />} {showFlagged ? t('qa.aiHideFlagged') : t('qa.aiShowFlagged')}
             </Button>
           </div>
@@ -3526,11 +3609,11 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
         {rows === null ? <Loading /> : rows.length === 0 ? (
           <p className="text-xs text-muted-foreground py-1">{t('qa.instructorEmpty')}</p>
         ) : (
-          <div className="space-y-3 max-h-[26rem] overflow-y-auto">
+          <div className="space-y-3 max-h-[26rem] overflow-y-auto pr-1">
             {rows.map((r) => (
-              <div key={r.id} className={`rounded-xl border p-3 space-y-2 ${r.hidden ? 'border-rose-500/40 bg-rose-500/5' : r.answer ? 'bg-secondary/30' : 'border-amber-500/40 bg-amber-500/5'}`}>
+              <div key={r.id} className={`rounded-2xl border p-3 space-y-2 ${r.hidden ? 'border-rose-500/40 bg-rose-500/5' : r.answer ? 'bg-secondary/30' : 'border-amber-500/40 bg-amber-500/5'}`}>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-7 h-7 rounded-full bg-orange-500/10 text-orange-600 flex items-center justify-center text-xs font-bold shrink-0">{(r.user_name || 'E').slice(0, 1).toUpperCase()}</span>
+                  <span className="w-7 h-7 rounded-full bg-primary/10 text-primary grid place-items-center text-xs font-bold shrink-0">{(r.user_name || 'E').slice(0, 1).toUpperCase()}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted-foreground truncate">{r.user_name || 'Estudante'} · {r.lesson_title || '—'} · {fmtDate(r.created_at)}</p>
                     <p className={`text-sm mt-0.5 break-words ${r.hidden ? 'line-through decoration-rose-400/60' : ''}`}>{r.question}</p>
@@ -3549,14 +3632,14 @@ export function InstructorQACard({ courseId }: { courseId: string }) {
                 />
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   {r.answer
-                    ? <p className="text-[11px] text-emerald-600 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('qa.answered')} · {r.answered_at ? fmtDate(r.answered_at) : ''}</p>
+                    ? <p className="text-[11px] text-emerald-600 flex items-center gap-1 tnum"><CheckCircle2 className="w-3 h-3" /> {t('qa.answered')} · {r.answered_at ? fmtDate(r.answered_at) : ''}</p>
                     : (
-                      <Button size="sm" variant="ghost" className="h-7 text-[11px] text-orange-600" disabled={suggestId === r.id}
+                      <Button size="sm" variant="ghost" className="h-7 text-[11px] rounded-full text-primary" disabled={suggestId === r.id}
                         onClick={() => void suggest(r)} data-testid={`qa-suggest-${r.id}`} title={t('qa.suggestTitle')}>
                         {suggestId === r.id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Wand2 className="w-3 h-3 mr-1" />} {t('qa.suggest')}
                       </Button>
                     )}
-                  <Button size="sm" variant={r.answer ? 'outline' : 'default'} disabled={busyId === r.id || !(drafts[r.id] ?? r.answer ?? '').trim()} onClick={() => answer(r)} data-testid={`qa-send-${r.id}`}>
+                  <Button size="sm" variant={r.answer ? 'outline' : 'default'} className="rounded-full" disabled={busyId === r.id || !(drafts[r.id] ?? r.answer ?? '').trim()} onClick={() => answer(r)} data-testid={`qa-send-${r.id}`}>
                     {busyId === r.id ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} {t('qa.reply')}
                   </Button>
                 </div>
@@ -3602,35 +3685,36 @@ export function InstructorReports() {
     api.view<RepData>('instructor_reports').then((r) => setData(r.data || null)).catch(() => setErr(true))
   }, [])
 
-  if (err) return <Empty icon={Table2} title={t('rp.error')} />
+  if (err) return <SealEmpty icon={Table2} title={t('rp.error')} />
   if (!data) return <Loading />
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="instructor-reports">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{t('rp.title')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('rp.hint')}</p>
-        </div>
-        {/* v2.53 — V-4: versão imprimível (PDF via Imprimir do navegador) */}
-        <Button variant="outline" onClick={() => navigate('reports/print')} data-testid="reports-print">
-          <Printer className="w-4 h-4 mr-1.5" /> {t('rp.print')}
-        </Button>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-7 carsai-page-in" data-testid="instructor-reports">
+      <PageHead
+        eyebrow={t('n.instructorArea')}
+        title={t('rp.title')}
+        sub={t('rp.hint')}
+        actions={
+          /* v2.53 — V-4: versão imprimível (PDF via Imprimir do navegador) */
+          <Button variant="outline" className="rounded-full" onClick={() => navigate('reports/print')} data-testid="reports-print">
+            <Printer className="w-4 h-4 mr-1.5" /> {t('rp.print')}
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard icon={BookOpen} label={t('rp.courses')} value={String(data.summary.courses)} />
-        <StatCard icon={Users} label={t('rp.students')} value={String(data.summary.students)} />
-        <StatCard icon={GraduationCap} label={t('rp.enrollments')} value={String(data.summary.enrollments)} />
-        <StatCard icon={CheckCircle2} label={t('rp.completed')} value={String(data.summary.completed)} />
+        <DashStat icon={BookOpen} label={t('rp.courses')} value={String(data.summary.courses)} />
+        <DashStat icon={Users} label={t('rp.students')} value={String(data.summary.students)} />
+        <DashStat icon={GraduationCap} label={t('rp.enrollments')} value={String(data.summary.enrollments)} />
+        <DashStat icon={CheckCircle2} label={t('rp.completed')} value={String(data.summary.completed)} />
       </div>
 
       {/* retenção por curso */}
-      <Card className="py-0 carsai-card-glow">
+      <Card className="py-0 carsai-surface">
         <CardContent className="p-4">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="font-semibold text-sm flex items-center gap-2"><TrendingUp className="w-4 h-4 text-orange-500" /> {t('rp.retention')}</h2>
-            <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-cursos.csv',
+            <h2 className="font-display text-base flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary" /> {t('rp.retention')}</h2>
+            <Button size="sm" variant="outline" className="rounded-full" onClick={() => downloadCsv('carsai-cursos.csv',
               [t('rp.thCourse'), t('rp.thStatus'), t('rp.thEnrollments'), t('rp.thCompleted'), t('rp.thRate'), t('rp.thProgress'), t('rp.thRating'), t('rp.thSatisfaction')],
               data.perCourse.map((c) => [c.title, c.status, c.enrollments, c.completed, `${c.completion_rate}%`, `${c.avg_progress}%`, c.avg_rating ?? '', c.satisfaction != null ? `${c.satisfaction}%` : '']))}
               data-testid="csv-courses">
@@ -3640,7 +3724,7 @@ export function InstructorReports() {
           {data.perCourse.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('rp.noCourses')}</p> : (
             <div className="space-y-2">
               {data.perCourse.map((c) => (
-                <div key={c.course_id} className="rounded-xl border p-3 flex flex-wrap items-center gap-3" data-testid="rp-course-row">
+                <div key={c.course_id} className="rounded-2xl border p-3 flex flex-wrap items-center gap-3 hover:border-primary/30 transition-colors" data-testid="rp-course-row">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium truncate">{c.title}</p>
                     <p className="text-xs text-muted-foreground">
@@ -3649,16 +3733,16 @@ export function InstructorReports() {
                     </p>
                   </div>
                   <div className="w-40">
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{t('rp.thRate')}</span><span className="tabular-nums">{c.completion_rate}%</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{t('rp.thRate')}</span><span className="tnum">{c.completion_rate}%</span></div>
                     <Progress value={c.completion_rate} className="h-1.5" />
                   </div>
                   <div className="w-40">
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{t('rp.thProgress')}</span><span className="tabular-nums">{c.avg_progress}%</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{t('rp.thProgress')}</span><span className="tnum">{c.avg_progress}%</span></div>
                     <Progress value={c.avg_progress} className="h-1.5" />
                   </div>
                   {/* v2.69 — X-1: exportação de matrículas/progresso deste curso */}
                   <Button
-                    size="sm" variant="ghost" disabled={csvCourse === c.course_id}
+                    size="sm" variant="ghost" className="rounded-full" disabled={csvCourse === c.course_id}
                     data-testid={`rp-course-csv-${c.course_id}`}
                     title={t('rp.csvCourse')}
                     onClick={async () => {
@@ -3682,11 +3766,11 @@ export function InstructorReports() {
 
       <div className="grid lg:grid-cols-2 gap-5">
         {/* médias por quiz */}
-        <Card className="py-0 carsai-card-glow">
+        <Card className="py-0 carsai-surface">
           <CardContent className="p-4">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="font-semibold text-sm flex items-center gap-2"><HelpCircle className="w-4 h-4 text-orange-500" /> {t('rp.quizzes')}</h2>
-              <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-quizzes.csv',
+              <h2 className="font-display text-base flex items-center gap-2"><HelpCircle className="w-4 h-4 text-primary" /> {t('rp.quizzes')}</h2>
+              <Button size="sm" variant="outline" className="rounded-full" onClick={() => downloadCsv('carsai-quizzes.csv',
                 [t('rp.thQuiz'), t('rp.thCourse'), t('rp.thAttempts'), t('rp.thAvgScore'), t('rp.thPassRate')],
                 data.perQuiz.map((q) => [q.title, q.course_title, q.attempts, q.avg_score ?? '', q.pass_rate != null ? `${q.pass_rate}%` : '']))}
                 data-testid="csv-quizzes">
@@ -3696,17 +3780,17 @@ export function InstructorReports() {
             {data.perQuiz.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('rp.noQuizzes')}</p> : (
               <div className="space-y-2">
                 {data.perQuiz.map((q) => (
-                  <div key={q.quiz_id} className="rounded-xl border p-3 flex items-center gap-3">
+                  <div key={q.quiz_id} className="rounded-2xl border p-3 flex items-center gap-3 hover:border-primary/30 transition-colors">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium truncate">{q.title}</p>
                       <p className="text-xs text-muted-foreground truncate">{q.course_title}</p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-semibold tabular-nums">{q.avg_score != null ? `${q.avg_score}%` : '—'}</p>
+                      <p className="text-sm font-semibold tnum">{q.avg_score != null ? `${q.avg_score}%` : '—'}</p>
                       <p className="text-[11px] text-muted-foreground">{t('rp.thAvgScore')} · {t('rp.thAttempts')}: {q.attempts}</p>
                     </div>
                     <div className="text-right shrink-0 w-14">
-                      <p className="text-sm font-semibold tabular-nums">{q.pass_rate != null ? `${q.pass_rate}%` : '—'}</p>
+                      <p className="text-sm font-semibold tnum">{q.pass_rate != null ? `${q.pass_rate}%` : '—'}</p>
                       <p className="text-[11px] text-muted-foreground">{t('rp.thPassRate')}</p>
                     </div>
                   </div>
@@ -3717,11 +3801,11 @@ export function InstructorReports() {
         </Card>
 
         {/* aulas mais assistidas */}
-        <Card className="py-0 carsai-card-glow">
+        <Card className="py-0 carsai-surface">
           <CardContent className="p-4">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="font-semibold text-sm flex items-center gap-2"><Eye className="w-4 h-4 text-orange-500" /> {t('rp.lessons')}</h2>
-              <Button size="sm" variant="outline" onClick={() => downloadCsv('carsai-aulas.csv',
+              <h2 className="font-display text-base flex items-center gap-2"><Eye className="w-4 h-4 text-primary" /> {t('rp.lessons')}</h2>
+              <Button size="sm" variant="outline" className="rounded-full" onClick={() => downloadCsv('carsai-aulas.csv',
                 [t('rp.thLesson'), t('rp.thCourse'), t('rp.started'), t('rp.thCompletions'), t('rp.abandon'), t('rp.timeAvg'), t('rp.thSatisfaction')],
                 data.perLesson.map((l) => [l.title, l.course_title, l.started, l.completions, l.abandon != null ? `${l.abandon}%` : '', l.time_avg_min != null ? `${l.time_avg_min} min` : '', l.satisfaction != null ? `${l.satisfaction}%` : '']))}
                 data-testid="csv-lessons">
@@ -3731,21 +3815,21 @@ export function InstructorReports() {
             {data.perLesson.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('rp.noLessons')}</p> : (
               <div className="space-y-2">
                 {data.perLesson.map((l, i) => (
-                  <div key={l.lesson_id} className="rounded-xl border p-3 flex items-center gap-3">
-                    <span className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${i < 3 ? 'bg-orange-500 text-white' : 'bg-secondary text-muted-foreground'}`}>{i + 1}</span>
+                  <div key={l.lesson_id} className="rounded-2xl border p-3 flex items-center gap-3 hover:border-primary/30 transition-colors">
+                    <span className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 tnum ${i < 3 ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium truncate">{l.title}</p>
                       <p className="text-xs text-muted-foreground truncate">{l.course_title}</p>
                     </div>
                     {l.satisfaction != null && (
-                      <span className="text-xs font-semibold text-emerald-600 tabular-nums shrink-0 inline-flex items-center gap-1" title={t('rp.thSatisfaction')} data-testid="rp-lesson-satisfaction">
+                      <span className="text-xs font-semibold text-emerald-600 tnum shrink-0 inline-flex items-center gap-1" title={t('rp.thSatisfaction')} data-testid="rp-lesson-satisfaction">
                         <ThumbsUp className="w-3 h-3" /> {l.satisfaction}%
                       </span>
                     )}
                     {/* v2.59 (N-2): tempo real + abandono por aula */}
                     <span className="text-right shrink-0">
-                      <span className="text-sm font-semibold tabular-nums block" data-testid="rp-lesson-count">{l.completions}</span>
-                      <span className="text-[10px] text-muted-foreground tabular-nums block" data-testid="rp-lesson-time">
+                      <span className="text-sm font-semibold tnum block" data-testid="rp-lesson-count">{l.completions}</span>
+                      <span className="text-[10px] text-muted-foreground tnum block" data-testid="rp-lesson-time">
                         {t('rp.started')}: {l.started}
                         {l.abandon != null ? ` · ${t('rp.abandon')}: ${l.abandon}%` : ''}
                         {l.time_avg_min != null && l.time_avg_min > 0 ? ` · ${t('rp.timeAvg')}: ${l.time_avg_min} min` : ''}
@@ -3775,7 +3859,7 @@ export function InstructorReportsPrint() {
     api.view<RepData>('instructor_reports').then((r) => setData(r.data || null)).catch(() => setErr(true))
   }, [])
 
-  if (err) return <Empty icon={Table2} title={t('rp.error')} />
+  if (err) return <SealEmpty icon={Table2} title={t('rp.error')} />
   if (!data) return <Loading />
 
   const box = (label: string, value: string | number) => (
@@ -3798,21 +3882,21 @@ export function InstructorReportsPrint() {
   )
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4 py-6" data-testid="instructor-reports-print">
+    <div className="max-w-4xl mx-auto space-y-4 py-6 carsai-page-in" data-testid="instructor-reports-print">
       <div className="flex flex-wrap items-center justify-between gap-2 no-print">
-        <Button variant="outline" size="sm" onClick={() => window.history.back()}>
+        <Button variant="outline" size="sm" className="rounded-full" onClick={() => window.history.back()}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
         </Button>
-        <Button onClick={() => window.print()} data-testid="reports-print-btn">
+        <Button className="rounded-full" onClick={() => window.print()} data-testid="reports-print-btn">
           <Printer className="w-4 h-4 mr-1.5" /> {t('rp.printNow')}
         </Button>
       </div>
 
       <div className="print-area rounded-2xl border bg-white text-black shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-6 py-4 flex items-center justify-between gap-3">
+        <div className="bg-[color:var(--ink)] text-[color:var(--ink-text)] px-6 py-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
-            <p className="text-[11px] tracking-[0.14em] opacity-90">carsailms.vercel.app</p>
+            <p className="text-lg font-black tracking-wide font-display">CARSAI LMS</p>
+            <p className="text-[11px] tracking-[0.14em] text-[color:var(--ink-muted)]">carsailms.vercel.app</p>
           </div>
           <p className="text-sm font-semibold text-right">{t('rp.title')}</p>
         </div>

@@ -5,6 +5,8 @@
 // acordeão com respostas — zero pedidos ao servidor (estático, rápido).
 // v2.142 (AT): FAQPage JSON-LD (schema.org) injectado no <head> com o FAQ do
 // idioma activo — respostas elegíveis para resultados ricos no Google.
+// v3.2 «SELO & ARCO»: cabeçalho editorial centrado, acordeões rounded-2xl e
+// categorias em pílulas — o balcão de perguntas da casa.
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'
 import { Search, HelpCircle, BookOpen, Wallet, Award, Users, Megaphone, Smartphone, MessageCircleQuestion } from 'lucide-react'
@@ -67,33 +69,35 @@ export function FaqPage() {
   }, [])
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12" data-testid="faq-page">
+    <div className="carsai-page-in max-w-3xl mx-auto px-4 py-12" data-testid="faq-page">
+      {/* cabeçalho editorial centrado */}
       <div className="text-center max-w-xl mx-auto">
-        <div className="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-600 flex items-center justify-center mx-auto">
+        <p className="eyebrow justify-center">Carsai LMS</p>
+        <span className="seal-outline mx-auto mt-4 w-12 h-12">
           <MessageCircleQuestion className="w-6 h-6" />
-        </div>
-        <h1 className="text-3xl font-bold mt-4">{t('faq.title')}</h1>
+        </span>
+        <h1 className="carsai-h2 mt-4">{t('faq.title')}</h1>
         <p className="text-muted-foreground mt-2">{t('faq.sub')}</p>
       </div>
 
       {/* pesquisa */}
       <div className="relative mt-8">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <input
           value={q} onChange={(e) => setQ(e.target.value)}
           placeholder={t('faq.search')}
           aria-label={t('faq.search')} data-testid="faq-search"
-          className="w-full h-11 rounded-xl border bg-card pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-orange-500/40"
+          className="w-full h-12 rounded-xl border bg-card pl-11 pr-4 text-sm outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
-      {/* categorias */}
+      {/* categorias — pílulas */}
       <div className="flex flex-wrap gap-2 mt-4" role="tablist" aria-label={t('faq.cats')}>
         <button
           type="button" role="tab" aria-selected={cat === 'all'} onClick={() => setCat('all')}
           data-testid="faq-cat-all"
-          className={cn('h-8 px-3 rounded-full text-xs font-medium border transition-colors',
-            cat === 'all' ? 'bg-orange-500 text-white border-orange-500' : 'bg-card text-muted-foreground hover:border-orange-500/40')}
+          className={cn('h-9 px-3.5 rounded-full text-xs font-medium border transition-colors',
+            cat === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground hover:border-primary/40')}
         >
           {t('faq.all')} ({FAQ_ITEMS.length})
         </button>
@@ -104,8 +108,8 @@ export function FaqPage() {
             <button
               key={key} type="button" role="tab" aria-selected={on} onClick={() => setCat(on ? 'all' : key)}
               data-testid={`faq-cat-${key}`}
-              className={cn('h-8 px-3 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors',
-                on ? 'bg-orange-500 text-white border-orange-500' : 'bg-card text-muted-foreground hover:border-orange-500/40')}
+              className={cn('h-9 px-3.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors',
+                on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground hover:border-primary/40')}
             >
               <Icon className="w-3.5 h-3.5" /> {t(`faq.cat.${key}`)} ({counts[key] || 0})
             </button>
@@ -115,16 +119,16 @@ export function FaqPage() {
 
       {/* resultados */}
       {items.length === 0 ? (
-        <div className="text-center py-14 text-muted-foreground" data-testid="faq-empty">
-          <HelpCircle className="w-8 h-8 mx-auto opacity-50" />
-          <p className="mt-3 text-sm">{t('faq.none')}</p>
-          <p className="text-xs mt-1">{t('faq.noneHint')}</p>
+        <div className="flex flex-col items-center justify-center py-14 gap-3 text-muted-foreground text-center" data-testid="faq-empty">
+          <span className="seal-outline w-14 h-14"><HelpCircle className="w-6 h-6" /></span>
+          <p className="mt-1 text-sm">{t('faq.none')}</p>
+          <p className="text-xs">{t('faq.noneHint')}</p>
         </div>
       ) : (
-        <Accordion type="single" collapsible className="mt-6 space-y-2" data-testid="faq-list">
+        <Accordion type="single" collapsible className="mt-6 space-y-2.5" data-testid="faq-list">
           {items.map((it) => (
-            <AccordionItem key={it.id} value={it.id} className="border rounded-xl px-4 bg-card" data-testid={`faq-item-${it.id}`}>
-              <AccordionTrigger className="text-sm font-medium text-left hover:no-underline py-3.5">
+            <AccordionItem key={it.id} value={it.id} className="carsai-surface border rounded-2xl px-4" data-testid={`faq-item-${it.id}`}>
+              <AccordionTrigger className="text-sm font-medium text-left hover:no-underline py-4">
                 {it.q[lang] || it.q.pt}
               </AccordionTrigger>
               <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
@@ -136,9 +140,9 @@ export function FaqPage() {
       )}
 
       {/* CTA de apoio */}
-      <div className="mt-10 rounded-2xl border bg-secondary/40 p-5 text-center">
-        <p className="font-semibold text-sm">{t('faq.moreT')}</p>
-        <p className="text-sm text-muted-foreground mt-1.5">{t('faq.moreB')}</p>
+      <div className="carsai-surface mt-10 p-5 text-center">
+        <p className="eyebrow justify-center">{t('faq.moreT')}</p>
+        <p className="text-sm text-muted-foreground mt-2">{t('faq.moreB')}</p>
       </div>
     </div>
   )

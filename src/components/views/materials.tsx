@@ -11,7 +11,6 @@ import {
   Search, Check, X, Clock, Wallet, Users, Eye,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -106,10 +105,11 @@ export function StudentMaterials() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="student-materials">
-      <div>
-        <h1 className="text-2xl font-bold">{t('mt.title')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('mt.subtitle')}</p>
+    <div className="carsai-page-in max-w-6xl mx-auto space-y-6" data-testid="student-materials">
+      <div className="max-w-2xl">
+        <p className="eyebrow">Carsai LMS · Materiais</p>
+        <h1 className="carsai-h2 mt-2">{t('mt.title')}</h1>
+        <p className="text-sm text-muted-foreground mt-1.5">{t('mt.subtitle')}</p>
       </div>
 
       {/* filtros */}
@@ -133,17 +133,17 @@ export function StudentMaterials() {
 
       {/* catálogo */}
       <section>
-        <h2 className="font-semibold mb-3">{t('mt.browse')}</h2>
+        <h2 className="eyebrow mb-3">{t('mt.browse')}</h2>
         {filtered.length === 0 ? <Empty icon={BookOpen} title={t('mt.noMaterials')} /> : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((m) => {
               const Icon = MATERIAL_TYPE_ICONS[m.material_type] || FileText
               const st = MATERIAL_STATUS_BADGE[m.status]
               return (
-                <Card key={m.id} className="py-0 flex flex-col carsai-card-lift" data-testid={`material-${m.id}`}>
-                  <CardContent className="p-4 flex-1 flex flex-col">
+                <div key={m.id} className="carsai-surface carsai-card-lift flex flex-col" data-testid={`material-${m.id}`}>
+                  <div className="p-4 flex-1 flex flex-col">
                     <div className="flex items-start gap-3">
-                      <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary/40 shrink-0 flex items-center justify-center">
+                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-secondary/40 shrink-0 flex items-center justify-center">
                         {m.cover_base64
                           ? <B64Image src={m.cover_base64} alt={m.title} className="w-full h-full object-cover" seed={m.id} />
                           : <Icon className="w-7 h-7 text-muted-foreground" />}
@@ -161,31 +161,31 @@ export function StudentMaterials() {
                     {m.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-2">{m.description}</p>}
                     <div className="mt-auto pt-3 space-y-2">
                       <div className="flex items-center justify-between">
-                        <p className="font-bold text-primary">{m.price > 0 ? fmtMoney(m.price, m.currency || 'MZN') : t('mt.free')}</p>
-                        {m.institution_name && <Badge variant="secondary" className="text-[10px] max-w-40 truncate">{m.institution_name}</Badge>}
+                        <p className="stat-num text-primary">{m.price > 0 ? fmtMoney(m.price, m.currency || 'MZN') : t('mt.free')}</p>
+                        {m.institution_name && <Badge variant="secondary" className="text-[10px] rounded-full max-w-40 truncate">{m.institution_name}</Badge>}
                       </div>
                       {approvedIds.has(m.id) ? (
-                        <Button size="sm" className="w-full" onClick={() => void doDownload(m.id, `${m.title}.pdf`)}>
+                        <Button size="sm" className="w-full rounded-full" onClick={() => void doDownload(m.id, `${m.title}.pdf`)}>
                           <Download className="w-4 h-4 mr-1.5" /> {t('mt.download')}
                         </Button>
                       ) : pendingIds.has(m.id) ? (
-                        <Button variant="outline" size="sm" className="w-full" disabled>
-                          <Clock className="w-4 h-4 mr-1.5 text-amber-500" /> {t('mt.awaitingApproval')}
+                        <Button variant="outline" size="sm" className="w-full rounded-full" disabled>
+                          <Clock className="w-4 h-4 mr-1.5 text-[color:var(--gold)]" /> {t('mt.awaitingApproval')}
                         </Button>
                       ) : m.price > 0 ? (
-                        <Button size="sm" variant="secondary" className="w-full" onClick={() => { setProof(null); setReference(''); setBuyFor(m) }} data-testid={`buy-${m.id}`}>
+                        <Button size="sm" variant="secondary" className="w-full rounded-full" onClick={() => { setProof(null); setReference(''); setBuyFor(m) }} data-testid={`buy-${m.id}`}>
                           <Wallet className="w-4 h-4 mr-1.5" /> {t('mt.buy')}
                         </Button>
                       ) : (
-                        <Button size="sm" className="w-full" onClick={() => void doDownload(m.id, `${m.title}.pdf`)}>
+                        <Button size="sm" className="w-full rounded-full" onClick={() => void doDownload(m.id, `${m.title}.pdf`)}>
                           <Download className="w-4 h-4 mr-1.5" /> {t('mt.free')}
                         </Button>
                       )}
-                      {m.my_purchase_status === 'rejected' && <p className="text-[11px] text-rose-500">{t('mt.purchaseRejected')}</p>}
-                      {st && m.status !== 'published' && <Badge className={`text-[10px] ${st.cls}`}>{t(st.key)}</Badge>}
+                      {m.my_purchase_status === 'rejected' && <p className="text-[11px] text-destructive">{t('mt.purchaseRejected')}</p>}
+                      {st && m.status !== 'published' && <Badge className={`text-[10px] rounded-full ${st.cls}`}>{t(st.key)}</Badge>}
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )
             })}
           </div>
@@ -194,9 +194,9 @@ export function StudentMaterials() {
 
       {/* as minhas compras */}
       <section>
-        <h2 className="font-semibold mb-3">{t('mt.myPurchases')}</h2>
+        <h2 className="eyebrow mb-3">{t('mt.myPurchases')}</h2>
         {mine.length === 0 ? <Empty icon={Wallet} title={t('mt.noPurchases')} /> : (
-          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+          <div className="carsai-panel overflow-x-auto"><div className="p-0">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-secondary/30 text-left">
                 <th className="px-4 py-2.5 font-medium">{t('mt.fTitle')}</th>
@@ -227,13 +227,13 @@ export function StudentMaterials() {
                 ))}
               </tbody>
             </table>
-          </CardContent></Card>
+          </div></div>
         )}
       </section>
 
       {/* diálogo de compra */}
       <Dialog open={!!buyFor} onOpenChange={(v) => !v && setBuyFor(null)}>
-        <DialogContent className="max-w-md" data-testid="material-buy-dialog">
+        <DialogContent className="max-w-md rounded-2xl" data-testid="material-buy-dialog">
           <DialogHeader><DialogTitle>{t('mt.buy')} — {buyFor?.title}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <p className="text-sm">{t('mt.price')}: <b>{buyFor ? fmtMoney(buyFor.price, buyFor.currency || 'MZN') : ''}</b></p>
@@ -260,7 +260,7 @@ export function StudentMaterials() {
               {proof && <p className="text-[11px] text-emerald-600 mt-1 flex items-center gap-1"><Check className="w-3 h-3" /> {t('mt.proofOk')}</p>}
             </div>
             <p className="text-xs text-muted-foreground">{t('mt.buyHint')}</p>
-            <Button className="w-full" onClick={() => void submitPurchase()} disabled={busy} data-testid="material-buy-submit">
+            <Button className="w-full rounded-full" onClick={() => void submitPurchase()} disabled={busy} data-testid="material-buy-submit">
               {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Wallet className="w-4 h-4 mr-1.5" />} {t('mt.sendPurchase')}
             </Button>
           </div>
@@ -325,29 +325,30 @@ export function InstructorMaterials() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="instructor-materials">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{t('mt.mine')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('mt.mineSubtitle')}</p>
+    <div className="carsai-page-in max-w-6xl mx-auto space-y-6" data-testid="instructor-materials">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Carsai LMS · Vitrine</p>
+          <h1 className="carsai-h2 mt-2">{t('mt.mine')}</h1>
+          <p className="text-sm text-muted-foreground mt-1.5">{t('mt.mineSubtitle')}</p>
         </div>
-        <Button onClick={openNew} data-testid="material-new"><Plus className="w-4 h-4 mr-1.5" /> {t('mt.submit')}</Button>
+        <Button onClick={openNew} className="rounded-full" data-testid="material-new"><Plus className="w-4 h-4 mr-1.5" /> {t('mt.submit')}</Button>
       </div>
 
       {!verified && (
-        <Card className="py-0 border-amber-500/30 bg-amber-500/5 carsai-card-glow"><CardContent className="p-4">
-          <p className="text-sm text-amber-700 dark:text-amber-400">{t('mt.unverifiedNote')}</p>
-        </CardContent></Card>
+        <div className="carsai-surface border-[color:var(--gold)]/40 bg-[color:var(--gold)]/10 p-4">
+          <p className="text-sm text-[color:var(--gold)]">{t('mt.unverifiedNote')}</p>
+        </div>
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Package className="w-8 h-8 text-primary" /><div><p className="text-xl font-bold">{rows.length}</p><p className="text-xs text-muted-foreground">{t('mt.count')}</p></div></CardContent></Card>
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Users className="w-8 h-8 text-violet-500" /><div><p className="text-xl font-bold">{totalSales}</p><p className="text-xs text-muted-foreground">{t('mt.sales')}</p></div></CardContent></Card>
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-8 h-8 text-emerald-500" /><div><p className="text-xl font-bold">{fmtMoney(totalRev)}</p><p className="text-xs text-muted-foreground">{t('mt.revenue')}</p></div></CardContent></Card>
+        <div className="carsai-surface p-4 flex items-center gap-3"><span className="seal-outline w-10 h-10 shrink-0"><Package className="w-5 h-5" /></span><div><p className="stat-num text-xl">{rows.length}</p><p className="text-xs text-muted-foreground">{t('mt.count')}</p></div></div>
+        <div className="carsai-surface p-4 flex items-center gap-3"><span className="seal-outline w-10 h-10 shrink-0"><Users className="w-5 h-5" /></span><div><p className="stat-num text-xl">{totalSales}</p><p className="text-xs text-muted-foreground">{t('mt.sales')}</p></div></div>
+        <div className="carsai-surface p-4 flex items-center gap-3"><span className="seal-outline w-10 h-10 shrink-0"><Wallet className="w-5 h-5" /></span><div><p className="stat-num text-xl">{fmtMoney(totalRev)}</p><p className="text-xs text-muted-foreground">{t('mt.revenue')}</p></div></div>
       </div>
 
       {rows.length === 0 ? <Empty icon={Package} title={t('mt.emptyMine')} /> : (
-        <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+        <div className="carsai-panel overflow-x-auto"><div className="p-0">
           <table className="w-full text-sm">
             <thead><tr className="border-b bg-secondary/30 text-left">
               <th className="px-4 py-2.5 font-medium min-w-40">{t('mt.fTitle')}</th>
@@ -380,12 +381,12 @@ export function InstructorMaterials() {
               })}
             </tbody>
           </table>
-        </CardContent></Card>
+        </div></div>
       )}
 
       {/* diálogo submeter/editar */}
       <Dialog open={dlg} onOpenChange={setDlg}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="material-dialog">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl" data-testid="material-dialog">
           <DialogHeader><DialogTitle>{editId ? t('mt.editTitle') : t('mt.formTitle')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div><Label>{t('mt.fTitle')} *</Label>
@@ -429,7 +430,7 @@ export function InstructorMaterials() {
               {!form.file && form.file_name && <p className="text-[11px] text-muted-foreground mt-1"><Eye className="w-3 h-3 inline mr-1" />{form.file_name}</p>}
               <p className="text-[11px] text-muted-foreground mt-1">{t('mt.fileHint').replace('{mb}', String(MAX_FILE_MB))}</p>
             </div>
-            <Button className="w-full" onClick={() => void save()} disabled={busy} data-testid="material-save">
+            <Button className="w-full rounded-full" onClick={() => void save()} disabled={busy} data-testid="material-save">
               {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Check className="w-4 h-4 mr-1.5" />} {t('mt.publish')}
             </Button>
           </div>
@@ -483,24 +484,25 @@ export function MaterialsAdmin() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="admin-materials">
-      <div>
-        <h1 className="text-2xl font-bold">{t('mt.adminTitle')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('mt.adminSubtitle')}</p>
+    <div className="carsai-page-in max-w-6xl mx-auto space-y-6" data-testid="admin-materials">
+      <div className="max-w-2xl">
+        <p className="eyebrow">Carsai LMS · Moderação</p>
+        <h1 className="carsai-h2 mt-2">{t('mt.adminTitle')}</h1>
+        <p className="text-sm text-muted-foreground mt-1.5">{t('mt.adminSubtitle')}</p>
       </div>
 
       <div className="flex gap-2 flex-wrap">
-        <Button variant={tab === 'materials' ? 'default' : 'outline'} size="sm" onClick={() => setTab('materials')}>
-          <Package className="w-4 h-4 mr-1.5" /> {t('mt.materials')} {pendingMats > 0 && <Badge className="ml-1.5 bg-amber-500/15 text-amber-600 border-0">{pendingMats}</Badge>}
+        <Button variant={tab === 'materials' ? 'default' : 'outline'} size="sm" className="rounded-full" onClick={() => setTab('materials')}>
+          <Package className="w-4 h-4 mr-1.5" /> {t('mt.materials')} {pendingMats > 0 && <Badge className="ml-1.5 bg-[color:var(--gold)]/15 text-[color:var(--gold)] border-0 rounded-full">{pendingMats}</Badge>}
         </Button>
-        <Button variant={tab === 'purchases' ? 'default' : 'outline'} size="sm" onClick={() => setTab('purchases')}>
-          <Wallet className="w-4 h-4 mr-1.5" /> {t('mt.purchases')} {pendingBuys > 0 && <Badge className="ml-1.5 bg-amber-500/15 text-amber-600 border-0">{pendingBuys}</Badge>}
+        <Button variant={tab === 'purchases' ? 'default' : 'outline'} size="sm" className="rounded-full" onClick={() => setTab('purchases')}>
+          <Wallet className="w-4 h-4 mr-1.5" /> {t('mt.purchases')} {pendingBuys > 0 && <Badge className="ml-1.5 bg-[color:var(--gold)]/15 text-[color:var(--gold)] border-0 rounded-full">{pendingBuys}</Badge>}
         </Button>
       </div>
 
       {tab === 'materials' && (
         data.materials.length === 0 ? <Empty icon={Package} title={t('mt.noMaterials')} /> : (
-          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+          <div className="carsai-panel overflow-x-auto"><div className="p-0">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-secondary/30 text-left">
                 <th className="px-4 py-2.5 font-medium min-w-40">{t('mt.fTitle')}</th>
@@ -530,13 +532,13 @@ export function MaterialsAdmin() {
                 })}
               </tbody>
             </table>
-          </CardContent></Card>
+          </div></div>
         )
       )}
 
       {tab === 'purchases' && (
         data.purchases.length === 0 ? <Empty icon={Wallet} title={t('mt.noPurchases')} /> : (
-          <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+          <div className="carsai-panel overflow-x-auto"><div className="p-0">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-secondary/30 text-left">
                 <th className="px-4 py-2.5 font-medium min-w-32">{t('mt.material')}</th>
@@ -572,7 +574,7 @@ export function MaterialsAdmin() {
                 ))}
               </tbody>
             </table>
-          </CardContent></Card>
+          </div></div>
         )
       )}
     </div>

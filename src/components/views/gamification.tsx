@@ -1,13 +1,14 @@
 // Carsai LMS — Gamificação do estudante (v2.8): pontos, desafios e leaderboard
 // v2.43: as medalhas saíram daqui para a página dedicada "Conquistas"
 // (AchievementsPage — também usada pela área do formador)
+// v3.2 «SELO & ARCO»: números-herói em serif, banda de tinta para a constância,
+// classificação pautada com medalhas desenhadas — o boletim de mérito da casa.
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
   Trophy, Star, Award, Crown, Gem, PlayCircle, HelpCircle, GraduationCap,
-  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame, Target, ArrowRight, ExternalLink,
+  Medal, Sparkles, BookOpen, FileQuestion, Flag, TicketCheck, MessageSquareHeart, ShieldCheck, Flame, Target, ArrowRight, ExternalLink, Check,
 } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -79,10 +80,14 @@ export function GamificationPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8" data-testid="gamification">
+    <div className="carsai-page-in max-w-6xl mx-auto space-y-8" data-testid="gamification">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-500" /> {t('gm.title')}</h1>
-        <p className="text-muted-foreground mt-1">{t('gm.subtitle')}</p>
+        <p className="eyebrow">Carsai LMS · Mérito</p>
+        <h1 className="carsai-h2 mt-2 flex items-center gap-3">
+          <span className="seal w-10 h-10 shrink-0"><Trophy className="w-5 h-5" /></span>
+          {t('gm.title')}
+        </h1>
+        <p className="text-muted-foreground mt-2">{t('gm.subtitle')}</p>
       </div>
 
       {/* Os meus números — v3.1: CountUp nos números REAIS + entrada em grupo
@@ -91,34 +96,32 @@ export function GamificationPage() {
         <Reveal3D preset="rise" delay={0}><StatCard icon={Star} label={t('gm.myPoints')} value={mine.points} tone="amber" animate /></Reveal3D>
         <Reveal3D preset="rise" delay={55}><StatCard icon={Trophy} label={t('gm.myRank')} value={mine.rank} tone="primary" animate prefix="#" /></Reveal3D>
         <Reveal3D preset="rise" delay={95}><StatCard icon={Medal} label={t('gm.myBadges')} value={mine.badges.length} tone="violet" animate /></Reveal3D>
-        <Reveal3D preset="rise" delay={125}><StatCard icon={Flame} label={t('gm.myStreak')} value={streak.current} tone="red" animate suffix=" 🔥" /></Reveal3D>
+        <Reveal3D preset="rise" delay={125}><StatCard icon={Flame} label={t('gm.myStreak')} value={streak.current} tone="red" animate /></Reveal3D>
       </div>
 
-      {/* v2.9: Streak — banner de constância (entrada única do bloco) */}
+      {/* v2.9: Streak — banda de TINTA da constância (entrada única do bloco) */}
       <Reveal3D preset="rise">
-      <Card className="py-0 border-orange-500/30 bg-gradient-to-r from-orange-500/10 to-rose-500/10 carsai-card-glow carsai-pattern-bg">
-        <CardContent className="p-5 flex flex-wrap items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shrink-0">
-            <Flame className="w-6 h-6" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold">{t('gm.streakTitle', String(streak.current))}</p>
-            <p className="text-sm text-muted-foreground">{t('gm.streakSub')}</p>
-          </div>
-          <div className="flex gap-5 text-center">
-            <div><p className="text-2xl font-bold text-orange-600"><CountUp value={streak.current} /></p><p className="text-xs text-muted-foreground">{t('gm.streakCurrent')}</p></div>
-            <div><p className="text-2xl font-bold"><CountUp value={streak.longest} /></p><p className="text-xs text-muted-foreground">{t('gm.streakLongest')}</p></div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="ink-band p-5 flex flex-wrap items-center gap-4 text-[color:var(--ink-text)]">
+        <div className="w-12 h-12 rounded-full bg-white/5 border border-white/15 flex items-center justify-center shrink-0">
+          <Flame className="w-6 h-6 text-[color:var(--gold)]" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold">{t('gm.streakTitle', String(streak.current))}</p>
+          <p className="text-sm text-[color:var(--ink-muted)]">{t('gm.streakSub')}</p>
+        </div>
+        <div className="flex gap-5 text-center">
+          <div><p className="stat-num text-2xl text-[color:var(--gold)]"><CountUp value={streak.current} /></p><p className="text-xs text-[color:var(--ink-muted)]">{t('gm.streakCurrent')}</p></div>
+          <div><p className="stat-num text-2xl"><CountUp value={streak.longest} /></p><p className="text-xs text-[color:var(--ink-muted)]">{t('gm.streakLongest')}</p></div>
+        </div>
+      </div>
       </Reveal3D>
 
       {/* v2.10: Desafios da semana — entrada única do bloco (os 3 cartões chegam juntos) */}
       <Reveal3D preset="rise">
       <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-semibold text-lg flex items-center gap-2"><Target className="w-5 h-5 text-orange-600" /> {t('ch.title')}</h2>
-          {chal?.resets_at && <span className="text-xs text-muted-foreground">{t('ch.resets')} {new Date(chal.resets_at).toLocaleDateString('pt-PT')}</span>}
+          <h2 className="carsai-h2 text-lg flex items-center gap-2"><Target className="w-5 h-5 text-primary" /> {t('ch.title')}</h2>
+          {chal?.resets_at && <span className="carsai-pill tnum">{t('ch.resets')} {new Date(chal.resets_at).toLocaleDateString('pt-PT')}</span>}
         </div>
         {!chal ? (
           <Empty icon={Target} title={t('c.noData')} />
@@ -128,26 +131,24 @@ export function GamificationPage() {
               const Icon = ACTION_ICONS[d.action] || Target
               const pct = Math.round((d.progress / d.target) * 100)
               return (
-                <Card key={d.id} className={`py-0 ${d.claimed ? 'border-green-500/40 bg-green-500/5' : d.completed ? 'border-amber-400/50 bg-amber-500/5' : ''} carsai-card-glow`} data-testid={`challenge-${d.id}`}>
-                  <CardContent className="p-4 space-y-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
-                        <Icon className="w-4.5 h-4.5" />
-                      </div>
-                      <p className="font-medium text-sm flex-1 leading-snug">{t(CHALLENGE_LABEL[d.id] || 'ch.lessons3')}</p>
-                      <span className="text-xs font-bold text-orange-600 shrink-0">+{d.reward}</span>
+                <div key={d.id} className={`carsai-surface p-4 space-y-2.5 ${d.claimed ? 'border-emerald-500/40 bg-emerald-500/5' : d.completed ? 'border-[color:var(--gold)]/50 bg-[color:var(--gold)]/10' : ''}`} data-testid={`challenge-${d.id}`}>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-[color:var(--primary)]/10 text-[color:var(--primary)] flex items-center justify-center shrink-0">
+                      <Icon className="w-4.5 h-4.5" />
                     </div>
-                    <div className="h-2 rounded-full bg-muted overflow-hidden">
-                      <div className={`h-full rounded-full transition-all ${d.claimed ? 'bg-green-500' : 'bg-gradient-to-r from-orange-500 to-rose-500'}`} style={{ width: `${pct}%` }} />
-                    </div>
-                    <p className="text-xs text-muted-foreground flex items-center justify-between">
-                      <span>{d.progress}/{d.target}</span>
-                      <span className={d.claimed ? 'text-green-600 font-medium' : d.completed ? 'text-amber-600 font-medium' : ''}>
-                        {d.claimed ? t('ch.claimed') : d.completed ? t('ch.done') : t('ch.inProgress')}
-                      </span>
-                    </p>
-                  </CardContent>
-                </Card>
+                    <p className="font-medium text-sm flex-1 leading-snug">{t(CHALLENGE_LABEL[d.id] || 'ch.lessons3')}</p>
+                    <span className="stat-num text-sm text-primary shrink-0 tnum">+{d.reward}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-muted overflow-hidden">
+                    <div className={`h-full rounded-full transition-all ${d.claimed ? 'bg-emerald-500' : 'bg-primary'}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  <p className="text-xs text-muted-foreground flex items-center justify-between tnum">
+                    <span>{d.progress}/{d.target}</span>
+                    <span className={d.claimed ? 'text-emerald-600 font-medium' : d.completed ? 'text-[color:var(--gold)] font-medium' : ''}>
+                      {d.claimed ? t('ch.claimed') : d.completed ? t('ch.done') : t('ch.inProgress')}
+                    </span>
+                  </p>
+                </div>
               )
             })}
           </div>
@@ -157,51 +158,49 @@ export function GamificationPage() {
 
       {/* Como ganhar pontos */}
       <Reveal3D preset="rise">
-      <Card className="py-0 carsai-card-glow">
-        <CardContent className="p-5 space-y-3">
-          <h2 className="font-semibold">{t('gm.howTo')}</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center text-sm">
-            {([
-              ['lesson', 'gm.actLesson', 'gm.ptLesson'], ['quiz', 'gm.actQuiz', 'gm.ptQuiz'],
-              ['enrollment', 'gm.actEnrollment', 'gm.ptEnrollment'], ['course', 'gm.actCourse', 'gm.ptCourse'],
-              ['certificate', 'gm.actCertificate', 'gm.ptCertificate'], ['review', 'gm.actReview', 'gm.ptReview'],
-            ] as const).map(([k, label, pts]) => {
-              const Icon = ACTION_ICONS[k] || Star
-              return (
-                <div key={k} className="rounded-xl border bg-background p-3 space-y-1">
-                  <Icon className="w-5 h-5 mx-auto text-orange-600" />
-                  <p className="font-medium text-xs leading-tight">{t(label)}</p>
-                  <p className="text-orange-600 font-bold text-sm">+{t(pts)}</p>
-                </div>
-              )
-            })}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="paper-card p-5 space-y-3">
+        <h2 className="eyebrow">{t('gm.howTo')}</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center text-sm">
+          {([
+            ['lesson', 'gm.actLesson', 'gm.ptLesson'], ['quiz', 'gm.actQuiz', 'gm.ptQuiz'],
+            ['enrollment', 'gm.actEnrollment', 'gm.ptEnrollment'], ['course', 'gm.actCourse', 'gm.ptCourse'],
+            ['certificate', 'gm.actCertificate', 'gm.ptCertificate'], ['review', 'gm.actReview', 'gm.ptReview'],
+          ] as const).map(([k, label, pts]) => {
+            const Icon = ACTION_ICONS[k] || Star
+            return (
+              <div key={k} className="rounded-xl border bg-background p-3 space-y-1">
+                <Icon className="w-5 h-5 mx-auto text-primary" />
+                <p className="font-medium text-xs leading-tight">{t(label)}</p>
+                <p className="text-primary font-bold text-sm tnum">+{t(pts)}</p>
+              </div>
+            )
+          })}
+        </div>
+      </div>
       </Reveal3D>
 
       {/* Medalhas — movidas para a página dedicada "Conquistas" (v2.43,
           Requisito: "ao invés de empilhar tudo na classificação") */}
-      <div className="flex items-center justify-between flex-wrap gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3">
-        <p className="text-sm text-muted-foreground">🏅 {t('gm.badgesMoved')}</p>
-        <Button size="sm" onClick={() => navigate('student/achievements')} data-testid="goto-achievements">{t('n.achievements')} <ArrowRight className="w-3.5 h-3.5 ml-1" /></Button>
+      <div className="carsai-surface flex items-center justify-between flex-wrap gap-2 px-4 py-3">
+        <p className="text-sm text-muted-foreground flex items-center gap-2"><Medal className="w-4 h-4 text-[color:var(--gold)]" /> {t('gm.badgesMoved')}</p>
+        <Button size="sm" className="rounded-full" onClick={() => navigate('student/achievements')} data-testid="goto-achievements">{t('n.achievements')} <ArrowRight className="w-3.5 h-3.5 ml-1" /></Button>
       </div>
 
       {/* Actividade recente */}
       {mine.recent.length > 0 && (
         <div className="space-y-3">
-          <h2 className="font-semibold text-lg">{t('gm.recent')}</h2>
-          <div className="rounded-2xl border divide-y">
+          <h2 className="carsai-h2 text-lg">{t('gm.recent')}</h2>
+          <div className="carsai-panel divide-y overflow-hidden">
             {mine.recent.map((r, i) => {
               const Icon = ACTION_ICONS[r.action] || Star
               return (
                 <div key={i} className="flex items-center gap-3 p-3 text-sm">
-                  <div className="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[color:var(--primary)]/10 text-[color:var(--primary)] flex items-center justify-center shrink-0">
                     <Icon className="w-4 h-4" />
                   </div>
                   <span className="flex-1">{actionLabel[r.action] || r.action}</span>
                   <span className="text-xs text-muted-foreground">{fmtDate(r.created_at)}</span>
-                  <span className="font-semibold text-green-600">+{r.points}</span>
+                  <span className="font-semibold text-emerald-600 tnum">+{r.points}</span>
                 </div>
               )
             })}
@@ -211,24 +210,28 @@ export function GamificationPage() {
 
       {/* Leaderboard */}
       <div className="space-y-3">
-        <h2 className="font-semibold text-lg">{t('gm.boardTitle')}</h2>
+        <h2 className="carsai-h2 text-lg">{t('gm.boardTitle')}</h2>
         {board.length === 0 ? (
           <Empty icon={Trophy} title={t('gm.boardEmpty')} />
         ) : (
-          <div className="rounded-2xl border divide-y overflow-hidden">
+          <div className="carsai-panel divide-y overflow-hidden">
             {board.map((r, i) => {
               const isMe = r.user_id === profile.id
-              const medalColor = i === 0 ? 'text-amber-500' : i === 1 ? 'text-slate-400' : i === 2 ? 'text-orange-700' : 'text-muted-foreground'
               return (
-                <div key={r.user_id} className={`flex items-center gap-3 p-3 text-sm ${isMe ? 'bg-orange-500/10' : ''}`}>
-                  <span className={`w-8 text-center font-bold ${medalColor}`}>{i < 3 ? ['🥇', '🥈', '🥉'][i] : `#${i + 1}`}</span>
-                  {/* v2.18: moldura equipada da loja (anel com gradiente) */}
+                <div key={r.user_id} className={`flex items-center gap-3 p-3 text-sm ${isMe ? 'bg-[color:var(--primary)]/10' : ''}`}>
+                  <span className="w-8 flex justify-center">
+                    {i === 0 ? <Medal className="w-5 h-5 text-[color:var(--gold)]" aria-label="1" />
+                      : i === 1 ? <Medal className="w-5 h-5 text-slate-400" aria-label="2" />
+                      : i === 2 ? <Medal className="w-5 h-5 text-[color:var(--primary)]" aria-label="3" />
+                      : <span className="font-bold text-muted-foreground tnum">#{i + 1}</span>}
+                  </span>
+                  {/* v2.18: moldura equipada da loja (anel com gradiente) — conteúdo do utilizador */}
                   <span
                     className="w-11 h-11 rounded-full shrink-0 inline-flex items-center justify-center p-[2.5px]"
                     style={r.frame ? { background: `linear-gradient(135deg, ${r.frame.color_from}, ${r.frame.color_to})` } : undefined}
                   >
                     <span className="w-full h-full rounded-full bg-background p-[1.5px] inline-flex">
-                      <span className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center uppercase">
+                      <span className="w-full h-full rounded-full overflow-hidden bg-primary text-[color:var(--primary-foreground)] font-bold flex items-center justify-center uppercase">
                         {r.avatar_base64
                           ? <B64Image src={r.avatar_base64} alt={r.full_name} seed={r.user_id} className="w-full h-full object-cover" />
                           : r.full_name.charAt(0)}
@@ -237,17 +240,17 @@ export function GamificationPage() {
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate flex items-center gap-1.5">
-                      <span className="truncate">{r.full_name}{isMe && <span className="text-orange-600"> · {t('gm.you')}</span>}</span>
+                      <span className="truncate">{r.full_name}{isMe && <span className="text-primary"> · {t('gm.you')}</span>}</span>
                       {/* v2.18: tag equipada + VIP */}
                       {r.tag && <TagChip tag={r.tag} />}
-                      {r.is_vip && <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span>}
-                      {!!r.streak && <span className="text-xs font-normal shrink-0" title={t('gm.myStreak')}>🔥{r.streak}</span>}
+                      {r.is_vip && <span className="shrink-0 rounded-full bg-[color:var(--gold)] px-1.5 py-0.5 text-[9px] font-bold text-[color:var(--ink)]">VIP</span>}
+                      {!!r.streak && <span className="text-xs font-normal shrink-0 inline-flex items-center gap-0.5 text-[color:var(--primary)]" title={t('gm.myStreak')}><Flame className="w-3 h-3" />{r.streak}</span>}
                     </p>
                     {r.badges.length > 0 && (
-                      <p className="text-xs text-muted-foreground truncate">🏅 {r.badges.map((b) => b?.name).filter(Boolean).join(', ')}</p>
+                      <p className="text-xs text-muted-foreground truncate flex items-center gap-1"><Medal className="w-3 h-3 shrink-0" /> {r.badges.map((b) => b?.name).filter(Boolean).join(', ')}</p>
                     )}
                   </div>
-                  <span className="font-bold text-orange-600">{r.points} <span className="text-xs font-normal text-muted-foreground">{t('gm.pts')}</span></span>
+                  <span className="font-bold text-primary tnum">{r.points} <span className="text-xs font-normal text-muted-foreground">{t('gm.pts')}</span></span>
                 </div>
               )
             })}
@@ -288,10 +291,14 @@ export function AchievementsPage() {
   const pct = mine.all_badges.length ? Math.round((mine.badges.length / mine.all_badges.length) * 100) : 0
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8" data-testid="achievements">
+    <div className="carsai-page-in max-w-6xl mx-auto space-y-8" data-testid="achievements">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Medal className="w-6 h-6 text-amber-500" /> {t('ac.title')}</h1>
-        <p className="text-muted-foreground mt-1">{t('ac.subtitle')}</p>
+        <p className="eyebrow">Carsai LMS · Colecção</p>
+        <h1 className="carsai-h2 mt-2 flex items-center gap-3">
+          <span className="seal w-10 h-10 shrink-0"><Medal className="w-5 h-5" /></span>
+          {t('ac.title')}
+        </h1>
+        <p className="text-muted-foreground mt-2">{t('ac.subtitle')}</p>
       </div>
 
       {/* Resumo */}
@@ -299,22 +306,20 @@ export function AchievementsPage() {
         <StatCard icon={Star} label={t('gm.myPoints')} value={mine.points} tone="amber" />
         <StatCard icon={Trophy} label={t('gm.myRank')} value={`#${mine.rank}`} tone="primary" />
         <StatCard icon={Medal} label={t('gm.myBadges')} value={`${mine.badges.length}/${mine.all_badges.length}`} tone="violet" />
-        <StatCard icon={Flame} label={t('gm.myStreak')} value={`${streak.current} 🔥`} tone="red" />
+        <StatCard icon={Flame} label={t('gm.myStreak')} value={streak.current} tone="red" />
       </div>
 
       {/* Progresso de colecção */}
-      <Card className="py-0 border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-orange-500/5 carsai-card-glow">
-        <CardContent className="p-5 space-y-2.5">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <p className="font-semibold">{t('ac.collection')}</p>
-            <span className="text-sm font-bold text-amber-600">{pct}%</span>
-          </div>
-          <div className="h-2.5 rounded-full bg-muted overflow-hidden">
-            <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-600 transition-all" style={{ width: `${pct}%` }} />
-          </div>
-          <p className="text-xs text-muted-foreground">{t('ac.collectionHint')}</p>
-        </CardContent>
-      </Card>
+      <div className="carsai-surface border-[color:var(--gold)]/40 bg-[color:var(--gold)]/10 p-5 space-y-2.5">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <p className="font-semibold">{t('ac.collection')}</p>
+          <span className="stat-num text-sm text-[color:var(--gold)] tnum">{pct}%</span>
+        </div>
+        <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+          <div className="h-full rounded-full bg-[color:var(--gold)] transition-all" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="text-xs text-muted-foreground">{t('ac.collectionHint')}</p>
+      </div>
 
       {/* v2.51 — B-3: pódio mensal por categoria (top 3 do último mês fechado) */}
       <CategoryPodium />
@@ -322,7 +327,7 @@ export function AchievementsPage() {
       {/* Catálogo completo — v2.47: filtros (todas/conquistadas/bloqueadas) com contagem */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold text-lg">{t('ac.allBadges')}</h2>
+          <h2 className="carsai-h2 text-lg">{t('ac.allBadges')}</h2>
           <div className="flex flex-wrap gap-1.5" data-testid="achv-tabs">
             {([
               { k: 'all', label: `${t('shop.all')} (${mine.all_badges.length})` },
@@ -330,7 +335,7 @@ export function AchievementsPage() {
               { k: 'locked', label: `${t('gm.locked')} (${Math.max(0, mine.all_badges.length - mine.badges.length)})` },
             ] as const).map(({ k, label }) => (
               <button key={k} onClick={() => setTab(k)}
-                className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${tab === k ? 'border-amber-500 bg-amber-500/10 text-amber-600 font-semibold' : 'text-muted-foreground hover:bg-secondary'}`}>
+                className={`text-xs px-3.5 py-1.5 h-9 rounded-full border transition-colors ${tab === k ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/10 text-[color:var(--primary)] font-semibold' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
                 {label}
               </button>
             ))}
@@ -347,25 +352,23 @@ export function AchievementsPage() {
                 const earned = earnedIds.has(b.code)
                 const shape = badgeShapeStyle(b.shape || 'circle')
                 return (
-                  <Card key={b.id} className={`py-0 ${earned ? 'border-amber-400/60 bg-amber-500/5' : 'opacity-60'} carsai-card-glow`} data-testid={`achv-${b.code}`}>
-                    <CardContent className="p-4 text-center space-y-2">
-                      <div
-                        className={`w-12 h-12 mx-auto flex items-center justify-center ${earned ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-white' : 'bg-muted text-muted-foreground'}`}
-                        style={shape}
-                      >
-                        <BadgeIcon icon={b.icon} className="w-6 h-6" />
-                      </div>
-                      <p className="font-semibold text-sm leading-tight">{b.name}</p>
-                      {b.description && <p className="text-xs text-muted-foreground leading-snug">{b.description}</p>}
-                      <p className="text-xs font-medium">
-                        {earned
-                          ? <span className="text-amber-600">✓ {t('gm.earned')}</span>
-                          : b.points_required > 0
-                            ? <span className="text-muted-foreground">{t('gm.requires')} {b.points_required}</span>
-                            : <span className="text-muted-foreground">{t('gm.locked')}</span>}
-                      </p>
-                    </CardContent>
-                  </Card>
+                  <div key={b.id} className={`carsai-surface p-4 text-center space-y-2 ${earned ? 'border-[color:var(--gold)]/60 bg-[color:var(--gold)]/10' : 'opacity-60'}`} data-testid={`achv-${b.code}`}>
+                    <div
+                      className={`w-12 h-12 mx-auto flex items-center justify-center ${earned ? 'bg-[color:var(--gold)] text-[color:var(--ink)]' : 'bg-muted text-muted-foreground'}`}
+                      style={shape}
+                    >
+                      <BadgeIcon icon={b.icon} className="w-6 h-6" />
+                    </div>
+                    <p className="font-semibold text-sm leading-tight">{b.name}</p>
+                    {b.description && <p className="text-xs text-muted-foreground leading-snug">{b.description}</p>}
+                    <p className="text-xs font-medium inline-flex items-center gap-1">
+                      {earned
+                        ? <span className="text-[color:var(--gold)] inline-flex items-center gap-1"><Check className="w-3 h-3" /> {t('gm.earned')}</span>
+                        : b.points_required > 0
+                          ? <span className="text-muted-foreground">{t('gm.requires')} {b.points_required}</span>
+                          : <span className="text-muted-foreground">{t('gm.locked')}</span>}
+                    </p>
+                  </div>
                 )
               })}
           </div>
@@ -385,7 +388,7 @@ interface ChampRow {
   user_name: string; user_avatar: string | null
   category_name: string; category_icon: string
 }
-const MEDAL_OF = (rank: number) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : '🥉')
+const MEDAL_CLS = (rank: number) => (rank === 1 ? 'text-[color:var(--gold)]' : rank === 2 ? 'text-slate-400' : 'text-[color:var(--primary)]')
 
 function CategoryPodium() {
   const { t } = useI18n()
@@ -420,10 +423,10 @@ function CategoryPodium() {
   return (
     <div className="space-y-3" data-testid="category-podium">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-lg flex items-center gap-2"><Crown className="w-5 h-5 text-amber-500" /> {t('pod.title')}</h2>
+        <h2 className="carsai-h2 text-lg flex items-center gap-2"><Crown className="w-5 h-5 text-[color:var(--gold)]" /> {t('pod.title')}</h2>
         {periods.length > 1 && (
           <select value={period} onChange={(e) => setPeriod(e.target.value)}
-            className="text-xs rounded-lg border bg-background px-2 py-1.5" data-testid="podium-period">
+            className="text-xs rounded-full border bg-card px-3 py-1.5 outline-none focus:border-primary/50" data-testid="podium-period">
             {/* v2.56 (Y-2): períodos anuais ('2026') ficam com o sufixo "ano" */}
             {periods.map((p) => <option key={p} value={p}>{/^\d{4}$/.test(p) ? `${p} · ${t('pod.year')}` : p}</option>)}
           </select>
@@ -432,32 +435,30 @@ function CategoryPodium() {
       <p className="text-xs text-muted-foreground">{t('pod.hint')}</p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {[...byCat.entries()].filter(([name]) => rows.some((r) => r.category_name === name && r.period_ym === period)).map(([catName, list]) => (
-          <Card key={catName} className="py-0 carsai-card-lift" data-testid={`podium-${catName}`}>
-            <CardContent className="p-4 space-y-2.5">
-              <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-orange-500" /> {catName}</p>
-              {list
-                .filter((r) => r.period_ym === period)
-                .sort((a, b) => a.rank - b.rank)
-                .map((r) => (
-                  <div key={r.id} className="flex items-center gap-2 text-sm">
-                    <span className="w-6 text-center">{MEDAL_OF(r.rank)}</span>
-                    {r.user_avatar
-                      ? <B64Image src={r.user_avatar} alt={r.user_name} className="w-6 h-6 rounded-full object-cover" />
-                      : <span className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold">{(r.user_name || '?').slice(0, 1).toUpperCase()}</span>}
-                    <span className="truncate flex-1 font-medium">{r.user_name}</span>
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">{r.points} {t('gm.ptsShort')}</span>
-                  </div>
-                ))}
-              {/* v2.60 (O-3): ligação ao histórico público com a categoria pré-seleccionada */}
-              {list[0]?.category_id && (
-                <button onClick={() => navigate('ranking', { cat: list[0].category_id })}
-                  className="flex items-center gap-1 pt-1 text-[11px] text-orange-600 hover:underline"
-                  data-testid="podium-history-link">
-                  <ExternalLink className="w-3 h-3" /> {t('pod.viewPublicHistory')}
-                </button>
-              )}
-            </CardContent>
-          </Card>
+          <div key={catName} className="carsai-surface carsai-surface-hover p-4 space-y-2.5" data-testid={`podium-${catName}`}>
+            <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-primary" /> {catName}</p>
+            {list
+              .filter((r) => r.period_ym === period)
+              .sort((a, b) => a.rank - b.rank)
+              .map((r) => (
+                <div key={r.id} className="flex items-center gap-2 text-sm">
+                  <Medal className={`w-4 h-4 shrink-0 ${MEDAL_CLS(r.rank)}`} aria-label={String(r.rank)} />
+                  {r.user_avatar
+                    ? <B64Image src={r.user_avatar} alt={r.user_name} className="w-6 h-6 rounded-full object-cover" />
+                    : <span className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold">{(r.user_name || '?').slice(0, 1).toUpperCase()}</span>}
+                  <span className="truncate flex-1 font-medium">{r.user_name}</span>
+                  <span className="text-xs text-muted-foreground whitespace-nowrap tnum">{r.points} {t('gm.ptsShort')}</span>
+                </div>
+              ))}
+            {/* v2.60 (O-3): ligação ao histórico público com a categoria pré-seleccionada */}
+            {list[0]?.category_id && (
+              <button onClick={() => navigate('ranking', { cat: list[0].category_id })}
+                className="carsai-underline flex items-center gap-1 pt-1 text-[11px] text-primary"
+                data-testid="podium-history-link">
+                <ExternalLink className="w-3 h-3" /> {t('pod.viewPublicHistory')}
+              </button>
+            )}
+          </div>
         ))}
       </div>
     </div>

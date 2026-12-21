@@ -37,14 +37,14 @@ import type * as ThreeNS from 'three'
 const DESKTOP_MQ = '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
 const REDUCE_MQ = '(prefers-reduced-motion: reduce)'
 
-// acento por área — classes EXISTENTES do tema da área (THEMES no area-shell);
-// a cor real lê-se do CSS compilado, nunca hex novo aqui
+// acento por área — as MESMAS tintas dos selos do area-shell (SELO & ARCO):
+// vermelho=admin, dourado=formador, verde=estudante, ardósia=organização, turquesa=parceiro
 const AREA_ACCENT: Record<AreaKey, string> = {
-  admin: 'bg-rose-600',
-  instructor: 'bg-violet-500',
-  student: 'bg-orange-500',
-  organisation: 'bg-teal-500',
-  partner: 'bg-emerald-500',
+  admin: 'bg-[color:var(--primary)]',
+  instructor: 'bg-[color:var(--gold)]',
+  student: 'bg-[color:var(--forest)]',
+  organisation: 'bg-sky-600',
+  partner: 'bg-teal-600',
 }
 
 // cena de luz abstrata — orbes difusos e anéis finos (geometria, sem símbolos):
@@ -195,7 +195,7 @@ export function AmbientThree({ area }: AreaCanvasProps) {
           scale,
         }
         group.add(s)
-        disposables.push(tex, mat)
+        disposables.push(mat)
       }
       scene.add(group)
 

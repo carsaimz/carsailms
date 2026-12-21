@@ -3,11 +3,12 @@
 // animados, possuídos, compráveis) e ordenação. ShopAdmin ganhou categoria.
 // ShopPage (/student/shop): saldo, catálogo em abas, comprar, equipar/desequipar
 // ShopAdmin (/admin/shop): CRUD de itens + atribuição manual a utilizadores
+// v3 redesign: Sistema «SELO & ARCO» — saldo em painel com selo, artigos em
+// cartões de papel com janela em arco, filtros em painel. Lógica intocada.
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
 import { ShoppingBag, Coins, Crown, Tag, Frame, Check, Plus, Trash2, Pencil, Sparkles, Loader2, Search, Wand2, ArrowUpDown, Gem, Image as ImageIcon, Gift } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,7 +21,9 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
-import { UserAvatar, TagChip, Empty, Loading } from '@/components/lms/shared'
+import { UserAvatar, TagChip, Loading } from '@/components/lms/shared'
+// v3 redesign: entrada do cabeçalho com Reveal3D
+import { Reveal3D } from '@/components/motion'
 import { cn } from '@/lib/utils'
 import type { ShopItem, ShopKind, ShopRarity, MyCosmetics } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
@@ -39,6 +42,17 @@ type ShopBundle = { id: string; name: string; description: string; icon: string;
 type ShopBundleRow = { id: string; name: string; description: string | null; icon: string | null; price_points: number; is_active: boolean; item_ids: string[] }
 const EMPTY_BUNDLE = { name: '', description: '', icon: '📦', price_points: 0, is_active: true, item_ids: [] as string[] }
 
+// ─── Estado vazio da casa: selo em contorno sobre papel ──────
+function SealEmpty({ icon: Icon = ShoppingBag, title, action }: { icon?: React.ComponentType<{ className?: string }>; title: string; action?: React.ReactNode }) {
+  return (
+    <div className="arch-card carsai-texture-bg flex flex-col items-center gap-3 px-6 py-14 text-center">
+      <span className="seal-outline h-16 w-16"><Icon className="h-7 w-7" /></span>
+      <p className="max-w-sm text-sm text-muted-foreground">{title}</p>
+      {action}
+    </div>
+  )
+}
+
 /** Pré-visualização do item (tag / moldura / capa / VIP) */
 function ItemPreview({ item }: { item: ShopItem }) {
   if (item.kind === 'frame') {
@@ -54,7 +68,8 @@ function ItemPreview({ item }: { item: ShopItem }) {
     )
   }
   if (item.kind === 'cover') {
-    // v2.40: pré-visualização da capa — miniatura do banner (imagem ou gradiente)
+    // v2.40: pré-visualização da capa — miniatura do banner (imagem ou gradiente
+    // FUNCIONAL: as cores mostradas são as do produto, não decoração)
     return (
       <div className="py-2">
         <div className="h-16 rounded-xl overflow-hidden border bg-secondary relative">
@@ -77,8 +92,8 @@ function ItemPreview({ item }: { item: ShopItem }) {
   }
   return (
     <div className="flex items-center justify-center py-4">
-      <span className="w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center">
-        <Crown className="w-7 h-7 text-black/70" />
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-[color:var(--gold)]">
+        <Crown className="h-7 w-7 text-[color:var(--ink)]" />
       </span>
     </div>
   )
@@ -167,7 +182,7 @@ export function ShopPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setBusyBundle(null) }
   }
 
-  if (!profile) return <Empty title="Sessão necessária" />
+  if (!profile) return <SealEmpty title="Sessão necessária" />
   const ownedIds = new Set((mine?.items || []).map((i) => i.id))
   const isVip = mine?.vip_until ? new Date(mine.vip_until) > new Date() : false
 
@@ -212,12 +227,11 @@ export function ShopPage() {
   }
 
   const grid = (list: ShopItem[]) => {
-    if (list.length === 0) return <Empty icon={Search} title={t('shop.noResults')} />
+    if (list.length === 0) return <SealEmpty icon={Search} title={t('shop.noResults')} />
     return (
       <>
-        <p className="text-xs text-muted-foreground mb-2">{t('shop.count').replace('{n}', String(list.length))}</p>
+        <p className="text-xs text-muted-foreground mb-2 tnum">{t('shop.count').replace('{n}', String(list.length))}</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* v3.0.0 fusão: brilho do redesign nos artigos da loja (borda/sombra na primária, sem erguer) */}
           {list.map((item) => {
             const owned = ownedIds.has(item.id)
             const equipped = item.kind === 'tag' ? mine?.equipped_tag_id === item.id : item.kind === 'frame' ? mine?.equipped_frame_id === item.id : item.kind === 'cover' ? mine?.equipped_cover_id === item.id : false
@@ -227,54 +241,55 @@ export function ShopPage() {
             const left = item.stock_total != null ? Math.max(0, item.stock_total - (item.sold_count ?? 0)) : null
             const locked = seasonOver || (soldOut && !owned)
             return (
-              <Card key={item.id} className="py-0 flex flex-col carsai-card-glow" data-testid={`shop-item-${item.id}`}>
-                <CardContent className="p-4 flex-1 flex flex-col">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold truncate">{item.icon} {item.name}</p>
-                      {item.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{item.description}</p>}
-                    </div>
-                    <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
-                      {t(`shop.rarity_${item.rarity}`)}
-                    </span>
+              <article key={item.id} className="carsai-surface carsai-surface-hover flex flex-col pt-2" data-testid={`shop-item-${item.id}`}>
+                <div className="flex items-start justify-between gap-2 px-4 pt-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{item.icon} {item.name}</p>
+                    {item.description && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{item.description}</p>}
                   </div>
+                  <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
+                    {t(`shop.rarity_${item.rarity}`)}
+                  </span>
+                </div>
+                {/* janela em arco — a assinatura da casa */}
+                <div className="arch-frame carsai-texture-bg relative mx-3 mt-3 bg-secondary/50">
                   <ItemPreview item={item} />
-                  <div className="mt-auto space-y-2">
-                    {/* v2.51 — B-2: coleção + restantes/esgotado/sazonal */}
-                    {(item.collection || item.stock_total != null || item.limited_until) && (
-                      <div className="flex flex-wrap items-center justify-center gap-1.5">
-                        {item.collection && <Badge variant="outline" className="text-[9px] px-1.5 border-orange-500/40 text-orange-600">{t('shop.collection')}: {item.collection}</Badge>}
-                        {item.limited_until && !seasonOver && <Badge variant="outline" className="text-[9px] px-1.5 border-sky-500/40 text-sky-600">{t('shop.limitedUntil')} {new Date(item.limited_until).toLocaleDateString()}</Badge>}
-                        {item.stock_total != null && !soldOut && <Badge variant="outline" className="text-[9px] px-1.5 border-rose-500/40 text-rose-600">{left} {t('shop.left')}</Badge>}
-                        {soldOut && <Badge className="text-[9px] px-1.5 bg-stone-500 text-white border-0">{t('shop.soldOut')}</Badge>}
-                        {seasonOver && <Badge className="text-[9px] px-1.5 bg-stone-500 text-white border-0">{t('shop.seasonOver')}</Badge>}
-                      </div>
-                    )}
-                    {item.category && <p className="text-center text-[11px] text-muted-foreground"><Gem className="w-3 h-3 inline mr-1 -mt-0.5" />{item.category}</p>}
-                    <p className="text-center text-sm font-bold text-amber-600 dark:text-amber-400">{item.price_points} pts{item.kind === 'vip' && item.duration_days ? ` · ${item.duration_days}d` : ''}</p>
-                    {owned || item.kind === 'vip' && isVip && ownedIds.has(item.id) ? (
-                      item.kind === 'vip' ? (
-                        <Button variant="outline" size="sm" className="w-full" disabled>
-                          <Check className="w-4 h-4 mr-1.5 text-emerald-600" /> {t('shop.owned')}
-                        </Button>
-                      ) : equipped ? (
-                        <Button variant="outline" size="sm" className="w-full" onClick={() => void equip(item, false)} disabled={busyId === item.id}>
-                          {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Check className="w-4 h-4 mr-1.5 text-emerald-600" />} {t('shop.equipped')}
-                        </Button>
-                      ) : (
-                        <Button size="sm" className="w-full" onClick={() => void equip(item, true)} disabled={busyId === item.id}>
-                          {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null} {t('shop.equip')}
-                        </Button>
-                      )
-                    ) : (
-                      <Button size="sm" className="w-full" onClick={() => void buy(item)} disabled={busyId === item.id || (points ?? 0) < item.price_points || locked} data-testid={`shop-buy-${item.id}`}>
-                        {busyId === item.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1.5" />}
-                        {locked ? t('shop.soldOut') : (points ?? 0) < item.price_points ? t('shop.notEnough') : t('shop.buy')}
+                </div>
+                <div className="mt-auto space-y-2 p-4 pt-3">
+                  {/* v2.51 — B-2: coleção + restantes/esgotado/sazonal */}
+                  {(item.collection || item.stock_total != null || item.limited_until) && (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      {item.collection && <Badge variant="outline" className="rounded-full border-primary/40 text-[9px] px-1.5 text-primary">{t('shop.collection')}: {item.collection}</Badge>}
+                      {item.limited_until && !seasonOver && <Badge variant="outline" className="rounded-full border-sky-500/40 text-[9px] px-1.5 text-sky-600">{t('shop.limitedUntil')} {new Date(item.limited_until).toLocaleDateString()}</Badge>}
+                      {item.stock_total != null && !soldOut && <Badge variant="outline" className="rounded-full border-rose-500/40 text-[9px] px-1.5 text-rose-600 tnum">{left} {t('shop.left')}</Badge>}
+                      {soldOut && <Badge className="rounded-full border-0 bg-stone-500 text-white text-[9px] px-1.5">{t('shop.soldOut')}</Badge>}
+                      {seasonOver && <Badge className="rounded-full border-0 bg-stone-500 text-white text-[9px] px-1.5">{t('shop.seasonOver')}</Badge>}
+                    </div>
+                  )}
+                  {item.category && <p className="text-center text-[11px] text-muted-foreground"><Gem className="-mt-0.5 mr-1 inline h-3 w-3" />{item.category}</p>}
+                  <p className="stat-num text-center text-base text-amber-600 dark:text-amber-400">{item.price_points} pts{item.kind === 'vip' && item.duration_days ? ` · ${item.duration_days}d` : ''}</p>
+                  {owned || item.kind === 'vip' && isVip && ownedIds.has(item.id) ? (
+                    item.kind === 'vip' ? (
+                      <Button variant="outline" size="sm" className="w-full rounded-full" disabled>
+                        <Check className="mr-1.5 h-4 w-4 text-emerald-600" /> {t('shop.owned')}
                       </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                    ) : equipped ? (
+                      <Button variant="outline" size="sm" className="w-full rounded-full" onClick={() => void equip(item, false)} disabled={busyId === item.id}>
+                        {busyId === item.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4 text-emerald-600" />} {t('shop.equipped')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" className="w-full rounded-full" onClick={() => void equip(item, true)} disabled={busyId === item.id}>
+                        {busyId === item.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null} {t('shop.equip')}
+                      </Button>
+                    )
+                  ) : (
+                    <Button size="sm" className="w-full rounded-full" onClick={() => void buy(item)} disabled={busyId === item.id || (points ?? 0) < item.price_points || locked} data-testid={`shop-buy-${item.id}`}>
+                      {busyId === item.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1.5 h-4 w-4" />}
+                      {locked ? t('shop.soldOut') : (points ?? 0) < item.price_points ? t('shop.notEnough') : t('shop.buy')}
+                    </Button>
+                  )}
+                </div>
+              </article>
             )
           })}
         </div>
@@ -283,105 +298,105 @@ export function ShopPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="student-shop">
+    <div className="carsai-page-in mx-auto max-w-5xl space-y-6" data-testid="student-shop">
+      <Reveal3D preset="rise">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><ShoppingBag className="w-6 h-6 text-orange-500" /> {t('shop.title')}</h1>
-          <p className="text-muted-foreground mt-1">{t('shop.subtitle')}</p>
+          <p className="eyebrow tnum">{items ? `${items.length}` : ''}</p>
+          <h1 className="carsai-h2 mt-1.5 flex items-center gap-2 text-2xl"><ShoppingBag className="h-6 w-6 text-primary" /> {t('shop.title')}</h1>
+          <p className="mt-1 text-muted-foreground">{t('shop.subtitle')}</p>
         </div>
-        <Card className="py-0 carsai-card-glow">
-          <CardContent className="px-5 py-3 flex items-center gap-3">
-            <Coins className="w-6 h-6 text-amber-500" />
-            <div>
-              <p className="text-xs text-muted-foreground">{t('shop.balance')}</p>
-              <p className="text-xl font-bold leading-none">{points ?? '—'}</p>
-            </div>
-            {isVip && <Badge className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black">VIP ✓</Badge>}
-          </CardContent>
-        </Card>
+        {/* saldo — selo-carimbo + numeral serif */}
+        <div className="carsai-panel flex items-center gap-3 px-5 py-3">
+          <span className="seal h-10 w-10 shrink-0"><Coins className="h-5 w-5" /></span>
+          <div>
+            <p className="text-xs text-muted-foreground">{t('shop.balance')}</p>
+            <p className="stat-num text-xl leading-none">{points ?? '—'}</p>
+          </div>
+          {isVip && <Badge className="border-0 bg-[color:var(--gold)] text-[color:var(--ink)]">VIP ✓</Badge>}
+        </div>
       </div>
+      </Reveal3D>
 
-      {!items ? <Loading /> : items.length === 0 ? <Empty icon={ShoppingBag} title={t('shop.empty')} /> : (
+      {!items ? <Loading /> : items.length === 0 ? <SealEmpty icon={ShoppingBag} title={t('shop.empty')} /> : (
         <>
           {/* v2.29: filtros — cada aba aplica os seus (categoria/raridade/pesquisa/toggles/ordenação) */}
-          <Card className="py-0 carsai-card-glow" data-testid="shop-filters">
-            <CardContent className="p-4 space-y-3">
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('shop.search')} className="pl-9" data-testid="shop-search" />
-                </div>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger data-testid="shop-filter-category"><SelectValue placeholder={t('shop.filterCategory')} /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t('shop.all')}</SelectItem>
-                    {applyFilters(tab).cats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                {/* v2.51 — B-2: filtro por coleção */}
-                <Select value={collection} onValueChange={setCollection}>
-                  <SelectTrigger data-testid="shop-filter-collection"><SelectValue placeholder={t('shop.collection')} /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t('shop.all')}</SelectItem>
-                    {applyFilters(tab).colls.map((ch) => <SelectItem key={ch} value={ch}>{ch}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Select value={rarity} onValueChange={setRarity}>
-                  <SelectTrigger data-testid="shop-filter-rarity"><SelectValue placeholder={t('shop.rarity')} /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t('shop.all')}</SelectItem>
-                    {(['common', 'rare', 'epic', 'legendary'] as ShopRarity[]).map((r) => <SelectItem key={r} value={r}>{t(`shop.rarity_${r}`)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Select value={sort} onValueChange={setSort}>
-                  <SelectTrigger data-testid="shop-sort"><SelectValue placeholder={t('shop.sortBy')} /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="price_asc">{t('shop.sortPriceAsc')}</SelectItem>
-                    <SelectItem value="price_desc">{t('shop.sortPriceDesc')}</SelectItem>
-                    <SelectItem value="rarity">{t('shop.sortRarity')}</SelectItem>
-                    <SelectItem value="newest">{t('shop.sortNewest')}</SelectItem>
-                  </SelectContent>
-                </Select>
-                {/* v2.31: forma (tags/molduras) + intervalo de preço */}
-                <Select value={shapeF} onValueChange={setShapeF} disabled={tab === 'vip'}>
-                  <SelectTrigger data-testid="shop-filter-shape"><SelectValue placeholder={t('shop.shape')} /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t('shop.all')}</SelectItem>
-                    {applyFilters(tab).shapes.map((s) => <SelectItem key={s} value={s}>{t(`shop.shape_${s}`)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <div className="flex items-center gap-1" dir="ltr">
-                  <Input value={priceMin} onChange={(e) => setPriceMin(e.target.value.replace(/[^0-9]/g, ''))} placeholder={t('shop.priceMin')} className="h-9 w-20 text-xs" inputMode="numeric" />
-                  <span className="text-xs text-muted-foreground">–</span>
-                  <Input value={priceMax} onChange={(e) => setPriceMax(e.target.value.replace(/[^0-9]/g, ''))} placeholder={t('shop.priceMax')} className="h-9 w-20 text-xs" inputMode="numeric" />
-                </div>
+          <div className="paper-card space-y-3 rounded-2xl p-4" data-testid="shop-filters">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('shop.search')} className="pl-9" data-testid="shop-search" />
               </div>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Switch checked={animOnly} onCheckedChange={setAnimOnly} /> <Wand2 className="w-3.5 h-3.5 text-violet-500" /> {t('shop.animatedOnly')}
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Switch checked={ownedOnly} onCheckedChange={setOwnedOnly} /> <Check className="w-3.5 h-3.5 text-emerald-600" /> {t('shop.ownedOnly')}
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Switch checked={affordable} onCheckedChange={setAffordable} /> <Coins className="w-3.5 h-3.5 text-amber-500" /> {t('shop.affordableOnly')}
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Switch checked={gifOnly} onCheckedChange={setGifOnly} /> <Sparkles className="w-3.5 h-3.5 text-fuchsia-500" /> {t('shop.gifOnly')}
-                </label>
-                {/* limpar filtros (v2.31) */}
-                {(q || category !== 'all' || rarity !== 'all' || shapeF !== 'all' || priceMin || priceMax || animOnly || gifOnly || ownedOnly || affordable) && (
-                  <button
-                    onClick={() => { setQ(''); setCategory('all'); setRarity('all'); setShapeF('all'); setPriceMin(''); setPriceMax(''); setAnimOnly(false); setGifOnly(false); setOwnedOnly(false); setAffordable(false) }}
-                    className="text-xs text-muted-foreground underline hover:text-foreground ml-auto"
-                  >
-                    {t('shop.clearFilters')}
-                  </button>
-                )}
-                <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground ml-auto hidden sm:block" />
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger data-testid="shop-filter-category"><SelectValue placeholder={t('shop.filterCategory')} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('shop.all')}</SelectItem>
+                  {applyFilters(tab).cats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {/* v2.51 — B-2: filtro por coleção */}
+              <Select value={collection} onValueChange={setCollection}>
+                <SelectTrigger data-testid="shop-filter-collection"><SelectValue placeholder={t('shop.collection')} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('shop.all')}</SelectItem>
+                  {applyFilters(tab).colls.map((ch) => <SelectItem key={ch} value={ch}>{ch}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={rarity} onValueChange={setRarity}>
+                <SelectTrigger data-testid="shop-filter-rarity"><SelectValue placeholder={t('shop.rarity')} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('shop.all')}</SelectItem>
+                  {(['common', 'rare', 'epic', 'legendary'] as ShopRarity[]).map((r) => <SelectItem key={r} value={r}>{t(`shop.rarity_${r}`)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={sort} onValueChange={setSort}>
+                <SelectTrigger data-testid="shop-sort"><SelectValue placeholder={t('shop.sortBy')} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="price_asc">{t('shop.sortPriceAsc')}</SelectItem>
+                  <SelectItem value="price_desc">{t('shop.sortPriceDesc')}</SelectItem>
+                  <SelectItem value="rarity">{t('shop.sortRarity')}</SelectItem>
+                  <SelectItem value="newest">{t('shop.sortNewest')}</SelectItem>
+                </SelectContent>
+              </Select>
+              {/* v2.31: forma (tags/molduras) + intervalo de preço */}
+              <Select value={shapeF} onValueChange={setShapeF} disabled={tab === 'vip'}>
+                <SelectTrigger data-testid="shop-filter-shape"><SelectValue placeholder={t('shop.shape')} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('shop.all')}</SelectItem>
+                  {applyFilters(tab).shapes.map((s) => <SelectItem key={s} value={s}>{t(`shop.shape_${s}`)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <div className="flex items-center gap-1" dir="ltr">
+                <Input value={priceMin} onChange={(e) => setPriceMin(e.target.value.replace(/[^0-9]/g, ''))} placeholder={t('shop.priceMin')} className="h-9 w-20 text-xs" inputMode="numeric" />
+                <span className="text-xs text-muted-foreground">–</span>
+                <Input value={priceMax} onChange={(e) => setPriceMax(e.target.value.replace(/[^0-9]/g, ''))} placeholder={t('shop.priceMax')} className="h-9 w-20 text-xs" inputMode="numeric" />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-2">
+                <Switch checked={animOnly} onCheckedChange={setAnimOnly} /> <Wand2 className="h-3.5 w-3.5 text-violet-500" /> {t('shop.animatedOnly')}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <Switch checked={ownedOnly} onCheckedChange={setOwnedOnly} /> <Check className="h-3.5 w-3.5 text-emerald-600" /> {t('shop.ownedOnly')}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <Switch checked={affordable} onCheckedChange={setAffordable} /> <Coins className="h-3.5 w-3.5 text-amber-500" /> {t('shop.affordableOnly')}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <Switch checked={gifOnly} onCheckedChange={setGifOnly} /> <Sparkles className="h-3.5 w-3.5 text-fuchsia-500" /> {t('shop.gifOnly')}
+              </label>
+              {/* limpar filtros (v2.31) */}
+              {(q || category !== 'all' || rarity !== 'all' || shapeF !== 'all' || priceMin || priceMax || animOnly || gifOnly || ownedOnly || affordable) && (
+                <button
+                  onClick={() => { setQ(''); setCategory('all'); setRarity('all'); setShapeF('all'); setPriceMin(''); setPriceMax(''); setAnimOnly(false); setGifOnly(false); setOwnedOnly(false); setAffordable(false) }}
+                  className="carsai-underline ml-auto text-xs text-muted-foreground hover:text-foreground"
+                >
+                  {t('shop.clearFilters')}
+                </button>
+              )}
+              <ArrowUpDown className="ml-auto hidden h-3.5 w-3.5 text-muted-foreground sm:block" />
+            </div>
+          </div>
 
           {/* abas por tipo — itens únicos em cada uma */}
           <Tabs value={tab} onValueChange={(v) => { setTab(v as ShopKind); setCategory('all') }}>
@@ -391,7 +406,7 @@ export function ShopPage() {
                 if (n === 0) return null
                 return (
                   <TabsTrigger key={kind} value={kind} data-testid={`shop-tab-${kind}`}>
-                    <Icon className="w-4 h-4 mr-1.5" /> {t(`shop.kind_${kind}`)} ({n})
+                    <Icon className="mr-1.5 h-4 w-4" /> {t(`shop.kind_${kind}`)} ({n})
                   </TabsTrigger>
                 )
               })}
@@ -406,38 +421,36 @@ export function ShopPage() {
           {/* v2.53 — V-3: pacotes com desconto (aparecem abaixo das abas) */}
           {(bundles?.length ?? 0) > 0 && (
             <div className="space-y-3" data-testid="shop-bundles">
-              <h2 className="font-semibold text-sm flex items-center gap-2"><Gift className="w-4 h-4 text-fuchsia-500" /> {t('shop.bundles')}</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><Gift className="h-4 w-4 text-fuchsia-500" /> {t('shop.bundles')}</h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {bundles!.map((b) => {
                   const allOwned = b.items.length > 0 && b.items.every((i) => ownedIds.has(i.id))
                   return (
-                    <Card key={b.id} className="py-0 carsai-card-glow" data-testid={`shop-bundle-${b.id}`}>
-                      <CardContent className="p-4 space-y-2">
-                        <p className="font-semibold truncate">{b.icon} {b.name}</p>
-                        {b.description && <p className="text-xs text-muted-foreground line-clamp-2">{b.description}</p>}
-                        <div className="flex flex-wrap gap-1.5 py-1">
-                          {b.items.map((i) => (
-                            <Badge key={i.id} variant="outline" className={cn('text-[10px] gap-1', ownedIds.has(i.id) && 'opacity-50 line-through')}>
-                              <span>{i.icon}</span> {i.name}
-                            </Badge>
-                          ))}
-                        </div>
-                        <p className="text-center text-sm font-bold text-amber-600 dark:text-amber-400">
-                          {b.price_points} pts
-                          {b.savings > 0 && <span className="ml-2 text-[11px] font-semibold text-emerald-600">{t('shop.bundleSave').replace('{n}', String(b.savings))}</span>}
-                        </p>
-                        {allOwned ? (
-                          <Button variant="outline" size="sm" className="w-full" disabled>
-                            <Check className="w-4 h-4 mr-1.5 text-emerald-600" /> {t('shop.bundleAllOwned')}
-                          </Button>
-                        ) : (
-                          <Button size="sm" className="w-full" onClick={() => void buyBundle(b)} disabled={busyBundle === b.id || (points ?? 0) < b.price_points} data-testid={`shop-bundle-buy-${b.id}`}>
-                            {busyBundle === b.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Gift className="w-4 h-4 mr-1.5" />}
-                            {(points ?? 0) < b.price_points ? t('shop.notEnough') : t('shop.bundleBuy')}
-                          </Button>
-                        )}
-                      </CardContent>
-                    </Card>
+                    <div key={b.id} className="carsai-surface carsai-surface-hover space-y-2 p-4" data-testid={`shop-bundle-${b.id}`}>
+                      <p className="truncate font-semibold">{b.icon} {b.name}</p>
+                      {b.description && <p className="line-clamp-2 text-xs text-muted-foreground">{b.description}</p>}
+                      <div className="flex flex-wrap gap-1.5 py-1">
+                        {b.items.map((i) => (
+                          <Badge key={i.id} variant="outline" className={cn('gap-1 rounded-full text-[10px]', ownedIds.has(i.id) && 'opacity-50 line-through')}>
+                            <span>{i.icon}</span> {i.name}
+                          </Badge>
+                        ))}
+                      </div>
+                      <p className="stat-num text-center text-base text-amber-600 dark:text-amber-400">
+                        {b.price_points} pts
+                        {b.savings > 0 && <span className="ml-2 text-[11px] font-semibold text-emerald-600">{t('shop.bundleSave').replace('{n}', String(b.savings))}</span>}
+                      </p>
+                      {allOwned ? (
+                        <Button variant="outline" size="sm" className="w-full rounded-full" disabled>
+                          <Check className="mr-1.5 h-4 w-4 text-emerald-600" /> {t('shop.bundleAllOwned')}
+                        </Button>
+                      ) : (
+                        <Button size="sm" className="w-full rounded-full" onClick={() => void buyBundle(b)} disabled={busyBundle === b.id || (points ?? 0) < b.price_points} data-testid={`shop-bundle-buy-${b.id}`}>
+                          {busyBundle === b.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Gift className="mr-1.5 h-4 w-4" />}
+                          {(points ?? 0) < b.price_points ? t('shop.notEnough') : t('shop.bundleBuy')}
+                        </Button>
+                      )}
+                    </div>
                   )
                 })}
               </div>
@@ -564,98 +577,95 @@ export function ShopAdmin() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="admin-shop">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+    <div className="carsai-page-in mx-auto max-w-5xl space-y-6" data-testid="admin-shop">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><ShoppingBag className="w-6 h-6 text-orange-500" /> {t('shop.adminTitle')}</h1>
-          <p className="text-muted-foreground mt-1">{t('shop.adminSubtitle')}</p>
+          <p className="eyebrow tnum">{items ? `${items.length}` : ''}</p>
+          <h1 className="carsai-h2 mt-1.5 flex items-center gap-2 text-2xl"><ShoppingBag className="h-6 w-6 text-primary" /> {t('shop.adminTitle')}</h1>
+          <p className="mt-1 text-muted-foreground">{t('shop.adminSubtitle')}</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => { setGrantItem(items?.[0] || null); setGrantOpen(true) }} data-testid="shop-grant">
-            <Sparkles className="w-4 h-4 mr-1.5" /> {t('shop.grant')}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="rounded-full" onClick={() => { setGrantItem(items?.[0] || null); setGrantOpen(true) }} data-testid="shop-grant">
+            <Sparkles className="mr-1.5 h-4 w-4" /> {t('shop.grant')}
           </Button>
-          <Button onClick={() => { setEditId(null); setForm(EMPTY_FORM); setOpen(true) }} data-testid="shop-create">
-            <Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}
+          <Button className="rounded-full" onClick={() => { setEditId(null); setForm(EMPTY_FORM); setOpen(true) }} data-testid="shop-create">
+            <Plus className="mr-1.5 h-4 w-4" /> {t('c.create')}
           </Button>
         </div>
       </div>
 
-      {!items ? <Loading /> : items.length === 0 ? <Empty icon={ShoppingBag} title={t('shop.empty')} /> : (
+      {!items ? <Loading /> : items.length === 0 ? <SealEmpty icon={ShoppingBag} title={t('shop.empty')} /> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((item) => (
-            <Card key={item.id} className="py-0 carsai-card-glow">
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold truncate">{item.icon} {item.name}</p>
-                    <p className="text-xs text-muted-foreground">{t(`shop.kind_${item.kind}`)} · {item.price_points} pts{item.category ? ` · ${item.category}` : ''}</p>
-                  </div>
-                  <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
-                    {t(`shop.rarity_${item.rarity}`)}
-                  </span>
+            <div key={item.id} className="carsai-surface carsai-surface-hover p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{item.icon} {item.name}</p>
+                  <p className="text-xs text-muted-foreground tnum">{t(`shop.kind_${item.kind}`)} · {item.price_points} pts{item.category ? ` · ${item.category}` : ''}</p>
                 </div>
-                <ItemPreview item={item} />
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant={item.is_active ? 'default' : 'secondary'} className={item.is_active ? 'bg-emerald-600' : ''}>
-                    {item.is_active ? t('c.active') : t('c.inactive')}
-                  </Badge>
-                  <div className="flex items-center gap-1.5">
-                    {item.animation && item.animation !== 'none' && <Badge variant="outline" className="text-[9px] px-1.5">{t(`shop.anim_${item.animation}`)}</Badge>}
-                    {item.media_url && <Badge variant="outline" className="text-[9px] px-1.5">GIF</Badge>}
-                  </div>
-                  <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30, shape: item.shape || (item.kind === 'frame' ? 'ring' : 'pill'), animation: item.animation || 'none', media_url: item.media_url || null, text_color: item.text_color || null, category: item.category || '', stock_total: item.stock_total ?? '', limited_until: item.limited_until ? String(item.limited_until).slice(0, 10) : '', collection: item.collection || '' } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void remove(item.id)} aria-label={t('c.delete')}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
+                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', RARITY_STYLES[item.rarity] || RARITY_STYLES.common)}>
+                  {t(`shop.rarity_${item.rarity}`)}
+                </span>
+              </div>
+              <ItemPreview item={item} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Badge variant={item.is_active ? 'default' : 'secondary'} className={item.is_active ? 'rounded-full bg-emerald-700' : 'rounded-full'}>
+                  {item.is_active ? t('c.active') : t('c.inactive')}
+                </Badge>
+                <div className="flex items-center gap-1.5">
+                  {item.animation && item.animation !== 'none' && <Badge variant="outline" className="rounded-full text-[9px] px-1.5">{t(`shop.anim_${item.animation}`)}</Badge>}
+                  {item.media_url && <Badge variant="outline" className="rounded-full text-[9px] px-1.5">GIF</Badge>}
                 </div>
-              </CardContent>
-            </Card>
+                <div className="flex gap-1">
+                  <Button size="icon" variant="ghost" className="rounded-full" onClick={() => { setEditId(item.id); setForm({ ...item, description: item.description || '', duration_days: item.duration_days || 30, shape: item.shape || (item.kind === 'frame' ? 'ring' : 'pill'), animation: item.animation || 'none', media_url: item.media_url || null, text_color: item.text_color || null, category: item.category || '', stock_total: item.stock_total ?? '', limited_until: item.limited_until ? String(item.limited_until).slice(0, 10) : '', collection: item.collection || '' } as typeof EMPTY_FORM); setOpen(true) }} aria-label={t('c.edit')}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" className="rounded-full text-rose-600" onClick={() => void remove(item.id)} aria-label={t('c.delete')}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       )}
 
       {/* v2.53 — V-3: pacotes de cosméticos com desconto */}
-      <Card className="py-0 carsai-card-glow">
-        <CardContent className="p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-sm flex items-center gap-2"><Gift className="w-4 h-4 text-fuchsia-500" /> {t('shop.bundles')} ({bundles?.length ?? 0})</h2>
-            <Button size="sm" variant="outline" onClick={() => { setBEditId(null); setBForm(EMPTY_BUNDLE); setBOpen(true) }} data-testid="shop-bundle-create">
-              <Plus className="w-3.5 h-3.5 mr-1.5" /> {t('shop.bundleNew')}
-            </Button>
-          </div>
-          {(bundles?.length ?? 0) === 0 ? (
-            <p className="text-xs text-muted-foreground">{t('shop.bundleNone')}</p>
-          ) : (
-            <div className="space-y-2">
-              {bundles!.map((b) => (
-                <div key={b.id} className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2" data-testid={`shop-bundle-row-${b.id}`}>
-                  <p className="text-sm font-medium truncate">
-                    {b.icon || '📦'} {b.name} · {b.price_points} pts · {Array.isArray(b.item_ids) ? b.item_ids.length : 0} itens
-                    {!b.is_active && <Badge variant="secondary" className="ml-2 text-[9px]">{t('c.inactive')}</Badge>}
-                  </p>
-                  <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => { setBEditId(b.id); setBForm({ name: b.name, description: b.description || '', icon: b.icon || '📦', price_points: Number(b.price_points) || 0, is_active: !!b.is_active, item_ids: Array.isArray(b.item_ids) ? b.item_ids.map(String) : [] }); setBOpen(true) }} aria-label={t('c.edit')}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="text-rose-600" onClick={() => void removeBundle(b.id)} aria-label={t('c.delete')}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
+      <div className="paper-card space-y-3 rounded-2xl p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold tnum"><Gift className="h-4 w-4 text-fuchsia-500" /> {t('shop.bundles')} ({bundles?.length ?? 0})</h2>
+          <Button size="sm" variant="outline" className="rounded-full" onClick={() => { setBEditId(null); setBForm(EMPTY_BUNDLE); setBOpen(true) }} data-testid="shop-bundle-create">
+            <Plus className="mr-1.5 h-3.5 w-3.5" /> {t('shop.bundleNew')}
+          </Button>
+        </div>
+        {(bundles?.length ?? 0) === 0 ? (
+          <p className="text-xs text-muted-foreground">{t('shop.bundleNone')}</p>
+        ) : (
+          <div className="space-y-2">
+            {bundles!.map((b) => (
+              <div key={b.id} className="flex items-center justify-between gap-2 rounded-2xl border px-3 py-2" data-testid={`shop-bundle-row-${b.id}`}>
+                <p className="truncate text-sm font-medium tnum">
+                  {b.icon || '📦'} {b.name} · {b.price_points} pts · {Array.isArray(b.item_ids) ? b.item_ids.length : 0} itens
+                  {!b.is_active && <Badge variant="secondary" className="ml-2 rounded-full text-[9px]">{t('c.inactive')}</Badge>}
+                </p>
+                <div className="flex gap-1">
+                  <Button size="icon" variant="ghost" className="rounded-full" onClick={() => { setBEditId(b.id); setBForm({ name: b.name, description: b.description || '', icon: b.icon || '📦', price_points: Number(b.price_points) || 0, is_active: !!b.is_active, item_ids: Array.isArray(b.item_ids) ? b.item_ids.map(String) : [] }); setBOpen(true) }} aria-label={t('c.edit')}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" className="rounded-full text-rose-600" onClick={() => void removeBundle(b.id)} aria-label={t('c.delete')}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* diálogo criar/editar */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>{editId ? t('shop.editItem') : t('shop.newItem')}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-display">{editId ? t('shop.editItem') : t('shop.newItem')}</DialogTitle></DialogHeader>
           <div className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -700,11 +710,11 @@ export function ShopAdmin() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <Label>{t('shop.colorFrom')}</Label>
-                <input type="color" value={form.color_from} onChange={(e) => setForm({ ...form, color_from: e.target.value })} className="mt-1.5 h-9 w-full rounded-lg border cursor-pointer bg-transparent" />
+                <input type="color" value={form.color_from} onChange={(e) => setForm({ ...form, color_from: e.target.value })} className="mt-1.5 h-9 w-full cursor-pointer rounded-lg border bg-transparent" />
               </div>
               <div>
                 <Label>{t('shop.colorTo')}</Label>
-                <input type="color" value={form.color_to} onChange={(e) => setForm({ ...form, color_to: e.target.value })} className="mt-1.5 h-9 w-full rounded-lg border cursor-pointer bg-transparent" />
+                <input type="color" value={form.color_to} onChange={(e) => setForm({ ...form, color_to: e.target.value })} className="mt-1.5 h-9 w-full cursor-pointer rounded-lg border bg-transparent" />
               </div>
               <div><Label>{t('shop.price')}</Label><Input type="number" min="0" value={form.price_points} onChange={(e) => setForm({ ...form, price_points: Number(e.target.value) })} className="mt-1.5" /></div>
             </div>
@@ -738,23 +748,23 @@ export function ShopAdmin() {
               </div>
             )}
             {form.kind !== 'vip' && (
-              <div className="grid grid-cols-[1fr_auto] gap-3 items-end">
+              <div className="grid grid-cols-[1fr_auto] items-end gap-3">
                 <div>
                   <Label>{t('shop.media')}</Label>
                   <Input type="file" accept="image/gif,image/png,image/jpeg,image/webp" onChange={(e) => onMedia(e.target.files?.[0] || null)} className="mt-1.5 text-xs" data-testid="shop-media-input" />
                   {form.media_url ? (
-                    <p className="text-[11px] text-emerald-600 mt-1 flex items-center gap-1">
-                      <Check className="w-3 h-3" /> {t('shop.mediaLoaded')}
-                      <button type="button" className="text-rose-600 underline ml-1" onClick={() => setForm({ ...form, media_url: null })}>{t('c.remove')}</button>
+                    <p className="mt-1 flex items-center gap-1 text-[11px] text-emerald-600">
+                      <Check className="h-3 w-3" /> {t('shop.mediaLoaded')}
+                      <button type="button" className="carsai-underline ml-1 text-rose-600" onClick={() => setForm({ ...form, media_url: null })}>{t('c.remove')}</button>
                     </p>
                   ) : (
-                    <p className="text-[11px] text-muted-foreground mt-1">GIF até 600 KB</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">GIF até 600 KB</p>
                   )}
                 </div>
                 {form.kind === 'tag' && (
                   <div>
                     <Label>{t('shop.textColor')}</Label>
-                    <input type="color" value={form.text_color || '#ffffff'} onChange={(e) => setForm({ ...form, text_color: e.target.value })} className="mt-1.5 h-9 w-16 rounded-lg border cursor-pointer bg-transparent" />
+                    <input type="color" value={form.text_color || '#ffffff'} onChange={(e) => setForm({ ...form, text_color: e.target.value })} className="mt-1.5 h-9 w-16 cursor-pointer rounded-lg border bg-transparent" />
                   </div>
                 )}
               </div>
@@ -763,10 +773,10 @@ export function ShopAdmin() {
               <label className="flex items-center gap-2 text-sm"><Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} /> {t('shop.active')}</label>
               <label className="flex items-center gap-2 text-sm"><Switch checked={form.vip_only} onCheckedChange={(v) => setForm({ ...form, vip_only: v })} /> {t('shop.vipOnly')}</label>
             </div>
-            <div className="flex items-center justify-center py-2 rounded-xl bg-secondary/40">
+            <div className="carsai-texture-bg flex items-center justify-center rounded-2xl bg-secondary/40 py-2">
               <ItemPreview item={{ ...form, id: 'preview' } as ShopItem} />
             </div>
-            <Button onClick={save} disabled={busy} className="w-full">{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} {t('c.save')}</Button>
+            <Button onClick={save} disabled={busy} className="w-full rounded-full">{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} {t('c.save')}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -774,7 +784,7 @@ export function ShopAdmin() {
       {/* diálogo atribuir a utilizador */}
       <Dialog open={grantOpen} onOpenChange={setGrantOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{t('shop.grant')}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-display">{t('shop.grant')}</DialogTitle></DialogHeader>
           <div className="space-y-3.5">
             <div>
               <Label>{t('shop.item')}</Label>
@@ -791,8 +801,8 @@ export function ShopAdmin() {
               <div className="mt-2 space-y-1">
                 {userResults.map((u) => (
                   <button key={u.id} onClick={() => void grant(u.id)}
-                    className="w-full flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm hover:bg-secondary">
-                    <UserAvatar name={u.full_name} className="w-8 h-8 text-xs" />
+                    className="flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-sm transition-colors hover:bg-secondary">
+                    <UserAvatar name={u.full_name} className="h-8 w-8 text-xs" />
                     <span className="min-w-0"><span className="block truncate font-medium">{u.full_name}</span><span className="block truncate text-xs text-muted-foreground">{u.email}</span></span>
                   </button>
                 ))}
@@ -805,7 +815,7 @@ export function ShopAdmin() {
       {/* diálogo pacote (v2.53 — V-3) */}
       <Dialog open={bOpen} onOpenChange={setBOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{bEditId ? t('shop.bundleEdit') : t('shop.bundleNew')}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-display">{bEditId ? t('shop.bundleEdit') : t('shop.bundleNew')}</DialogTitle></DialogHeader>
           <div className="space-y-3.5">
             <div className="grid grid-cols-[1fr_80px] gap-3">
               <div><Label>{t('shop.name')}</Label><Input value={bForm.name} onChange={(e) => setBForm({ ...bForm, name: e.target.value })} className="mt-1.5" /></div>
@@ -815,25 +825,25 @@ export function ShopAdmin() {
             <div><Label>{t('shop.price')}</Label><Input type="number" min="0" value={bForm.price_points} onChange={(e) => setBForm({ ...bForm, price_points: Number(e.target.value) })} className="mt-1.5" /></div>
             <div>
               <Label>{t('shop.bundleItems')} ({bForm.item_ids.length})</Label>
-              <div className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border p-2 space-y-1">
+              <div className="mt-1.5 max-h-48 space-y-1 overflow-y-auto rounded-2xl border p-2">
                 {(items || []).filter((i) => i.kind !== 'vip').map((i) => (
-                  <label key={i.id} className="flex items-center gap-2 text-sm rounded-lg px-2 py-1 hover:bg-secondary cursor-pointer">
+                  <label key={i.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors hover:bg-secondary">
                     <input
                       type="checkbox"
                       checked={bForm.item_ids.includes(i.id)}
                       onChange={(e) => setBForm((f) => ({ ...f, item_ids: e.target.checked ? [...f.item_ids, i.id] : f.item_ids.filter((x) => x !== i.id) }))}
                       className="accent-orange-600"
                     />
-                    <span className="truncate">{i.icon} {i.name} · {i.price_points} pts</span>
+                    <span className="truncate tnum">{i.icon} {i.name} · {i.price_points} pts</span>
                   </label>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="mt-1 text-[11px] text-muted-foreground tnum">
                 {t('shop.bundleHint').replace('{n}', String(bForm.item_ids.reduce((s, id) => s + (Number((items || []).find((i) => i.id === id)?.price_points) || 0), 0)))}
               </p>
             </div>
             <label className="flex items-center gap-2 text-sm"><Switch checked={bForm.is_active} onCheckedChange={(v) => setBForm({ ...bForm, is_active: v })} /> {t('shop.active')}</label>
-            <Button onClick={saveBundle} disabled={busy} className="w-full">{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null} {t('c.save')}</Button>
+            <Button onClick={saveBundle} disabled={busy} className="w-full rounded-full">{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} {t('c.save')}</Button>
           </div>
         </DialogContent>
       </Dialog>

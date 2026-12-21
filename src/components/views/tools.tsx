@@ -15,7 +15,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
@@ -24,7 +23,7 @@ import { FlaskConical, ArrowRight } from 'lucide-react'
 import { Slider } from '@/components/ui/slider'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
-import { SectionTitle, Empty } from '@/components/lms/shared'
+import { Empty } from '@/components/lms/shared'
 import { fmtDate } from '@/lib/client'
 import { cn } from '@/lib/utils'
 
@@ -60,13 +59,13 @@ function PomodoroTool() {
   return (
     <div className="space-y-4" data-testid="tool-pomodoro">
       <div className="text-center py-6">
-        <div className={cn('inline-flex flex-col items-center gap-2 rounded-3xl px-10 py-8 border-2 transition-colors',
-          phase === 'work' ? 'border-primary/30 bg-primary/5' : 'border-emerald-500/30 bg-emerald-500/5')}>
+        <div className={cn('inline-flex flex-col items-center gap-2 rounded-2xl px-10 py-8 border-2 transition-colors carsai-breathe',
+          phase === 'work' ? 'border-[color:var(--primary)]/30 bg-[color:var(--primary)]/5' : 'border-emerald-500/30 bg-emerald-500/5')}>
           <span className={cn('text-xs font-bold uppercase tracking-widest', phase === 'work' ? 'text-primary' : 'text-emerald-600')}>
             {phase === 'work' ? t('tl.focus') : t('tl.break')}
           </span>
-          <span className="text-6xl font-bold tabular-nums" data-testid="pomodoro-time">{mm}:{ss}</span>
-          <span className="text-xs text-muted-foreground">{t('tl.cycles')}: <b data-testid="pomodoro-cycles">{cycles}</b></span>
+          <span className="stat-num text-6xl" data-testid="pomodoro-time">{mm}:{ss}</span>
+          <span className="text-xs text-muted-foreground">{t('tl.cycles')}: <b className="tnum" data-testid="pomodoro-cycles">{cycles}</b></span>
         </div>
       </div>
       <div className="flex justify-center gap-2 flex-wrap">
@@ -139,8 +138,8 @@ function FlashcardsTool() {
       {current ? (
         <div className="space-y-3">
           <button onClick={() => setFlipped(!flipped)} data-testid="flash-card"
-            className="w-full min-h-40 rounded-2xl border-2 border-primary/20 bg-gradient-to-br from-card to-secondary/40 p-6 text-center transition-all hover:border-primary/40">
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{flipped ? t('tl.back') : t('tl.front')}</p>
+            className="w-full min-h-40 rounded-2xl border-2 border-[color:var(--primary)]/20 bg-secondary/40 p-6 text-center transition-all hover:border-[color:var(--primary)]/40">
+            <p className="eyebrow text-[10px] mb-2">{flipped ? t('tl.back') : t('tl.front')}</p>
             <p className="text-lg font-medium" data-testid="flash-text">{flipped ? current.back : current.front}</p>
             <p className="text-[11px] text-muted-foreground mt-4 flex items-center justify-center gap-1"><FlipHorizontal2 className="w-3 h-3" /> {t('tl.tapFlip')}</p>
           </button>
@@ -158,9 +157,9 @@ function FlashcardsTool() {
           </div>
           <div className="space-y-1.5">
             {cards.map((c) => (
-              <div key={c.id} className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-1.5 text-sm">
+              <div key={c.id} className="flex items-center justify-between rounded-xl bg-secondary/50 px-3 py-1.5 text-sm">
                 <span className="truncate max-w-[80%]">{c.front}</span>
-                <button onClick={() => remove(c.id)} className="text-rose-600 hover:text-rose-700" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => remove(c.id)} className="text-destructive hover:text-destructive/80" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
               </div>
             ))}
           </div>
@@ -201,15 +200,15 @@ function NotesTool() {
       {notes.length ? (
         <div className="space-y-2">
           {notes.map((n) => (
-            <Card key={n.id} className="py-0 carsai-card-glow">
-              <CardContent className="p-3.5">
+            <div key={n.id} className="carsai-surface">
+              <div className="p-3.5">
                 <p className="text-sm whitespace-pre-wrap leading-relaxed">{n.body}</p>
                 <div className="flex items-center justify-between mt-2.5">
                   <span className="text-[11px] text-muted-foreground">{fmtDate(n.updated)}</span>
-                  <button onClick={() => remove(n.id)} className="text-rose-600 hover:text-rose-700" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => remove(n.id)} className="text-destructive hover:text-destructive/80" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
       ) : (
@@ -256,10 +255,10 @@ function VerifyTool() {
         <div className="flex items-end"><Button onClick={verify} disabled={busy || !serial.trim()} data-testid="verify-btn">
           <Search className="w-4 h-4 mr-1.5" />{busy ? t('c.loading') : t('tl.verify')}</Button></div>
       </div>
-      {error && <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2">{error}</p>}
+      {error && <p className="text-sm text-destructive bg-destructive/10 rounded-xl px-3 py-2">{error}</p>}
       {result && (
-        <Card className={cn('py-0 border-2 carsai-card-glow', result.found ? 'border-emerald-500/40' : 'border-rose-500/40')} data-testid="verify-result">
-          <CardContent className="p-5">
+        <div className={cn('carsai-surface border-2', result.found ? 'border-emerald-500/40' : 'border-destructive/40')} data-testid="verify-result">
+          <div className="p-5">
             {result.found ? (
               <div className="space-y-2.5">
                 <p className="flex items-center gap-2 font-semibold text-emerald-600"><CheckCircle2 className="w-5 h-5" />{t('tl.validCert')}</p>
@@ -268,13 +267,13 @@ function VerifyTool() {
                   <div><span className="block text-[11px] text-muted-foreground">{t('tl.course')}</span><b>{result.course}</b></div>
                   <div><span className="block text-[11px] text-muted-foreground">{t('tl.issued')}</span><b>{fmtDate(result.issued_at)}</b></div>
                 </div>
-                <Badge variant="secondary" className="font-mono">{result.serial}</Badge>
+                <Badge variant="secondary" className="font-mono rounded-full">{result.serial}</Badge>
               </div>
             ) : (
-              <p className="flex items-center gap-2 font-semibold text-rose-600"><XCircle className="w-5 h-5" />{t('tl.invalidCert')}</p>
+              <p className="flex items-center gap-2 font-semibold text-destructive"><XCircle className="w-5 h-5" />{t('tl.invalidCert')}</p>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
       <p className="text-[11px] text-muted-foreground">{t('tl.verifyNote')}</p>
     </div>
@@ -301,11 +300,11 @@ function CurrencyTool() {
         <div className="flex items-end"><Button variant={dir === 'mzn2usd' ? 'default' : 'outline'} size="sm" className="h-10" onClick={() => setDir('mzn2usd')}>MZN → USD</Button></div>
         <div className="flex items-end"><Button variant={dir === 'usd2mzn' ? 'default' : 'outline'} size="sm" className="h-10" onClick={() => setDir('usd2mzn')}>USD → MZN</Button></div>
       </div>
-      <Card className="py-0 border-primary/30 bg-primary/5 carsai-card-glow"><CardContent className="p-5 text-center">
-        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{t('tl.curResult')}</p>
-        <p className="text-3xl font-bold mt-1 tabular-nums" data-testid="currency-result">{dir === 'mzn2usd' ? fmt(out, 'USD') : fmt(out, 'MZN')}</p>
+      <div className="carsai-surface border-[color:var(--primary)]/30 bg-[color:var(--primary)]/5"><div className="p-5 text-center">
+        <p className="eyebrow">{t('tl.curResult')}</p>
+        <p className="stat-num text-3xl mt-2" data-testid="currency-result">{dir === 'mzn2usd' ? fmt(out, 'USD') : fmt(out, 'MZN')}</p>
         <p className="text-xs text-muted-foreground mt-2">1 USD = {rate.toLocaleString('pt-PT', { maximumFractionDigits: 4 })} MZN · {t('tl.curRateNote')}</p>
-      </CardContent></Card>
+      </div></div>
       <p className="text-[11px] text-muted-foreground">{t('tl.curHint')}</p>
     </div>
   )
@@ -345,31 +344,31 @@ function GradeTool() {
               <Input type="number" min={0} max={100} value={r.weight} onChange={(e) => upd(r.id, { weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} className={i ? '' : 'mt-1'} /></div>
             <div>{i === 0 && <Label className="text-xs">{t('tl.gradeValue')} (0–20)</Label>}
               <Input type="number" min={0} max={20} step="0.5" value={r.grade || ''} onChange={(e) => upd(r.id, { grade: Math.max(0, Math.min(20, Number(e.target.value) || 0)) })} className={i ? '' : 'mt-1'} /></div>
-            <Button size="icon" variant="ghost" className="w-9 h-9 text-rose-500" aria-label={t('c.delete')} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}><Trash2 className="w-4 h-4" /></Button>
+            <Button size="icon" variant="ghost" className="w-9 h-9 text-destructive" aria-label={t('c.delete')} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}><Trash2 className="w-4 h-4" /></Button>
           </div>
         ))}
-        <Button size="sm" variant="outline" onClick={() => setRows((rs) => [...rs, { id: crypto.randomUUID(), name: '', weight: 0, grade: 0 }])}>
+        <Button size="sm" variant="outline" className="rounded-full" onClick={() => setRows((rs) => [...rs, { id: crypto.randomUUID(), name: '', weight: 0, grade: 0 }])}>
           <Plus className="w-4 h-4 mr-1" />{t('tl.gradeAdd')}
         </Button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 text-center">
-          <p className="text-[11px] text-muted-foreground">{t('tl.gradeDone')}</p>
-          <p className="text-2xl font-bold tabular-nums">{avg.toFixed(1)}</p>
-          <p className="text-[11px] text-muted-foreground">{doneWeight}% · {totalWeight}%</p>
-        </CardContent></Card>
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-4 text-center">
-          <p className="text-[11px] text-muted-foreground">{t('tl.gradeTarget')}</p>
-          <Input type="number" min={0} max={20} step="0.5" value={target} onChange={(e) => setTarget(Math.max(0, Math.min(20, Number(e.target.value) || 10)))} className="mt-1 text-center font-bold" /></CardContent></Card>
-        <Card className={cn('py-0 carsai-card-glow', pass ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-500/40 bg-amber-500/5')}><CardContent className="p-4 text-center">
-          <p className="text-[11px] text-muted-foreground">{t('tl.gradeNeeded')}</p>
-          <p className="text-2xl font-bold tabular-nums" data-testid="grade-needed">{needed === null ? '—' : (Math.max(0, Math.min(20, needed))).toFixed(1)}</p>
-          <p className="text-[11px] text-muted-foreground">{restWeight}%</p>
-        </CardContent></Card>
+        <div className="carsai-surface"><div className="p-4 text-center">
+          <p className="text-xs text-muted-foreground">{t('tl.gradeDone')}</p>
+          <p className="stat-num text-2xl">{avg.toFixed(1)}</p>
+          <p className="text-[11px] text-muted-foreground tnum">{doneWeight}% · {totalWeight}%</p>
+        </div></div>
+        <div className="carsai-surface"><div className="p-4 text-center">
+          <p className="text-xs text-muted-foreground">{t('tl.gradeTarget')}</p>
+          <Input type="number" min={0} max={20} step="0.5" value={target} onChange={(e) => setTarget(Math.max(0, Math.min(20, Number(e.target.value) || 10)))} className="mt-1 text-center font-bold" /></div></div>
+        <div className={cn('carsai-surface', pass ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-[color:var(--gold)]/40 bg-[color:var(--gold)]/10')}><div className="p-4 text-center">
+          <p className="text-xs text-muted-foreground">{t('tl.gradeNeeded')}</p>
+          <p className="stat-num text-2xl" data-testid="grade-needed">{needed === null ? '—' : (Math.max(0, Math.min(20, needed))).toFixed(1)}</p>
+          <p className="text-[11px] text-muted-foreground tnum">{restWeight}%</p>
+        </div></div>
       </div>
-      {needed !== null && needed > 20 && <p className="text-xs text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2">{t('tl.gradeImpossible')}</p>}
-      {needed !== null && needed <= 0 && <p className="text-xs text-emerald-600 bg-emerald-500/10 rounded-lg px-3 py-2">{t('tl.gradeAlready')}</p>}
+      {needed !== null && needed > 20 && <p className="text-xs text-destructive bg-destructive/10 rounded-xl px-3 py-2">{t('tl.gradeImpossible')}</p>}
+      {needed !== null && needed <= 0 && <p className="text-xs text-emerald-600 bg-emerald-500/10 rounded-xl px-3 py-2">{t('tl.gradeAlready')}</p>}
       <p className="text-[11px] text-muted-foreground">{t('tl.gradeNote')}</p>
     </div>
   )
@@ -413,9 +412,9 @@ function ChecklistTool() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-3 text-center"><p className="text-xl font-bold">{stats.total - stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkPending')}</p></CardContent></Card>
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-3 text-center"><p className="text-xl font-bold text-emerald-600">{stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkDone')}</p></CardContent></Card>
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-3 text-center"><p className={cn('text-xl font-bold', stats.overdue ? 'text-rose-600' : '')}>{stats.overdue}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkOverdue')}</p></CardContent></Card>
+        <div className="carsai-surface"><div className="p-3 text-center"><p className="stat-num text-xl">{stats.total - stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkPending')}</p></div></div>
+        <div className="carsai-surface"><div className="p-3 text-center"><p className="stat-num text-xl text-emerald-600">{stats.done}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkDone')}</p></div></div>
+        <div className="carsai-surface"><div className="p-3 text-center"><p className={cn('stat-num text-xl', stats.overdue ? 'text-destructive' : '')}>{stats.overdue}</p><p className="text-[11px] text-muted-foreground">{t('tl.checkOverdue')}</p></div></div>
       </div>
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-muted-foreground"><span>{t('tl.checkProgress')}</span><span>{stats.pct}%</span></div>
@@ -427,17 +426,17 @@ function ChecklistTool() {
           {tasks.map((x) => {
             const overdue = !x.done && x.due && x.due < new Date().toISOString().slice(0, 10)
             return (
-              <div key={x.id} className={cn('flex items-center gap-2.5 rounded-lg border px-3 py-2', x.done && 'opacity-55')}>
+              <div key={x.id} className={cn('flex items-center gap-2.5 rounded-xl border px-3 py-2', x.done && 'opacity-55')}>
                 <button onClick={() => toggle(x.id)} aria-label={t('tl.checkDone')}
-                  className={cn('w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors',
+                  className={cn('w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors',
                     x.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-muted-foreground/40 hover:border-emerald-500')}>
                   {x.done && <Check className="w-3.5 h-3.5" />}
                 </button>
                 <div className="flex-1 min-w-0">
                   <p className={cn('text-sm truncate', x.done && 'line-through')}>{x.body}</p>
-                  {x.due && <p className={cn('text-[11px]', overdue ? 'text-rose-600 font-medium' : 'text-muted-foreground')}>{t('tl.checkDue')}: {fmtDate(x.due)}</p>}
+                  {x.due && <p className={cn('text-[11px]', overdue ? 'text-destructive font-medium' : 'text-muted-foreground')}>{t('tl.checkDue')}: {fmtDate(x.due)}</p>}
                 </div>
-                <button onClick={() => remove(x.id)} className="text-rose-600 hover:text-rose-700" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => remove(x.id)} className="text-destructive hover:text-destructive/80" aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></button>
               </div>
             )
           })}
@@ -500,14 +499,14 @@ function PasswordTool() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         {([['tl.pwUpper', upper, setUpper], ['tl.pwDigits', digits, setDigits], ['tl.pwSymbols', symbols, setSymbols]] as const).map(([key, val, set]) => (
           <label key={key} className="flex items-center gap-2 text-sm rounded-xl border p-3 cursor-pointer hover:bg-secondary/40 transition-colors">
-            <input type="checkbox" checked={val} onChange={(e) => set(e.target.checked)} className="accent-orange-600" />
+            <input type="checkbox" checked={val} onChange={(e) => set(e.target.checked)} className="accent-[color:var(--primary)]" />
             {t(key)}
           </label>
         ))}
       </div>
       <p className="text-sm text-center">
         <span className="text-muted-foreground">{t('tl.pwStrength')}: </span>
-        <span className={'font-semibold ' + (strength === 'strong' ? 'text-emerald-600' : strength === 'medium' ? 'text-amber-600' : 'text-rose-600')} data-testid="pw-strength">
+        <span className={'font-semibold ' + (strength === 'strong' ? 'text-emerald-600' : strength === 'medium' ? 'text-[color:var(--gold)]' : 'text-destructive')} data-testid="pw-strength">
           {t(strength === 'strong' ? 'tl.pwStrong' : strength === 'medium' ? 'tl.pwMedium' : 'tl.pwWeak')}
         </span>
       </p>
@@ -535,8 +534,8 @@ function WordCountTool() {
       <Textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('tl.wordPh')} data-testid="wc-input" />
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {stats.map((s) => (
-          <div key={s.id} className="rounded-xl border p-3 text-center">
-            <p className="text-2xl font-bold tabular-nums" data-testid={s.id}>{s.v}</p>
+          <div key={s.id} className="carsai-surface p-3 text-center">
+            <p className="stat-num text-2xl" data-testid={s.id}>{s.v}</p>
             <p className="text-xs text-muted-foreground">{s.label}</p>
           </div>
         ))}
@@ -604,7 +603,7 @@ function UnitsTool() {
           </Select>
         </div>
       </div>
-      <p className="text-center text-xl sm:text-2xl font-bold text-primary tabular-nums break-words" data-testid="units-result">
+      <p className="text-center text-xl sm:text-2xl stat-num text-primary break-words" data-testid="units-result">
         {fmt(num)} {from} = {fmt(out)} {to}
       </p>
     </div>
@@ -616,17 +615,18 @@ type ToolId = 'pomodoro' | 'flashcards' | 'notes' | 'verify' | 'currency' | 'gra
   | 'password' | 'wordcount' | 'units'
 
 const CATALOG: { id: ToolId; icon: React.ComponentType<{ className?: string }>; nameKey: string; descKey: string; accent: string }[] = [
-  { id: 'pomodoro', icon: Timer, nameKey: 'tl.pomodoro', descKey: 'tl.pomodoroDesc', accent: 'text-rose-600 bg-rose-500/10' },
-  { id: 'flashcards', icon: Layers, nameKey: 'tl.flash', descKey: 'tl.flashDesc', accent: 'text-violet-600 bg-violet-500/10' },
-  { id: 'notes', icon: StickyNote, nameKey: 'tl.notes', descKey: 'tl.notesDesc', accent: 'text-amber-600 bg-amber-500/10' },
-  { id: 'verify', icon: BadgeCheck, nameKey: 'tl.verify', descKey: 'tl.verifyDesc', accent: 'text-sky-600 bg-sky-500/10' },
-  { id: 'currency', icon: ArrowLeftRight, nameKey: 'tl.currency', descKey: 'tl.currencyDesc', accent: 'text-emerald-600 bg-emerald-500/10' },
-  { id: 'grades', icon: GraduationCap, nameKey: 'tl.grades', descKey: 'tl.gradesDesc', accent: 'text-indigo-600 bg-indigo-500/10' },
-  { id: 'checklist', icon: ListChecks, nameKey: 'tl.checklist', descKey: 'tl.checklistDesc', accent: 'text-teal-600 bg-teal-500/10' },
+  // v3.2: tintas da casa (vermelhão · dourado · verde-floresta) em vez de arco-íris
+  { id: 'pomodoro', icon: Timer, nameKey: 'tl.pomodoro', descKey: 'tl.pomodoroDesc', accent: 'text-[color:var(--primary)] bg-[color:var(--primary)]/10' },
+  { id: 'flashcards', icon: Layers, nameKey: 'tl.flash', descKey: 'tl.flashDesc', accent: 'text-[color:var(--gold)] bg-[color:var(--gold)]/12' },
+  { id: 'notes', icon: StickyNote, nameKey: 'tl.notes', descKey: 'tl.notesDesc', accent: 'text-[color:var(--forest)] bg-[color:var(--forest)]/12' },
+  { id: 'verify', icon: BadgeCheck, nameKey: 'tl.verify', descKey: 'tl.verifyDesc', accent: 'text-[color:var(--primary)] bg-[color:var(--primary)]/10' },
+  { id: 'currency', icon: ArrowLeftRight, nameKey: 'tl.currency', descKey: 'tl.currencyDesc', accent: 'text-[color:var(--gold)] bg-[color:var(--gold)]/12' },
+  { id: 'grades', icon: GraduationCap, nameKey: 'tl.grades', descKey: 'tl.gradesDesc', accent: 'text-[color:var(--forest)] bg-[color:var(--forest)]/12' },
+  { id: 'checklist', icon: ListChecks, nameKey: 'tl.checklist', descKey: 'tl.checklistDesc', accent: 'text-[color:var(--primary)] bg-[color:var(--primary)]/10' },
   // v2.111: +3 ferramentas (regra: «adicione mais ferramentas»)
-  { id: 'password', icon: KeyRound, nameKey: 'tl.pw', descKey: 'tl.pwDesc', accent: 'text-cyan-600 bg-cyan-500/10' },
-  { id: 'wordcount', icon: Type, nameKey: 'tl.word', descKey: 'tl.wordDesc', accent: 'text-fuchsia-600 bg-fuchsia-500/10' },
-  { id: 'units', icon: Ruler, nameKey: 'tl.units', descKey: 'tl.unitsDesc', accent: 'text-blue-600 bg-blue-500/10' },
+  { id: 'password', icon: KeyRound, nameKey: 'tl.pw', descKey: 'tl.pwDesc', accent: 'text-[color:var(--gold)] bg-[color:var(--gold)]/12' },
+  { id: 'wordcount', icon: Type, nameKey: 'tl.word', descKey: 'tl.wordDesc', accent: 'text-[color:var(--forest)] bg-[color:var(--forest)]/12' },
+  { id: 'units', icon: Ruler, nameKey: 'tl.units', descKey: 'tl.unitsDesc', accent: 'text-[color:var(--primary)] bg-[color:var(--primary)]/10' },
 ]
 
 const TOOL_VIEWS: Record<ToolId, React.ComponentType> = {
@@ -658,37 +658,41 @@ export function ToolsPage() {
     const tool = CATALOG.find((x) => x.id === open)
     const View = TOOL_VIEWS[open]
     return (
-      <div className="max-w-3xl mx-auto px-4 py-10" data-testid="tools-page">
-        <Button variant="ghost" size="sm" className="-ml-2 mb-3" onClick={() => setOpen(null)} data-testid="tools-back">
+      <div className="carsai-page-in max-w-3xl mx-auto px-4 py-10" data-testid="tools-page">
+        <Button variant="ghost" size="sm" className="-ml-2 mb-3 rounded-full" onClick={() => setOpen(null)} data-testid="tools-back">
           <ChevronLeft className="w-4 h-4 mr-1" /> {t('tl.allTools')}
         </Button>
         {tool && (
           /* v2.111: ÍCONE EM CIMA do título (regra: «ícone deve ficar em cima do título») */
           <div className="flex flex-col items-center text-center gap-2.5 mb-6">
-            <div className={cn('carsai-breathe w-12 h-12 rounded-2xl flex items-center justify-center', tool.accent)}>
+            <span className={cn('carsai-breathe seal w-14 h-14', tool.accent)}>
               <tool.icon className="w-6 h-6" />
-            </div>
+            </span>
             <div>
-              <h1 className="text-xl font-bold">{t(tool.nameKey)}</h1>
+              <h1 className="carsai-h2">{t(tool.nameKey)}</h1>
               <p className="text-sm text-muted-foreground max-w-md">{t(tool.descKey)}</p>
             </div>
           </div>
         )}
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-5 sm:p-6"><View /></CardContent></Card>
+        <div className="paper-card"><div className="p-5 sm:p-6"><View /></div></div>
       </div>
     )
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10" data-testid="tools-page">
-      <SectionTitle icon={Wrench} title={t('tl.title')} />
-      <p className="text-sm text-muted-foreground mt-1 mb-6">{t('tl.sub')}</p>
+    <div className="carsai-page-in max-w-4xl mx-auto px-4 py-10" data-testid="tools-page">
+      {/* cabeçalho editorial — ícone em cima, como pede a casa */}
+      <div className="flex flex-col items-center text-center gap-2.5 mb-2">
+        <span className="carsai-breathe seal-outline w-12 h-12"><Wrench className="w-5.5 h-5.5" /></span>
+        <h2 className="carsai-h2">{t('tl.title')}</h2>
+      </div>
+      <p className="text-sm text-muted-foreground mt-1 mb-6 text-center">{t('tl.sub')}</p>
       {/* v2.173 (EQ): destaque do LABORATÓRIO — bancada completa de prática */}
       <button onClick={() => navigate('lab')} data-testid="tool-card-lab"
-        className="group w-full text-left rounded-2xl carsai-panel p-5 mb-3 transition-all hover:shadow-lg sm:flex sm:items-center sm:gap-5">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center mb-3 sm:mb-0 shrink-0">
+        className="group w-full text-left carsai-surface carsai-card-lift p-5 mb-3 sm:flex sm:items-center sm:gap-5">
+        <span className="seal w-12 h-12 mb-3 sm:mb-0 shrink-0">
           <FlaskConical className="w-6 h-6" />
-        </div>
+        </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold group-hover:text-primary transition-colors">{t('lab.title')} <span className="ml-1 text-[10px] uppercase tracking-widest text-primary font-bold">NOVO</span></p>
           <p className="text-sm text-muted-foreground mt-1 leading-relaxed line-clamp-2">{t('lab.sub')}</p>
@@ -698,10 +702,10 @@ export function ToolsPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="tools-catalog">
         {CATALOG.map((tool) => (
           <button key={tool.id} onClick={() => setOpen(tool.id)} data-testid={`tool-card-${tool.id}`}
-            className="group text-left rounded-2xl border bg-card p-5 transition-all hover:border-primary/40 hover:shadow-md">
-            <div className={cn('carsai-wiggle-hover w-11 h-11 rounded-2xl flex items-center justify-center mb-3', tool.accent)}>
+            className="group text-left carsai-surface carsai-surface-hover carsai-card-lift p-5">
+            <span className={cn('w-11 h-11 rounded-full flex items-center justify-center mb-3', tool.accent)}>
               <tool.icon className="w-6 h-6" />
-            </div>
+            </span>
             <p className="font-semibold group-hover:text-primary transition-colors min-w-0 break-words">{t(tool.nameKey)}</p>
             <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t(tool.descKey)}</p>
           </button>

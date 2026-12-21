@@ -1,10 +1,11 @@
 // Carsai LMS — v2.18: Relatórios (PDF via impressão do browser — ⌘P / Ctrl+P)
 // Reutiliza a view de analíticas + listas reais; @media print esconde navegação.
+// v3.2 «SELO & ARCO»: cabeçalho editorial; o CORPO do relatório (print-area)
+// fica em cartões de papel com tabelas pautadas — calmo, imprimível.
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
 import { FileBarChart2, Printer, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { api, fmtMoney, fmtDate } from '@/lib/client'
@@ -70,15 +71,19 @@ export function ReportsAdmin() {
   const cur = data.revenue_currency || 'MZN'
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6" data-testid="admin-reports">
+    <div className="carsai-page-in max-w-4xl mx-auto space-y-6" data-testid="admin-reports">
       {/* v3.1: entrada única do cabeçalho (fora da área de impressão) */}
       <Reveal3D preset="rise">
-      <div className="flex items-center justify-between gap-3 flex-wrap no-print">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><FileBarChart2 className="w-6 h-6 text-orange-500" /> {t('rep.title')}</h1>
-          <p className="text-muted-foreground mt-1">{t('rep.subtitle')}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3 no-print">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Carsai LMS · Administração</p>
+          <h1 className="carsai-h2 mt-2 flex items-center gap-3">
+            <span className="seal w-10 h-10 shrink-0"><FileBarChart2 className="w-5 h-5" /></span>
+            {t('rep.title')}
+          </h1>
+          <p className="text-muted-foreground mt-2">{t('rep.subtitle')}</p>
         </div>
-        <Button onClick={print} data-testid="reports-print">
+        <Button onClick={print} className="rounded-full" data-testid="reports-print">
           {<Printer className="w-4 h-4 mr-1.5" />} {t('rep.printPdf')}
         </Button>
       </div>
@@ -94,9 +99,9 @@ export function ReportsAdmin() {
         <p className="text-xs text-muted-foreground no-print">{t('rep.generated')}: {generated}</p>
 
         {/* KPIs */}
-        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
-          <h2 className="font-semibold mb-3">{t('rep.kpis')}</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+        <div className="paper-card p-5 print-break">
+          <h2 className="eyebrow mb-3">{t('rep.kpis')}</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
             {[
               [t('rep.users'), data.total_users],
               [t('rep.newUsers30'), data.new_users_30],
@@ -107,49 +112,49 @@ export function ReportsAdmin() {
               [t('rep.quizAvg'), `${data.quiz_avg_score}%`],
               [t('rep.donations'), fmtMoney(data.donations_total, cur)],
             ].map(([label, value]) => (
-              <div key={String(label)} className="rounded-xl border p-3">
+              <div key={String(label)} className="rounded-xl border p-3 bg-background">
                 <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="text-lg font-bold mt-0.5">{value}</p>
+                <p className="stat-num text-lg mt-0.5 tnum">{value}</p>
               </div>
             ))}
           </div>
-        </CardContent></Card>
+        </div>
 
         {/* receita por mês */}
-        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
-          <h2 className="font-semibold mb-3">{t('rep.revenueByMonth')}</h2>
+        <div className="paper-card p-5 print-break">
+          <h2 className="eyebrow mb-3">{t('rep.revenueByMonth')}</h2>
           <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1.5">{t('rep.month')}</th><th className="py-1.5">{t('rep.revenue')}</th></tr></thead>
             <tbody>
               {data.revenue_by_month.map((m) => (
-                <tr key={m.month} className="border-b last:border-0"><td className="py-1.5">{m.month}</td><td className="py-1.5 font-medium">{fmtMoney(m.amount, cur)}</td></tr>
+                <tr key={m.month} className="border-b last:border-0"><td className="py-1.5">{m.month}</td><td className="py-1.5 font-medium tnum">{fmtMoney(m.amount, cur)}</td></tr>
               ))}
             </tbody>
           </table>
           </div>
-        </CardContent></Card>
+        </div>
 
         {/* top cursos */}
-        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
-          <h2 className="font-semibold mb-3">{t('rep.topCourses')}</h2>
+        <div className="paper-card p-5 print-break">
+          <h2 className="eyebrow mb-3">{t('rep.topCourses')}</h2>
           {data.top_courses.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
             <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1.5">{t('n.courses')}</th><th className="py-1.5">{t('rep.students')}</th></tr></thead>
               <tbody>
                 {data.top_courses.map((c) => (
-                  <tr key={c.title} className="border-b last:border-0"><td className="py-1.5 truncate max-w-xs">{c.title}</td><td className="py-1.5">{c.students}</td></tr>
+                  <tr key={c.title} className="border-b last:border-0"><td className="py-1.5 truncate max-w-xs">{c.title}</td><td className="py-1.5 tnum">{c.students}</td></tr>
                 ))}
               </tbody>
             </table>
             </div>
           )}
-        </CardContent></Card>
+        </div>
 
         {/* pagamentos recentes */}
-        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
-          <h2 className="font-semibold mb-3">{t('rep.recentPayments')}</h2>
+        <div className="paper-card p-5 print-break">
+          <h2 className="eyebrow mb-3">{t('rep.recentPayments')}</h2>
           {payments.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
             <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -160,7 +165,7 @@ export function ReportsAdmin() {
                     <td className="py-1.5">{fmtDate(p.created_at)}</td>
                     <td className="py-1.5 truncate max-w-[10rem]">{p.user_name || '—'}</td>
                     <td className="py-1.5 truncate max-w-[12rem]">{p.course_title || '—'}</td>
-                    <td className="py-1.5">{fmtMoney(p.amount, p.currency)}</td>
+                    <td className="py-1.5 tnum">{fmtMoney(p.amount, p.currency)}</td>
                     <td className="py-1.5">{t(`s.${p.status}`)}</td>
                   </tr>
                 ))}
@@ -168,11 +173,11 @@ export function ReportsAdmin() {
             </table>
             </div>
           )}
-        </CardContent></Card>
+        </div>
 
         {/* utilizadores recentes */}
-        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
-          <h2 className="font-semibold mb-3">{t('rep.recentUsers')}</h2>
+        <div className="paper-card p-5 print-break">
+          <h2 className="eyebrow mb-3">{t('rep.recentUsers')}</h2>
           {users.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
             <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -190,11 +195,11 @@ export function ReportsAdmin() {
             </table>
             </div>
           )}
-        </CardContent></Card>
+        </div>
 
         {/* certificados */}
-        <Card className="py-0 print-break carsai-card-glow"><CardContent className="p-5">
-          <h2 className="font-semibold mb-3">{t('rep.certificatesList')}</h2>
+        <div className="paper-card p-5 print-break">
+          <h2 className="eyebrow mb-3">{t('rep.certificatesList')}</h2>
           {certs.length === 0 ? <p className="text-sm text-muted-foreground">—</p> : (
             <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -212,7 +217,7 @@ export function ReportsAdmin() {
             </table>
             </div>
           )}
-        </CardContent></Card>
+        </div>
       </div>
 
       <p className="text-xs text-muted-foreground no-print flex items-center gap-1.5">

@@ -28,7 +28,7 @@ if(localStorage.getItem('carsai_lite_mode')==='1'){e.classList.add('lite')}
 if(a&&a!=='carsai'){e.setAttribute('data-theme',a)}
 var l=localStorage.getItem('carsai_theme_look');
 if(l&&l!=='classic'){e.setAttribute('data-look',l)}
-var B={inter:1,roboto:1,poppins:1,montserrat:1,nunito:1,opensans:1,merriweather:1,lora:1,firacode:1,jetbrains:1,robotomono:1};
+var B={inter:1,roboto:1,poppins:1,montserrat:1,nunito:1,opensans:1,merriweather:1,lora:1,fraunces:1,firacode:1,jetbrains:1,robotomono:1};
 function pick(id){var R;try{R=JSON.parse(localStorage.getItem('carsai_custom_fonts')||'[]')}catch(_){return null}
 for(var i=0;i<R.length;i++){if(R[i].id===id)return R[i]}return null}
 function stack(cf){return "'"+String(cf.name).replace(/'/g,'')+"', ui-sans-serif, system-ui, sans-serif"}
@@ -92,7 +92,7 @@ export const metadata: Metadata = {
 // o export estático do bundle nativo (NEXT_PUBLIC_APP_BUNDLE=1 salta aqui e
 // o export prerrenderiza com head vazio — a app não precisa das tags).
 export const viewport: Viewport = {
-  themeColor: "#ea580c",
+  themeColor: "#c4162f",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -161,7 +161,7 @@ export default async function RootLayout({
   // v2.79.0: fontes da tela «Personalizar aparência» — carregadas de uma vez só (display=swap;
   // quando o visitante não escolhe nenhuma, a pilha do sistema continua a ser usada)
   // v2.80.0: +3 fontes mono do bundle do xcoder (Fira Code, JetBrains Mono, Roboto Mono)
-  const fontsHref = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Lora:wght@400;500;600;700&family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap";
+  const fontsHref = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Lora:wght@400;500;600;700&family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap";
   return (
     <html lang="pt" suppressHydrationWarning>
       <head>

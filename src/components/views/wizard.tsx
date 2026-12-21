@@ -1,14 +1,15 @@
 // Carsai LMS — Wizard de instalação (primeira configuração)
 // Ordem: 1) Vercel (token) → 2) Supabase (com sync automático das env vars) → 3) Admin → 4) Site → 5) Firebase
+// v3.2 «SELO & ARCO»: instalação em banda de TINTA — o aviário fechado antes da
+// porta abrir; passos em selos, campos em papel escuro. Mecânica intacta.
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
   Database, ShieldCheck, Sparkles, Rocket, CheckCircle2, Loader2, ArrowRight,
-  ArrowLeft, Flame, ClipboardCheck, RefreshCw,
+  ArrowLeft, Flame, ClipboardCheck, RefreshCw, Check, KeyRound, Lightbulb, Wrench,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
@@ -209,76 +210,80 @@ export function WizardPage() {
 
   if (done) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <Card className="max-w-md w-full py-0 text-center carsai-card-glow carsai-pattern-bg" data-testid="wizard-done">
-          <CardContent className="p-10">
-            <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
+      <div className="min-h-[80vh] flex items-center justify-center px-4 text-[color:var(--ink-text)]" style={{ background: 'var(--ink)' }}>
+        <div className="carsai-panel-ink max-w-md w-full text-center carsai-pattern-bg" data-testid="wizard-done">
+          <div className="p-10">
+            <span className="seal mx-auto w-20 h-20">
               <CheckCircle2 className="w-10 h-10" />
-            </div>
-            <h1 className="text-2xl font-bold mt-5">🎉 {t('wz.done')}</h1>
-            <p className="text-sm text-muted-foreground mt-2">Carsai LMS — {site.site_name}</p>
-            <Button className="w-full mt-6" onClick={() => navigate('home')}>{t('wz.goHome')}</Button>
-          </CardContent>
-        </Card>
+            </span>
+            <h1 className="carsai-h2 mt-5">{t('wz.done')}</h1>
+            <p className="text-sm text-[color:var(--ink-muted)] mt-2">Carsai LMS — {site.site_name}</p>
+            <Button className="w-full mt-6 rounded-full" onClick={() => navigate('home')}>{t('wz.goHome')}</Button>
+          </div>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-[85vh] bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950 py-10 px-4">
+    <div className="carsai-texture-bg min-h-[85vh] py-10 px-4 text-[color:var(--ink-text)]" style={{ background: 'var(--ink)' }}>
       <div className="max-w-xl mx-auto" data-testid="wizard">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto shadow-xl p-2.5">
+          <div className="w-16 h-16 rounded-full bg-white/5 border border-white/15 flex items-center justify-center mx-auto p-2.5">
             <img src="/logo.png" alt="Carsai LMS" className="h-full w-auto object-contain" />
           </div>
-          <h1 className="text-2xl font-bold text-white mt-4">{t('wz.title')}</h1>
-          <p className="text-stone-400 text-sm mt-1">{t('wz.sub')}</p>
+          <p className="eyebrow justify-center mt-4 text-[color:var(--ink-muted)]">Carsai LMS</p>
+          <h1 className="carsai-h2 mt-2">{t('wz.title')}</h1>
+          <p className="text-[color:var(--ink-muted)] text-sm mt-1">{t('wz.sub')}</p>
         </div>
 
+        {/* trilho de passos — selos ligados */}
         <div className="flex items-center gap-1.5 mb-6">
           {steps.map((s, i) => (
             <div key={i} className="flex-1 flex items-center gap-1.5">
               <div className={cn('w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0',
-                i < step ? 'bg-emerald-600 text-white' : i === step ? 'bg-orange-500 text-white' : 'bg-stone-800 text-stone-500')}>
-                {i < step ? '✓' : i + 1}
+                i < step ? 'bg-[color:var(--forest)] text-white' : i === step ? 'bg-primary text-[color:var(--primary-foreground)]' : 'bg-white/10 text-[color:var(--ink-muted)]')}>
+                {i < step ? <Check className="w-4 h-4" /> : i + 1}
               </div>
-              {i < steps.length - 1 && <div className={cn('h-1 flex-1 rounded', i < step ? 'bg-emerald-600' : 'bg-stone-800')} />}
+              {i < steps.length - 1 && <div className={cn('h-1 flex-1 rounded-full', i < step ? 'bg-[color:var(--forest)]' : 'bg-white/10')} />}
             </div>
           ))}
         </div>
 
-        <Card className="py-0 border-stone-800 bg-stone-900/80 backdrop-blur text-stone-100 carsai-card-glow">
-          <CardContent className="p-6 sm:p-8">
+        <div className="carsai-panel-ink">
+          <div className="p-6 sm:p-8">
             {/* Passo 0: Vercel (primeiro) */}
             {step === 0 && (
               <div className="space-y-4" data-testid="wizard-step-vercel">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Rocket className="w-5 h-5" /></div>
-                  <div><h2 className="font-semibold">{t('wz.vercelTitle')}</h2><p className="text-xs text-stone-400">{t('wz.vercelFirstSub')}</p></div>
+                  <span className="seal w-10 h-10"><Rocket className="w-5 h-5" /></span>
+                  <div><h2 className="font-semibold">{t('wz.vercelTitle')}</h2><p className="text-xs text-[color:var(--ink-muted)]">{t('wz.vercelFirstSub')}</p></div>
                 </div>
-                <div><Label className="text-stone-300">{t('wz.vercelToken')}</Label>
-                  <Input type="password" value={vc.token} onChange={(e) => setVc({ ...vc, token: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" data-testid="wizard-vercel-token" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('wz.vercelToken')}</Label>
+                  <Input type="password" value={vc.token} onChange={(e) => setVc({ ...vc, token: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)] placeholder:text-white/30" data-testid="wizard-vercel-token" /></div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><Label className="text-stone-300">{t('wz.projName')}</Label>
-                    <Input value={vc.project} onChange={(e) => setVc({ ...vc, project: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
-                  <div><Label className="text-stone-300">GitHub repo</Label>
-                    <Input value={vc.repo} onChange={(e) => setVc({ ...vc, repo: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
+                  <div><Label className="text-[color:var(--ink-muted)]">{t('wz.projName')}</Label>
+                    <Input value={vc.project} onChange={(e) => setVc({ ...vc, project: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
+                  <div><Label className="text-[color:var(--ink-muted)]">GitHub repo</Label>
+                    <Input value={vc.repo} onChange={(e) => setVc({ ...vc, repo: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
                 </div>
-                <div><Label className="text-stone-300">Team ID ({t('c.optional') || 'opcional'})</Label>
-                  <Input value={vc.team} onChange={(e) => setVc({ ...vc, team: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="team_…" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">Team ID ({t('c.optional') || 'opcional'})</Label>
+                  <Input value={vc.team} onChange={(e) => setVc({ ...vc, team: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)] placeholder:text-white/30" placeholder="team_…" /></div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={testVercel} disabled={busy || !vc.token} className="border-stone-700 hover:bg-stone-800">
+                  <Button variant="outline" size="sm" onClick={testVercel} disabled={busy || !vc.token}
+                    className="rounded-full border-white/20 bg-transparent text-[color:var(--ink-text)] hover:bg-white/10 hover:text-[color:var(--ink-text)]">
                     <RefreshCw className={cn('w-4 h-4 mr-1.5', busy && 'animate-spin')} /> {t('wz.testConn')}
                   </Button>
                   {sb.url && (
-                    <Button variant="outline" size="sm" onClick={() => syncVercelEnvs()} disabled={busy || !vc.token} className="border-stone-700 hover:bg-stone-800">
+                    <Button variant="outline" size="sm" onClick={() => syncVercelEnvs()} disabled={busy || !vc.token}
+                      className="rounded-full border-white/20 bg-transparent text-[color:var(--ink-text)] hover:bg-white/10 hover:text-[color:var(--ink-text)]">
                       {t('wz.vercelSyncBtn')}
                     </Button>
                   )}
                 </div>
-                {vcUser && <p className="text-xs bg-emerald-500/10 text-emerald-400 rounded-lg px-3 py-2">✓ {vcUser}</p>}
-                {vcStatus && <p className="text-xs bg-emerald-500/10 text-emerald-400 rounded-lg px-3 py-2">✓ {vcStatus}</p>}
-                <p className="text-[11px] text-stone-500">💡 {t('wz.vercelFirstNote')}</p>
+                {vcUser && <p className="text-xs bg-emerald-500/10 text-emerald-300 rounded-xl px-3 py-2 flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> {vcUser}</p>}
+                {vcStatus && <p className="text-xs bg-emerald-500/10 text-emerald-300 rounded-xl px-3 py-2 flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> {vcStatus}</p>}
+                <p className="text-[11px] text-[color:var(--ink-muted)] flex items-start gap-1.5"><Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[color:var(--gold)]" /> {t('wz.vercelFirstNote')}</p>
               </div>
             )}
 
@@ -286,41 +291,45 @@ export function WizardPage() {
             {step === 1 && (
               <div className="space-y-4" data-testid="wizard-step-db">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Database className="w-5 h-5" /></div>
-                  <div><h2 className="font-semibold">{t('wz.dbTitle')}</h2><p className="text-xs text-stone-400">{t('wz.dbSub')}</p></div>
+                  <span className="seal w-10 h-10"><Database className="w-5 h-5" /></span>
+                  <div><h2 className="font-semibold">{t('wz.dbTitle')}</h2><p className="text-xs text-[color:var(--ink-muted)]">{t('wz.dbSub')}</p></div>
                 </div>
                 {vc.token && (
-                  <p className="text-xs bg-orange-500/10 text-orange-300 rounded-lg px-3 py-2">
-                    {envSynced ? `✓ ${t('wz.envSynced')}` : t('wz.autoSyncNote')}
+                  <p className="text-xs bg-[color:var(--gold)]/10 text-[color:var(--gold)] border border-[color:var(--gold)]/25 rounded-xl px-3 py-2">
+                    {envSynced ? `${t('wz.envSynced')}` : t('wz.autoSyncNote')}
                   </p>
                 )}
                 {/* v2.25: credenciais detectadas no ambiente (.env local / Vercel)
                     v3.0.0: chips dizem a proveniência — oficial (integração) ou manual */}
                 {envInfo && (envInfo.serviceConfigured || envInfo.dbUrlConfigured || envInfo.accessTokenConfigured) && (
                   <div className="flex flex-wrap gap-1.5" data-testid="wizard-env-chips">
-                    {envInfo.serviceConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🔑 Service key: ambiente ({envInfo.sources?.secretKey || 'manual'})</Badge>}
-                    {envInfo.dbUrlConfigured && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🗄️ DB URL: ambiente{envInfo.integrationPostgres ? ' (POSTGRES_*)' : ''} ({envInfo.sources?.dbUrl || 'manual'})</Badge>}
-                    {envInfo.accessTokenConfigured && envInfo.projectRef && <Badge variant="outline" className="border-emerald-600/40 text-emerald-400 text-[11px]">🛠️ Management API: {envInfo.projectRef}</Badge>}
+                    {envInfo.serviceConfigured && <Badge variant="outline" className="border-emerald-400/40 text-emerald-300 text-[11px] gap-1 rounded-full"><KeyRound className="w-3 h-3" /> Service key: ambiente ({envInfo.sources?.secretKey || 'manual'})</Badge>}
+                    {envInfo.dbUrlConfigured && <Badge variant="outline" className="border-emerald-400/40 text-emerald-300 text-[11px] gap-1 rounded-full"><Database className="w-3 h-3" /> DB URL: ambiente{envInfo.integrationPostgres ? ' (POSTGRES_*)' : ''} ({envInfo.sources?.dbUrl || 'manual'})</Badge>}
+                    {envInfo.accessTokenConfigured && envInfo.projectRef && <Badge variant="outline" className="border-emerald-400/40 text-emerald-300 text-[11px] gap-1 rounded-full"><Wrench className="w-3 h-3" /> Management API: {envInfo.projectRef}</Badge>}
                   </div>
                 )}
-                <div><Label className="text-stone-300">{t('wz.supabaseUrl')}</Label>
-                  <Input value={sb.url} onChange={(e) => setSb({ ...sb, url: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="https://xxxx.supabase.co" data-testid="wizard-sb-url" /></div>
-                <div><Label className="text-stone-300">{t('wz.anonKey')}</Label>
-                  <Input value={sb.anon} onChange={(e) => setSb({ ...sb, anon: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="eyJ…" /></div>
-                <div><Label className="text-stone-300">{t('wz.serviceKey')}</Label>
-                  <Input type="password" value={sb.service} onChange={(e) => setSb({ ...sb, service: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="eyJ…" data-testid="wizard-sb-service" /></div>
-                <div><Label className="text-stone-300">{t('wz.dbUrl')}</Label>
-                  <Input type="password" value={sb.dbUrl} onChange={(e) => setSb({ ...sb, dbUrl: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="postgresql://postgres:•••@db.xxxx.supabase.co:5432/postgres" data-testid="wizard-db-url" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('wz.supabaseUrl')}</Label>
+                  <Input value={sb.url} onChange={(e) => setSb({ ...sb, url: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)] placeholder:text-white/30" placeholder="https://xxxx.supabase.co" data-testid="wizard-sb-url" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('wz.anonKey')}</Label>
+                  <Input value={sb.anon} onChange={(e) => setSb({ ...sb, anon: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)] placeholder:text-white/30" placeholder="eyJ…" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('wz.serviceKey')}</Label>
+                  <Input type="password" value={sb.service} onChange={(e) => setSb({ ...sb, service: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)] placeholder:text-white/30" placeholder="eyJ…" data-testid="wizard-sb-service" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('wz.dbUrl')}</Label>
+                  <Input type="password" value={sb.dbUrl} onChange={(e) => setSb({ ...sb, dbUrl: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)] placeholder:text-white/30" placeholder="postgresql://postgres:•••@db.xxxx.supabase.co:5432/postgres" data-testid="wizard-db-url" /></div>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <Button variant="outline" size="sm" onClick={testSupabase} disabled={busy} className="border-stone-700 hover:bg-stone-800">{t('wz.test')}</Button>
-                  <Button size="sm" onClick={importSchema} disabled={busy || (!sb.dbUrl && !(envInfo?.dbUrlConfigured || (envInfo?.accessTokenConfigured && envInfo?.projectRef)))} data-testid="wizard-import-schema">
+                  <Button variant="outline" size="sm" onClick={testSupabase} disabled={busy}
+                    className="rounded-full border-white/20 bg-transparent text-[color:var(--ink-text)] hover:bg-white/10 hover:text-[color:var(--ink-text)]">{t('wz.test')}</Button>
+                  <Button size="sm" className="rounded-full" onClick={importSchema} disabled={busy || (!sb.dbUrl && !(envInfo?.dbUrlConfigured || (envInfo?.accessTokenConfigured && envInfo?.projectRef)))} data-testid="wizard-import-schema">
                     {schemaOk ? <><CheckCircle2 className="w-4 h-4 mr-1.5" /> {t('wz.imported')}</> : busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
                     {t('wz.importSchema')}
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={saveEnv} disabled={busy} className="text-stone-400">.env.local</Button>
+                  <Button variant="ghost" size="sm" onClick={saveEnv} disabled={busy} className="rounded-full text-[color:var(--ink-muted)] hover:text-[color:var(--ink-text)] hover:bg-white/10">.env.local</Button>
                 </div>
-                {schemaMsg && <p className="text-xs bg-emerald-500/10 text-emerald-400 rounded-lg px-3 py-2">✓ {schemaMsg}</p>}
-                <p className="text-[11px] text-stone-500">💡 {t('wz.envSchemaHint')} — alternativa: cole o ficheiro <code className="text-orange-400">supabase/schema.sql</code> no SQL Editor do Supabase.</p>
+                {schemaMsg && <p className="text-xs bg-emerald-500/10 text-emerald-300 rounded-xl px-3 py-2 flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> {schemaMsg}</p>}
+                <p className="text-[11px] text-[color:var(--ink-muted)] flex items-start gap-1.5">
+                  <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[color:var(--gold)]" />
+                  <span>{t('wz.envSchemaHint')} — alternativa: cole o ficheiro <code className="text-[color:var(--gold)]">supabase/schema.sql</code> no SQL Editor do Supabase.</span>
+                </p>
               </div>
             )}
 
@@ -328,15 +337,15 @@ export function WizardPage() {
             {step === 2 && (
               <div className="space-y-4" data-testid="wizard-step-admin">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><ShieldCheck className="w-5 h-5" /></div>
-                  <div><h2 className="font-semibold">{t('wz.adminTitle')}</h2><p className="text-xs text-stone-400">{t('wz.adminSub')}</p></div>
+                  <span className="seal w-10 h-10"><ShieldCheck className="w-5 h-5" /></span>
+                  <div><h2 className="font-semibold">{t('wz.adminTitle')}</h2><p className="text-xs text-[color:var(--ink-muted)]">{t('wz.adminSub')}</p></div>
                 </div>
-                <div><Label className="text-stone-300">{t('c.name')}</Label>
-                  <Input value={admin.name} onChange={(e) => setAdmin({ ...admin, name: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" data-testid="wizard-admin-name" /></div>
-                <div><Label className="text-stone-300">{t('c.email')}</Label>
-                  <Input type="email" value={admin.email} onChange={(e) => setAdmin({ ...admin, email: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="admin@carsai.co.mz" data-testid="wizard-admin-email" /></div>
-                <div><Label className="text-stone-300">{t('c.password')}</Label>
-                  <Input type="password" value={admin.password} onChange={(e) => setAdmin({ ...admin, password: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" data-testid="wizard-admin-password" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('c.name')}</Label>
+                  <Input value={admin.name} onChange={(e) => setAdmin({ ...admin, name: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" data-testid="wizard-admin-name" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('c.email')}</Label>
+                  <Input type="email" value={admin.email} onChange={(e) => setAdmin({ ...admin, email: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)] placeholder:text-white/30" placeholder="admin@carsai.co.mz" data-testid="wizard-admin-email" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('c.password')}</Label>
+                  <Input type="password" value={admin.password} onChange={(e) => setAdmin({ ...admin, password: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" data-testid="wizard-admin-password" /></div>
               </div>
             )}
 
@@ -344,18 +353,18 @@ export function WizardPage() {
             {step === 3 && (
               <div className="space-y-4" data-testid="wizard-step-site">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Sparkles className="w-5 h-5" /></div>
+                  <span className="seal w-10 h-10"><Sparkles className="w-5 h-5" /></span>
                   <div><h2 className="font-semibold">{t('wz.settingsTitle')}</h2></div>
                 </div>
-                <div><Label className="text-stone-300">{t('ad.siteName')}</Label>
-                  <Input value={site.site_name} onChange={(e) => setSite({ ...site, site_name: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
-                <div><Label className="text-stone-300">{t('ad.tagline')}</Label>
-                  <Input value={site.site_tagline} onChange={(e) => setSite({ ...site, site_tagline: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('ad.siteName')}</Label>
+                  <Input value={site.site_name} onChange={(e) => setSite({ ...site, site_name: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
+                <div><Label className="text-[color:var(--ink-muted)]">{t('ad.tagline')}</Label>
+                  <Input value={site.site_tagline} onChange={(e) => setSite({ ...site, site_tagline: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><Label>{t('c.email')}</Label>
-                    <Input value={site.contact_email} onChange={(e) => setSite({ ...site, contact_email: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
+                    <Input value={site.contact_email} onChange={(e) => setSite({ ...site, contact_email: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
                   <div><Label>{t('c.phone')}</Label>
-                    <Input value={site.contact_phone} onChange={(e) => setSite({ ...site, contact_phone: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
+                    <Input value={site.contact_phone} onChange={(e) => setSite({ ...site, contact_phone: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
                 </div>
               </div>
             )}
@@ -364,61 +373,62 @@ export function WizardPage() {
             {step === 4 && (
               <div className="space-y-4" data-testid="wizard-step-firebase">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><Flame className="w-5 h-5" /></div>
-                  <div><h2 className="font-semibold">{t('wz.firebaseTitle')}</h2><p className="text-xs text-stone-400">{t('wz.firebaseSub')}</p></div>
+                  <span className="seal w-10 h-10"><Flame className="w-5 h-5" /></span>
+                  <div><h2 className="font-semibold">{t('wz.firebaseTitle')}</h2><p className="text-xs text-[color:var(--ink-muted)]">{t('wz.firebaseSub')}</p></div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2"><Label className="text-stone-300">API Key</Label>
-                    <Input value={fb.apiKey} onChange={(e) => setFb({ ...fb, apiKey: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" placeholder="AIza…" /></div>
-                  <div><Label className="text-stone-300">Project ID</Label>
-                    <Input value={fb.projectId} onChange={(e) => setFb({ ...fb, projectId: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
-                  <div><Label className="text-stone-300">Sender ID</Label>
-                    <Input value={fb.senderId} onChange={(e) => setFb({ ...fb, senderId: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
-                  <div className="col-span-2"><Label className="text-stone-300">App ID</Label>
-                    <Input value={fb.appId} onChange={(e) => setFb({ ...fb, appId: e.target.value })} className="mt-1.5 bg-stone-950 border-stone-700" /></div>
+                  <div className="col-span-2"><Label className="text-[color:var(--ink-muted)]">API Key</Label>
+                    <Input value={fb.apiKey} onChange={(e) => setFb({ ...fb, apiKey: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)] placeholder:text-white/30" placeholder="AIza…" /></div>
+                  <div><Label className="text-[color:var(--ink-muted)]">Project ID</Label>
+                    <Input value={fb.projectId} onChange={(e) => setFb({ ...fb, projectId: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
+                  <div><Label className="text-[color:var(--ink-muted)]">Sender ID</Label>
+                    <Input value={fb.senderId} onChange={(e) => setFb({ ...fb, senderId: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
+                  <div className="col-span-2"><Label className="text-[color:var(--ink-muted)]">App ID</Label>
+                    <Input value={fb.appId} onChange={(e) => setFb({ ...fb, appId: e.target.value })} className="mt-1.5 bg-white/5 border-white/15 text-[color:var(--ink-text)]" /></div>
                 </div>
-                <Button variant="ghost" size="sm" onClick={saveEnv} disabled={busy} className="text-stone-400">.env.local</Button>
+                <Button variant="ghost" size="sm" onClick={saveEnv} disabled={busy} className="rounded-full text-[color:var(--ink-muted)] hover:text-[color:var(--ink-text)] hover:bg-white/10">.env.local</Button>
               </div>
             )}
 
             {/* Navegação */}
-            <div className="flex items-center justify-between mt-8 pt-5 border-t border-stone-800">
-              <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="text-stone-400">
+            <div className="flex items-center justify-between mt-8 pt-5 border-t border-white/10">
+              <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0}
+                className="text-[color:var(--ink-muted)] hover:text-[color:var(--ink-text)] hover:bg-white/10">
                 <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('wz.prev')}
               </Button>
               <div className="flex gap-2 flex-wrap">
                 {step < 4 ? (
                   <>
-                    <Button variant="ghost" onClick={() => setStep(step + 1)} className="text-stone-500">{t('wz.skip')}</Button>
+                    <Button variant="ghost" onClick={() => setStep(step + 1)} className="text-[color:var(--ink-muted)] hover:text-[color:var(--ink-text)] hover:bg-white/10">{t('wz.skip')}</Button>
                     {step === 1 ? (
-                      <Button onClick={finishSupabaseStep} disabled={busy} data-testid="wizard-next">
+                      <Button onClick={finishSupabaseStep} disabled={busy} className="rounded-full" data-testid="wizard-next">
                         {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
                         {t('wz.next')} <ArrowRight className="w-4 h-4 ml-1" />
                       </Button>
                     ) : step === 2 ? (
-                      <Button onClick={createAdmin} disabled={busy} data-testid="wizard-next">
+                      <Button onClick={createAdmin} disabled={busy} className="rounded-full" data-testid="wizard-next">
                         {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ClipboardCheck className="w-4 h-4 mr-2" />}
                         {t('wz.next')} <ArrowRight className="w-4 h-4 ml-1" />
                       </Button>
                     ) : (
-                      <Button onClick={() => setStep(step + 1)} data-testid="wizard-next">
+                      <Button onClick={() => setStep(step + 1)} className="rounded-full" data-testid="wizard-next">
                         {t('wz.next')} <ArrowRight className="w-4 h-4 ml-1" />
                       </Button>
                     )}
                   </>
                 ) : (
-                  <Button onClick={finish} disabled={busy} className="bg-gradient-to-r from-orange-500 to-rose-600" data-testid="wizard-finish">
+                  <Button onClick={finish} disabled={busy} className="rounded-full" data-testid="wizard-finish">
                     {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
                     {t('wz.finish')}
                   </Button>
                 )}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         <div className="flex justify-center mt-5">
-          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v{APP_VERSION} · com.carsaimz.lms</Badge>
+          <Badge variant="outline" className="border-white/20 text-[color:var(--ink-muted)] rounded-full tnum">Carsai LMS v{APP_VERSION} · com.carsaimz.lms</Badge>
         </div>
       </div>
     </div>

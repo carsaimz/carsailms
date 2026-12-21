@@ -3,6 +3,8 @@
 // Estudante: /student/paths (as minhas trilhas com progresso)
 // Admin: /admin/paths (CRUD + ordenar cursos da trilha)
 // v2.35: certificado de trilha — pedido com taxa (path_cert_fee) na página "As minhas trilhas"
+// v3 redesign: Sistema «SELO & ARCO» — janela em arco nos cartões, selo-carimbo
+// nos destaques, tabelas ruled, cabeçalhos editoriais. Lógica intocada.
 'use client'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -12,7 +14,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -27,15 +28,13 @@ import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import { siteOrigin } from '@/lib/app-shell' // v2.160 (DU): QR/links de verificação nunca localhost
 // v2.128.1: qrcode carregado SOB DEMANDA (import dinâmico nos pontos de uso) —
 // fora do bundle inicial do navegador (polyfill buffer incluído).
-import { B64Image, Loading, Empty, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
+import { B64Image, Loading, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
 // v3.1: entrada do cabeçalho com Reveal3D (lista funcional de trilhas fica estática)
 import { Reveal3D } from '@/components/motion'
 import { CertificateDialog } from '@/components/views/student'
-import type { ProfileLite } from '@/lib/client'
 import { askConfirm } from '@/components/lms/confirm'
 // v2.100: baixar PDF do certificado DIRECTAMENTE (serial como nome) + documento
 // com identidade completa (assinaturas, carimbo, marca d'água, sem URL)
-import { downloadAttachment } from '@/lib/download-file'
 import { fetchCertForPdf, buildCertPdfFromData, downloadCertPdfSmart } from '@/lib/cert-download'
 import { CertSignatures, CertCategoryBackground, CertSeal, CertFrameOverlay, type CertSignatory } from '@/components/lms/cert-signatures'
 // v2.101: baixar PEDIR IDIOMA + pré-visualização/impressão do PDF real (partilhados)
@@ -75,40 +74,52 @@ function durLabel(lessonMin?: number | null, declaredHours?: number | null): str
   return h > 0 ? `${h}h` : '—'
 }
 
+// ─── Estado vazio da casa: selo em contorno sobre papel ──────
+function SealEmpty({ icon: Icon = Route, title, action }: { icon?: React.ComponentType<{ className?: string }>; title: string; action?: React.ReactNode }) {
+  return (
+    <div className="arch-card carsai-texture-bg flex flex-col items-center gap-3 px-6 py-14 text-center">
+      <span className="seal-outline h-16 w-16"><Icon className="h-7 w-7" /></span>
+      <p className="max-w-sm text-sm text-muted-foreground">{title}</p>
+      {action}
+    </div>
+  )
+}
+
 // ─── Cartão de trilha (reutilizado no catálogo e no painel) ──
 export function PathCard({ path, onOpen }: { path: LearningPath; onOpen: (id: string) => void }) {
   const { t } = useI18n()
   const currency = path.courses?.[0]?.currency || 'MZN'
   return (
-    <Card className="overflow-hidden group cursor-pointer py-0 hover:shadow-lg transition-shadow carsai-card-lift" onClick={() => onOpen(path.slug || path.id)} data-testid="path-card">
-      <div className="relative aspect-[16/9] bg-secondary">
+    <article
+      className="carsai-surface carsai-surface-hover carsai-card-lift group flex cursor-pointer flex-col pt-2"
+      onClick={() => onOpen(path.slug || path.id)} data-testid="path-card">
+      {/* janela em arco — a assinatura da casa */}
+      <div className="arch-frame relative mx-3 aspect-[16/9] bg-secondary">
         {path.thumbnail_base64
-          ? <B64Image src={path.thumbnail_base64} alt={path.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" seed={path.id} />
+          ? <B64Image src={path.thumbnail_base64} alt={path.title} seed={path.id} className="h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]" />
           : (
-            <div className="w-full h-full bg-gradient-to-br from-orange-500/15 via-rose-500/10 to-stone-950/90 flex items-center justify-center">
-              <Route className="w-10 h-10 text-orange-400/80" />
+            <div className="carsai-texture-bg flex h-full w-full items-center justify-center bg-secondary">
+              <Route className="h-10 w-10 text-primary/50" />
             </div>
           )}
         {path.is_featured ? (
-          <Badge className="absolute top-3 left-3 bg-orange-500 text-white border-0 gap-1"><Star className="w-3 h-3" /> ★</Badge>
+          <span className="seal absolute left-3 top-3 h-8 w-8 shadow-none"><Star className="h-4 w-4" /></span>
         ) : null}
-        <Badge className="absolute bottom-3 left-3 bg-stone-950/80 text-white border-0" variant="secondary">
-          {path.n_courses || 0} {t('lp.courses')}
-        </Badge>
+        <span className="carsai-pill carsai-pill--dark absolute bottom-3 left-3 tnum">{path.n_courses || 0} {t('lp.courses')}</span>
       </div>
-      <CardContent className="p-4 space-y-2">
-        <h3 className="font-bold line-clamp-1 group-hover:text-orange-600 transition-colors">{path.title}</h3>
-        {path.short_description ? <p className="text-sm text-muted-foreground line-clamp-2">{path.short_description}</p> : null}
+      <div className="flex flex-1 flex-col gap-2 p-5 pt-4">
+        <h3 className="font-display line-clamp-1 text-lg font-bold tracking-tight transition-colors [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-primary">{path.title}</h3>
+        {path.short_description ? <p className="line-clamp-2 text-sm text-muted-foreground">{path.short_description}</p> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {durLabel(path.total_lesson_min, path.total_duration)}</span>
-          <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {path.students || 0} {t('lp.students')}</span>
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0">{t(`lv.${path.level || 'beginner'}`)}</Badge>
+          <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-primary/70" /> <span className="tnum">{durLabel(path.total_lesson_min, path.total_duration)}</span></span>
+          <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5 text-primary/70" /> <span className="tnum">{path.students || 0}</span> {t('lp.students')}</span>
+          <span className="carsai-pill text-[10px]">{t(`lv.${path.level || 'beginner'}`)}</span>
         </div>
-        <p className="text-sm font-semibold text-orange-600">
+        <p className="stat-num mt-auto border-t border-border pt-3 text-lg text-primary">
           {path.all_free ? t('lp.free') : `${t('lp.from')} ${fmtMoney(Number(path.from_price || 0), currency)}`}
         </p>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   )
 }
 
@@ -123,28 +134,28 @@ export function PathsPage() {
   }, [])
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-12" data-testid="paths-page">
+    <div className="carsai-page-in mx-auto max-w-7xl px-4 py-12" data-testid="paths-page">
       {/* v3.1: entrada do cabeçalho + grelha (página de catálogo — visits raras,
           stagger NÃO por cartão: a grelha inteira é UM entrance) */}
       <Reveal3D preset="rise">
-      <div className="flex items-center gap-3 mb-2">
-        <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
-          <Route className="w-6 h-6" />
-        </div>
-        <h1 className="text-3xl font-bold">{t('lp.title')}</h1>
-      </div>
-      <p className="text-muted-foreground max-w-2xl">{t('lp.subtitle')}</p>
+      <header>
+        <p className="eyebrow tnum">{paths ? `${paths.length}` : ''}</p>
+        <h1 className="carsai-h2 mt-2">{t('lp.title')}</h1>
+        <p className="mt-3 max-w-2xl text-muted-foreground">{t('lp.subtitle')}</p>
+      </header>
       </Reveal3D>
 
       {!paths ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
-          {[...Array(3)].map((_, i) => <Skeleton key={i} className="aspect-[16/10] rounded-xl" />)}
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {[...Array(3)].map((_, i) => <Skeleton key={i} className="arch-frame aspect-[16/10]" />)}
         </div>
       ) : paths.length === 0 ? (
-        <Empty icon={Route} title={t('lp.empty')} action={<p className="text-xs max-w-xs">{t('lp.emptyHint')}</p>} />
+        <div className="mt-10">
+          <SealEmpty icon={Route} title={t('lp.empty')} action={<p className="max-w-xs text-xs text-muted-foreground">{t('lp.emptyHint')}</p>} />
+        </div>
       ) : (
         <Reveal3D preset="rise">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10" data-testid="paths-grid">
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="paths-grid">
           {paths.map((p) => <PathCard key={p.id} path={p} onOpen={(id) => navigate(`path/${id}`)} />)}
         </div>
         </Reveal3D>
@@ -190,15 +201,15 @@ export function PathDetailPage({ id }: { id: string }) {
     } finally { setBusy(false) }
   }
 
-  if (!paths) return <div className="max-w-7xl mx-auto px-4 py-12"><Loading /></div>
+  if (!paths) return <div className="mx-auto max-w-7xl px-4 py-12"><Loading /></div>
   // v2.45: aceita slug OU id — antes procurava só por id e TODA a trilha com slug
   // (ex.: 'nova-trilha' gerado do título) caía no "trilha não encontrada"
   const path = paths.find((p) => p.id === id || (p.slug && p.slug === id))
   if (!path) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16">
-        <Empty icon={Route} title={t('lp.notFound')} action={
-          <Button variant="outline" onClick={() => navigate('paths')}><ArrowLeft className="w-4 h-4 mr-2" />{t('lp.explore')}</Button>
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <SealEmpty icon={Route} title={t('lp.notFound')} action={
+          <Button variant="outline" className="rounded-full" onClick={() => navigate('paths')}><ArrowLeft className="mr-2 h-4 w-4" />{t('lp.explore')}</Button>
         } />
       </div>
     )
@@ -207,37 +218,37 @@ export function PathDetailPage({ id }: { id: string }) {
   const isEnrolled = enrolledIds.has(path.id)
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10" data-testid="path-detail">
-      <Button variant="ghost" size="sm" className="mb-5 -ml-2" onClick={() => navigate('paths')}>
-        <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('lp.explore')}
+    <div className="carsai-page-in mx-auto max-w-5xl px-4 py-10" data-testid="path-detail">
+      <Button variant="ghost" size="sm" className="-ml-2 mb-5 rounded-full" onClick={() => navigate('paths')}>
+        <ArrowLeft className="mr-1.5 h-4 w-4" /> {t('lp.explore')}
       </Button>
 
       {/* Cabeçalho da trilha */}
-      <div className="grid md:grid-cols-[280px_1fr] gap-6 items-start">
-        <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-secondary">
+      <div className="grid items-start gap-6 md:grid-cols-[280px_1fr]">
+        <div className="arch-frame aspect-[16/10] bg-secondary">
           {path.thumbnail_base64
-            ? <B64Image src={path.thumbnail_base64} alt={path.title} className="w-full h-full object-cover" seed={path.id} />
+            ? <B64Image src={path.thumbnail_base64} alt={path.title} className="h-full w-full object-cover" seed={path.id} />
             : (
-              <div className="w-full h-full bg-gradient-to-br from-orange-500/15 via-rose-500/10 to-stone-950/90 flex items-center justify-center">
-                <Route className="w-12 h-12 text-orange-400/80" />
+              <div className="carsai-texture-bg flex h-full w-full items-center justify-center bg-secondary">
+                <Route className="h-12 w-12 text-primary/50" />
               </div>
             )}
         </div>
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">{t(`lv.${path.level || 'beginner'}`)}</Badge>
-            <Badge className="bg-orange-500 text-white border-0">{path.n_courses || 0} {t('lp.courses')}</Badge>
-            {path.is_featured ? <Badge className="bg-stone-950 text-white border-0 gap-1"><Star className="w-3 h-3" /> ★</Badge> : null}
+            <span className="carsai-pill">{t(`lv.${path.level || 'beginner'}`)}</span>
+            <span className="seal px-3 py-1 text-[11px] tnum">{path.n_courses || 0} {t('lp.courses')}</span>
+            {path.is_featured ? <span className="seal-outline h-8 w-8"><Star className="h-3.5 w-3.5" /></span> : null}
           </div>
-          <h1 className="text-3xl font-bold">{path.title}</h1>
-          {path.short_description ? <p className="text-muted-foreground carsai-mt">{path.short_description}</p> : null}
+          <h1 className="carsai-h2">{path.title}</h1>
+          {path.short_description ? <p className="text-muted-foreground">{path.short_description}</p> : null}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {t('co.duration')}: {durLabel(path.total_lesson_min, path.total_duration)}</span>
+            <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4 text-primary/70" /> {t('co.duration')}: <span className="tnum">{durLabel(path.total_lesson_min, path.total_duration)}</span></span>
             {Number(path.total_duration || 0) > 0 && (
-              <span className="inline-flex items-center gap-1.5"><Hourglass className="w-4 h-4" /> {t('co.workload')}: {path.total_duration}h</span>
+              <span className="inline-flex items-center gap-1.5"><Hourglass className="h-4 w-4 text-primary/70" /> {t('co.workload')}: <span className="tnum">{path.total_duration}h</span></span>
             )}
-            <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4" /> {path.students || 0} {t('lp.students')}</span>
-            <span className="font-semibold text-orange-600">
+            <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-primary/70" /> <span className="tnum">{path.students || 0}</span> {t('lp.students')}</span>
+            <span className="stat-num text-base text-primary">
               {path.all_free ? t('lp.free') : `${t('lp.from')} ${fmtMoney(Number(path.from_price || 0), currency)}`}
             </span>
           </div>
@@ -247,17 +258,17 @@ export function PathDetailPage({ id }: { id: string }) {
           <div className="flex flex-wrap gap-2 pt-1">
             {profile ? (
               isEnrolled ? (
-                <Button variant="outline" onClick={() => navigate('student/paths')} data-testid="path-open-mine">
-                  <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600" /> {t('lp.enrolled')}
+                <Button variant="outline" className="rounded-full" onClick={() => navigate('student/paths')} data-testid="path-open-mine">
+                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" /> {t('lp.enrolled')}
                 </Button>
               ) : (
-                <Button onClick={enroll} disabled={busy} data-testid="path-enroll">
-                  <Route className="w-4 h-4 mr-2" /> {t('lp.enroll')}
+                <Button className="rounded-full" onClick={enroll} disabled={busy} data-testid="path-enroll">
+                  <Route className="mr-2 h-4 w-4" /> {t('lp.enroll')}
                 </Button>
               )
             ) : (
-              <Button onClick={() => navigate('auth', { tab: 'register', redirect: 'path' })}>
-                <GraduationCap className="w-4 h-4 mr-2" /> {t('lp.needLogin')}
+              <Button className="rounded-full" onClick={() => navigate('auth', { tab: 'register', redirect: 'path' })}>
+                <GraduationCap className="mr-2 h-4 w-4" /> {t('lp.needLogin')}
               </Button>
             )}
           </div>
@@ -265,11 +276,11 @@ export function PathDetailPage({ id }: { id: string }) {
       </div>
 
       {/* Passos da trilha */}
-      <h2 className="text-xl font-bold mt-10 mb-4 flex items-center gap-2">
+      <h2 className="carsai-h2 mt-10 mb-4 flex flex-wrap items-center gap-2 text-xl">
         {t('lp.steps')}
         {path.sequential && (
-          <Badge variant="outline" className="font-normal gap-1" data-testid="path-sequential-badge">
-            <Lock className="w-3 h-3" /> {t('lp.sequentialBadge')}
+          <Badge variant="outline" className="gap-1 rounded-full font-normal" data-testid="path-sequential-badge">
+            <Lock className="h-3 w-3" /> {t('lp.sequentialBadge')}
           </Badge>
         )}
       </h2>
@@ -279,34 +290,34 @@ export function PathDetailPage({ id }: { id: string }) {
           const myCourse = myEntry?.courses?.find((mc) => mc.id === c.id)
           const locked = !!path.sequential && !!myEntry && !!(myCourse?.locked)
           return (
-          <Card key={c.id} className={`py-0 ${locked ? 'opacity-70' : ''} carsai-card-glow`}>
-            <CardContent className="p-3 flex items-center gap-3 flex-wrap">
-              <div className={`w-8 h-8 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0 ${locked ? 'bg-stone-500' : 'bg-stone-950'}`}>{i + 1}</div>
-              <div className="w-14 h-10 rounded-lg overflow-hidden bg-secondary shrink-0 hidden sm:block">
+          <div key={c.id} className={`carsai-surface p-3 ${locked ? 'opacity-70' : ''}`}>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-bold tnum ${locked ? 'bg-secondary text-muted-foreground' : 'bg-[color:var(--ink)] text-[color:var(--ink-text)]'}`}>{i + 1}</span>
+              <div className="hidden h-10 w-14 shrink-0 overflow-hidden rounded-lg bg-secondary sm:block">
                 {c.thumbnail_base64
-                  ? <B64Image src={c.thumbnail_base64} alt={c.title} className="w-full h-full object-cover" seed={c.id} />
-                  : <div className="w-full h-full flex items-center justify-center"><BookOpen className="w-4 h-4 text-muted-foreground" /></div>}
+                  ? <B64Image src={c.thumbnail_base64} alt={c.title} className="h-full w-full object-cover" seed={c.id} />
+                  : <div className="flex h-full w-full items-center justify-center"><BookOpen className="h-4 w-4 text-muted-foreground" /></div>}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-sm truncate flex items-center gap-1.5">
-                  {locked && <Lock className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
+                <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+                  {locked && <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
                   {c.title}
                 </p>
-                <p className="text-xs text-muted-foreground truncate">
+                <p className="truncate text-xs text-muted-foreground">
                   {locked ? t('lp.lockHint') : `${c.instructor_name ? `${c.instructor_name} · ` : ''}${durLabel(c.lesson_min, c.duration)}${!c.is_free && c.price ? ` · ${fmtMoney(Number(c.discount_price ?? c.price), c.currency || 'MZN')}` : c.is_free ? ` · ${t('lp.free')}` : ''}`}
                 </p>
               </div>
               {locked ? (
-                <Button size="sm" variant="outline" className="shrink-0" disabled title={t('lp.lockHint')} data-testid="path-step-locked">
-                  <Lock className="w-3.5 h-3.5 mr-1" /> {t('lp.locked')}
+                <Button size="sm" variant="outline" className="shrink-0 rounded-full" disabled title={t('lp.lockHint')} data-testid="path-step-locked">
+                  <Lock className="mr-1 h-3.5 w-3.5" /> {t('lp.locked')}
                 </Button>
               ) : (
-                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(`course/${c.slug || c.id}`)}>
-                  {t('lp.viewCourse')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                <Button size="sm" variant="outline" className="shrink-0 rounded-full" onClick={() => navigate(`course/${c.slug || c.id}`)}>
+                  {t('lp.viewCourse')} <ArrowRight className="ml-1 h-3.5 w-3.5" />
                 </Button>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
           )
         })}
       </div>
@@ -314,8 +325,8 @@ export function PathDetailPage({ id }: { id: string }) {
       {/* Descrição completa */}
       {path.description ? (
         <div className="mt-10">
-          <h2 className="text-xl font-bold mb-3">{t('lp.about')}</h2>
-          <RichContent html={path.description} className="text-sm leading-relaxed text-muted-foreground carsai-mt" />
+          <h2 className="carsai-h2 mb-3 text-xl">{t('lp.about')}</h2>
+          <RichContent html={path.description} className="text-sm leading-relaxed text-muted-foreground" />
         </div>
       ) : null}
     </div>
@@ -373,128 +384,127 @@ export function MyPathsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5" data-testid="student-paths">
+    <div className="carsai-page-in mx-auto max-w-5xl space-y-5" data-testid="student-paths">
       {/* v2.101: diálogo do idioma do documento (partilhado pelos cartões) */}
       <DocLangDialog resolve={dlg.resolve} onClose={dlg.close} />
       {/* v3.1: entrada única do cabeçalho */}
       <Reveal3D preset="rise">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('lp.myPaths')}</h1>
-        <Button variant="outline" size="sm" onClick={() => navigate('paths')} data-testid="explore-paths">
-          <Route className="w-4 h-4 mr-1.5" /> {t('lp.explore')}
+        <div>
+          <p className="eyebrow tnum">{paths ? `${paths.length}` : ''}</p>
+          <h1 className="carsai-h2 mt-1.5 text-2xl">{t('lp.myPaths')}</h1>
+        </div>
+        <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate('paths')} data-testid="explore-paths">
+          <Route className="mr-1.5 h-4 w-4" /> {t('lp.explore')}
         </Button>
       </div>
       </Reveal3D>
 
       {!paths ? <Loading /> : paths.length === 0 ? (
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-0">
-          <Empty icon={Route} title={t('lp.myEmpty')} action={
-            <>
-              <p className="text-xs max-w-xs">{t('lp.myEmptyHint')}</p>
-              <Button size="sm" onClick={() => navigate('paths')}>{t('lp.explore')}</Button>
-            </>
-          } />
-        </CardContent></Card>
+        <SealEmpty icon={Route} title={t('lp.myEmpty')} action={
+          <>
+            <p className="max-w-xs text-xs text-muted-foreground">{t('lp.myEmptyHint')}</p>
+            <Button size="sm" className="rounded-full" onClick={() => navigate('paths')}>{t('lp.explore')}</Button>
+          </>
+        } />
       ) : (
         <div className="space-y-4">
           {paths.map((p) => {
             const done = (p.progress || 0) >= 100 && (p.n_courses || 0) > 0
             const issued = !!p.path_cert_serial
             return (
-            <Card key={p.id} className="py-0 carsai-card-glow" data-testid="my-path-card">
-              <CardContent className="p-4 space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="font-bold">{p.title}</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {p.completed || 0}/{p.n_courses || 0} {t('lp.completed')} · {t('lp.progress')} {p.progress || 0}%
-                    </p>
-                  </div>
-                  {(p.progress || 0) >= 100 ? (
-                    <Badge className="bg-emerald-600 text-white border-0">{t('lp.done')}</Badge>
-                  ) : p.next_course ? (
-                    <Button size="sm" onClick={() => navigate('student/learn', { course: p.next_course!.id })} data-testid="path-continue">
-                      {t('lp.continue')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                    </Button>
-                  ) : null}
+            <div key={p.id} className="carsai-surface space-y-3 p-4" data-testid="my-path-card">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-bold tracking-tight">{p.title}</h3>
+                  <p className="tnum mt-0.5 text-xs text-muted-foreground">
+                    {p.completed || 0}/{p.n_courses || 0} {t('lp.completed')} · {t('lp.progress')} {p.progress || 0}%
+                  </p>
                 </div>
-                <Progress value={p.progress || 0} className="h-2" />
-                <div className="flex flex-wrap gap-1.5">
-                  {(p.courses || []).map((c, i) => {
-                    const locked = !!(c as PathCourse & { locked?: boolean }).locked
-                    return (
-                    <button key={c.id}
-                      onClick={() => !locked && navigate('student/learn', { course: c.id })}
-                      disabled={locked}
-                      className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full border transition-colors ${locked ? 'border-border text-muted-foreground/60 cursor-not-allowed' : c.completed ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : c.enrolled ? 'border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-400' : 'border-border text-muted-foreground hover:bg-secondary'}`}
-                      title={locked ? t('lp.lockHint') : c.title}>
-                      {locked ? <Lock className="w-3.5 h-3.5" /> : c.completed ? <CheckCircle2 className="w-3.5 h-3.5" /> : c.enrolled ? <Circle className="w-3.5 h-3.5" /> : <span className="font-semibold">{i + 1}</span>}
-                      <span className="max-w-[180px] truncate">{c.title}</span>
-                    </button>
-                    )
-                  })}
-                </div>
-                {/* v2.35: certificado da trilha — disponível quando TODOS os cursos estão concluídos */}
-                {done && (
-                  issued ? (
-                    <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 flex flex-wrap items-center gap-3" data-testid="path-cert-issued">
-                      <span className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t('pc.issued')}</p>
-                        <p className="text-xs text-muted-foreground font-mono" dir="ltr">{p.path_cert_serial}</p>
-                      </div>
-                      {/* v2.50 — S-5: QR aponta para /verify/<serial> */}
-                      {qrMap[p.path_cert_serial!] && (
-                        <img src={qrMap[p.path_cert_serial!]} alt={`QR ${p.path_cert_serial}`} className="w-16 h-16 rounded-lg bg-white p-1 shrink-0" />
-                      )}
-                      {/* v2.51 — T-3: PDF da trilha · v2.100: baixar PDF DIRECTO (serial no nome) */}
-                      <Button size="sm" variant="outline" className="shrink-0" disabled={pdfBusySerial === p.path_cert_serial}
-                        onClick={async () => {
-                          // v2.101: regra — «ao clicar em baixar, deve pedir idioma»
-                          const lang = await dlg.ask()
-                          if (!lang) return
-                          const serial = p.path_cert_serial!
-                          setPdfBusySerial(serial)
-                          try {
-                            const cert = await fetchCertForPdf(serial, 'path')
-                            // v2.125: na app o PDF vem da rota /api/certificates/pdf
-                            const { how } = await downloadCertPdfSmart(cert, lang)
-                            toast.success(how === 'web' ? t('pc.certDownloaded') : t('pc.certAppDl'))
-                          } catch (e) {
-                            toast.error(e instanceof Error ? e.message : t('c.error'))
-                          } finally {
-                            setPdfBusySerial(null)
-                          }
-                        }} data-testid="path-cert-pdf">
-                        <Download className="w-3.5 h-3.5 mr-1" /> PDF
-                      </Button>
-                      <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('verify', { serial: p.path_cert_serial! })}>{t('verify.btn')}</Button>
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-wrap items-center gap-3" data-testid="path-cert-available">
-                      <span className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">{t('pc.available')}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {pathFee > 0
-                            ? `${t('pc.feeLabel')} ${fmtMoney(pathFee, 'MZN')}`
-                            : t('pc.freeLabel')}
-                        </p>
-                      </div>
-                      {pathFee > 0 ? (
-                        <Button size="sm" className="shrink-0" onClick={() => setCertFor(p)} data-testid="path-cert-request">
-                          <Award className="w-4 h-4 mr-1.5" /> {t('pc.request')}
-                        </Button>
-                      ) : (
-                        <Button size="sm" className="shrink-0" disabled={certBusyId === p.id} onClick={() => void claimFreeCert(p)} data-testid="path-cert-claim">
-                          {certBusyId === p.id ? <Circle className="w-4 h-4 mr-1.5 animate-spin" /> : <Award className="w-4 h-4 mr-1.5" />} {t('pc.request')}
-                        </Button>
-                      )}
-                    </div>
+                {(p.progress || 0) >= 100 ? (
+                  <Badge className="rounded-full border-0 bg-emerald-700 text-white">{t('lp.done')}</Badge>
+                ) : p.next_course ? (
+                  <Button size="sm" className="rounded-full" onClick={() => navigate('student/learn', { course: p.next_course!.id })} data-testid="path-continue">
+                    {t('lp.continue')} <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                  </Button>
+                ) : null}
+              </div>
+              <Progress value={p.progress || 0} className="h-2" />
+              <div className="flex flex-wrap gap-1.5">
+                {(p.courses || []).map((c, i) => {
+                  const locked = !!(c as PathCourse & { locked?: boolean }).locked
+                  return (
+                  <button key={c.id}
+                    onClick={() => !locked && navigate('student/learn', { course: c.id })}
+                    disabled={locked}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs transition-colors ${locked ? 'border-border text-muted-foreground/60 cursor-not-allowed' : c.completed ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : c.enrolled ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+                    title={locked ? t('lp.lockHint') : c.title}>
+                    {locked ? <Lock className="h-3.5 w-3.5" /> : c.completed ? <CheckCircle2 className="h-3.5 w-3.5" /> : c.enrolled ? <Circle className="h-3.5 w-3.5" /> : <span className="font-semibold tnum">{i + 1}</span>}
+                    <span className="max-w-[180px] truncate">{c.title}</span>
+                  </button>
                   )
-                )}
-              </CardContent>
-            </Card>
+                })}
+              </div>
+              {/* v2.35: certificado da trilha — disponível quando TODOS os cursos estão concluídos */}
+              {done && (
+                issued ? (
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3" data-testid="path-cert-issued">
+                    <span className="seal h-9 w-9 shrink-0"><Award className="h-5 w-5" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t('pc.issued')}</p>
+                      <p className="font-mono text-xs text-muted-foreground" dir="ltr">{p.path_cert_serial}</p>
+                    </div>
+                    {/* v2.50 — S-5: QR aponta para /verify/<serial> */}
+                    {qrMap[p.path_cert_serial!] && (
+                      <img src={qrMap[p.path_cert_serial!]} alt={`QR ${p.path_cert_serial}`} className="h-16 w-16 shrink-0 rounded-lg bg-white p-1" />
+                    )}
+                    {/* v2.51 — T-3: PDF da trilha · v2.100: baixar PDF DIRECTO (serial no nome) */}
+                    <Button size="sm" variant="outline" className="shrink-0 rounded-full" disabled={pdfBusySerial === p.path_cert_serial}
+                      onClick={async () => {
+                        // v2.101: regra — «ao clicar em baixar, deve pedir idioma»
+                        const lang = await dlg.ask()
+                        if (!lang) return
+                        const serial = p.path_cert_serial!
+                        setPdfBusySerial(serial)
+                        try {
+                          const cert = await fetchCertForPdf(serial, 'path')
+                          // v2.125: na app o PDF vem da rota /api/certificates/pdf
+                          const { how } = await downloadCertPdfSmart(cert, lang)
+                          toast.success(how === 'web' ? t('pc.certDownloaded') : t('pc.certAppDl'))
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : t('c.error'))
+                        } finally {
+                          setPdfBusySerial(null)
+                        }
+                      }} data-testid="path-cert-pdf">
+                      <Download className="mr-1 h-3.5 w-3.5" /> PDF
+                    </Button>
+                    <Button size="sm" variant="outline" className="shrink-0 rounded-full" onClick={() => navigate('verify', { serial: p.path_cert_serial! })}>{t('verify.btn')}</Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[color:var(--gold)]/50 bg-[color:var(--gold)]/10 p-3" data-testid="path-cert-available">
+                    <span className="seal-outline h-9 w-9 shrink-0"><Award className="h-5 w-5" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">{t('pc.available')}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {pathFee > 0
+                          ? `${t('pc.feeLabel')} ${fmtMoney(pathFee, 'MZN')}`
+                          : t('pc.freeLabel')}
+                      </p>
+                    </div>
+                    {pathFee > 0 ? (
+                      <Button size="sm" className="shrink-0 rounded-full" onClick={() => setCertFor(p)} data-testid="path-cert-request">
+                        <Award className="mr-1.5 h-4 w-4" /> {t('pc.request')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" className="shrink-0 rounded-full" disabled={certBusyId === p.id} onClick={() => void claimFreeCert(p)} data-testid="path-cert-claim">
+                        {certBusyId === p.id ? <Circle className="mr-1.5 h-4 w-4 animate-spin" /> : <Award className="mr-1.5 h-4 w-4" />} {t('pc.request')}
+                      </Button>
+                    )}
+                  </div>
+                )
+              )}
+            </div>
             )
           })}
         </div>
@@ -614,51 +624,53 @@ export function PathsAdmin() {
   if (!paths) return <Loading />
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5" data-testid="admin-paths">
+    <div className="carsai-page-in mx-auto max-w-6xl space-y-5" data-testid="admin-paths">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{t('lp.adminTitle')} ({paths.length})</h1>
-          <p className="text-xs text-muted-foreground mt-1">{t('lp.adminHint')}</p>
+          <p className="eyebrow tnum">{paths.length}</p>
+          <h1 className="carsai-h2 mt-1.5 text-2xl">{t('lp.adminTitle')} ({paths.length})</h1>
+          <p className="mt-1 text-xs text-muted-foreground">{t('lp.adminHint')}</p>
         </div>
-        <Button size="sm" onClick={newPath} disabled={busy} data-testid="path-new"><Plus className="w-4 h-4 mr-1.5" /> {t('lp.newPath')}</Button>
+        <Button size="sm" className="rounded-full" onClick={newPath} disabled={busy} data-testid="path-new"><Plus className="mr-1.5 h-4 w-4" /> {t('lp.newPath')}</Button>
       </div>
 
-      <Card className="py-0 overflow-x-auto carsai-card-glow"><CardContent className="p-0">
+      {/* tabela ruled */}
+      <div className="paper-card overflow-x-auto rounded-2xl">
         <table className="w-full text-sm" data-testid="paths-table">
-          <thead><tr className="border-b bg-muted/50 text-left">
-            <th className="px-4 py-3 font-medium">{t('lp.titleCol')}</th>
-            <th className="px-4 py-3 font-medium">{t('c.level')}</th>
-            <th className="px-4 py-3 font-medium">{t('lp.courses')}</th>
-            <th className="px-4 py-3 font-medium">{t('lp.students')}</th>
-            <th className="px-4 py-3 font-medium">{t('c.status')}</th>
-            <th className="px-4 py-3 font-medium">{t('c.actions')}</th>
+          <thead><tr className="border-b bg-secondary/40 text-left">
+            <th className="eyebrow px-4 py-3 text-[10px]">{t('lp.titleCol')}</th>
+            <th className="eyebrow px-4 py-3 text-[10px]">{t('c.level')}</th>
+            <th className="eyebrow px-4 py-3 text-[10px]">{t('lp.courses')}</th>
+            <th className="eyebrow px-4 py-3 text-[10px]">{t('lp.students')}</th>
+            <th className="eyebrow px-4 py-3 text-[10px]">{t('c.status')}</th>
+            <th className="eyebrow px-4 py-3 text-[10px]">{t('c.actions')}</th>
           </tr></thead>
           <tbody>
             {paths.length === 0 ? (
               <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{t('lp.emptyHint')}</td></tr>
             ) : paths.map((p) => (
-              <tr key={p.id} className="border-b last:border-0 hover:bg-muted/30">
+              <tr key={p.id} className="border-b transition-colors last:border-0 hover:bg-secondary/30">
                 <td className="px-4 py-3 font-medium">{p.title}{p.is_featured ? ' ★' : ''}</td>
                 <td className="px-4 py-3">{t(`lv.${p.level || 'beginner'}`)}</td>
-                <td className="px-4 py-3">{p.n_courses ?? '—'}</td>
-                <td className="px-4 py-3">{p.students ?? '—'}</td>
-                <td className="px-4 py-3"><Badge variant={p.status === 'published' ? 'default' : 'secondary'} className={p.status === 'published' ? 'bg-emerald-600' : ''}>{t(`s.${p.status || 'draft'}`)}</Badge></td>
+                <td className="px-4 py-3 tnum">{p.n_courses ?? '—'}</td>
+                <td className="px-4 py-3 tnum">{p.students ?? '—'}</td>
+                <td className="px-4 py-3"><Badge variant={p.status === 'published' ? 'default' : 'secondary'} className={p.status === 'published' ? 'rounded-full bg-emerald-700' : 'rounded-full'}>{t(`s.${p.status || 'draft'}`)}</Badge></td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-1 flex-wrap">
-                    <Button size="sm" variant="outline" onClick={() => setEdit({ ...p })}>{t('c.edit')}</Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => removePath(p)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEdit({ ...p })}>{t('c.edit')}</Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full text-red-600" onClick={() => removePath(p)} aria-label={t('c.delete')}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </CardContent></Card>
+      </div>
 
       {/* dialog editar trilha */}
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
         <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>{t('lp.editPath')}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-display">{t('lp.editPath')}</DialogTitle></DialogHeader>
           {edit && (
             <div className="space-y-3">
               <div><Label>{t('lp.pathTitle')}</Label>
@@ -667,7 +679,7 @@ export function PathsAdmin() {
                 <Textarea rows={2} value={edit.short_description || ''} onChange={(e) => setEdit({ ...edit, short_description: e.target.value })} className="mt-1.5" /></div>
               <div><Label>{t('lp.pathDesc')}</Label>
                 <div className="mt-1.5"><RichEditor value={edit.description || ''} onChange={(v) => setEdit({ ...edit, description: v })} variant="full" /></div></div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div><Label>{t('lp.pathLevel')}</Label>
                   <Select value={edit.level || 'beginner'} onValueChange={(v) => setEdit({ ...edit, level: v })}>
                     <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
@@ -695,22 +707,22 @@ export function PathsAdmin() {
                     if (!f) return
                     try { setEdit({ ...edit, thumbnail_base64: await fileToBase64(f, 900) }) } catch { toast.error(t('c.error')) }
                   }} />
-                  <span className="text-xs px-3 py-1.5 rounded-md border cursor-pointer hover:bg-secondary">{t('lp.thumbnail')}</span>
+                  <span className="cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors hover:bg-secondary">{t('lp.thumbnail')}</span>
                 </label>
-                {edit.thumbnail_base64 ? <div className="w-16 h-10 rounded overflow-hidden bg-secondary"><B64Image src={edit.thumbnail_base64} alt="capa" className="w-full h-full object-cover" seed={edit.id} /></div> : null}
+                {edit.thumbnail_base64 ? <div className="h-10 w-16 overflow-hidden rounded-lg bg-secondary"><B64Image src={edit.thumbnail_base64} alt="capa" className="h-full w-full object-cover" seed={edit.id} /></div> : null}
               </div>
 
               {/* cursos da trilha */}
-              <div className="rounded-lg border p-3 space-y-2.5">
-                <p className="text-sm font-semibold">{t('lp.items')} ({items.length})</p>
-                <div className="space-y-1.5 max-h-52 overflow-y-auto">
-                  {items.length === 0 ? <p className="text-xs text-muted-foreground py-2">{t('lp.noItems')}</p> : items.map((c, i) => (
+              <div className="rounded-2xl border border-border p-3 space-y-2.5">
+                <p className="text-sm font-semibold tnum">{t('lp.items')} ({items.length})</p>
+                <div className="max-h-52 space-y-1.5 overflow-y-auto">
+                  {items.length === 0 ? <p className="py-2 text-xs text-muted-foreground">{t('lp.noItems')}</p> : items.map((c, i) => (
                     <div key={itemOf(c)} className="flex items-center gap-2 text-sm">
-                      <span className="w-6 h-6 rounded-full bg-secondary text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
-                      <span className="truncate flex-1">{c.title}</span>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0 || busy} onClick={() => moveItem(i, -1)} aria-label={t('lp.moveUp')}><ChevronUp className="w-4 h-4" /></Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === items.length - 1 || busy} onClick={() => moveItem(i, 1)} aria-label={t('lp.moveDown')}><ChevronDown className="w-4 h-4" /></Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" disabled={busy} onClick={() => removeItem(c)} aria-label={t('c.delete')}><Trash2 className="w-4 h-4" /></Button>
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold tnum">{i + 1}</span>
+                      <span className="flex-1 truncate">{c.title}</span>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" disabled={i === 0 || busy} onClick={() => moveItem(i, -1)} aria-label={t('lp.moveUp')}><ChevronUp className="h-4 w-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" disabled={i === items.length - 1 || busy} onClick={() => moveItem(i, 1)} aria-label={t('lp.moveDown')}><ChevronDown className="h-4 w-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full text-red-600" disabled={busy} onClick={() => removeItem(c)} aria-label={t('c.delete')}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   ))}
                 </div>
@@ -721,11 +733,11 @@ export function PathsAdmin() {
                       {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Button size="sm" onClick={addItem} disabled={!addId || busy}><Plus className="w-4 h-4 mr-1" /> {t('c.add')}</Button>
+                  <Button size="sm" className="rounded-full" onClick={addItem} disabled={!addId || busy}><Plus className="mr-1 h-4 w-4" /> {t('c.add')}</Button>
                 </div>
               </div>
 
-              <Button className="w-full" onClick={savePath} disabled={busy} data-testid="path-save">{t('c.save')}</Button>
+              <Button className="w-full rounded-full" onClick={savePath} disabled={busy} data-testid="path-save">{t('c.save')}</Button>
             </div>
           )}
         </DialogContent>
@@ -802,10 +814,10 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
 
   if (notFound) {
     return (
-      <div className="max-w-xl mx-auto py-16 text-center space-y-3" data-testid="path-cert-print-notfound">
-        <Award className="w-12 h-12 mx-auto text-muted-foreground" />
-        <h1 className="text-xl font-bold">{t('pc.printNotFound')}</h1>
-        <p className="text-sm text-muted-foreground font-mono" dir="ltr">{serial}</p>
+      <div className="mx-auto max-w-xl space-y-3 py-16 text-center" data-testid="path-cert-print-notfound">
+        <span className="seal-outline mx-auto h-16 w-16"><Award className="h-7 w-7" /></span>
+        <h1 className="font-display text-xl font-bold">{t('pc.printNotFound')}</h1>
+        <p className="font-mono text-sm text-muted-foreground" dir="ltr">{serial}</p>
       </div>
     )
   }
@@ -839,32 +851,34 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
     window.print()
   }
   return (
-    <div className="max-w-4xl mx-auto space-y-4 py-6" data-testid="path-cert-print">
-      <div className="flex flex-wrap items-start justify-between gap-2 no-print">
-        <Button variant="outline" size="sm" onClick={() => window.history.back()}>
-          <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
+    <div className="mx-auto max-w-4xl space-y-4 py-6" data-testid="path-cert-print">
+      <div className="no-print flex flex-wrap items-start justify-between gap-2">
+        <Button variant="outline" size="sm" className="rounded-full" onClick={() => window.history.back()}>
+          <ArrowLeft className="mr-1.5 h-4 w-4" /> {t('c.back')}
         </Button>
         {/* regra de produto: botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
         <div className="flex flex-col items-end gap-2">
-          <Button onClick={downloadPdf} disabled={pdfBusy} data-testid="path-cert-pdf-btn">
-            <Download className="w-4 h-4 mr-1.5" /> {t('pc.downloadPdf')}
+          <Button className="rounded-full" onClick={downloadPdf} disabled={pdfBusy} data-testid="path-cert-pdf-btn">
+            <Download className="mr-1.5 h-4 w-4" /> {t('pc.downloadPdf')}
           </Button>
           {/* v2.104 (regra): imprimir SÓ para admin/instrutor — estudante baixa e guarda */}
           {canPrint && (
-            <Button variant="outline" onClick={printDoc} data-testid="path-cert-print-btn">
-              <Printer className="w-4 h-4 mr-1.5" /> {t('inv.print')}
+            <Button variant="outline" className="rounded-full" onClick={printDoc} data-testid="path-cert-print-btn">
+              <Printer className="mr-1.5 h-4 w-4" /> {t('inv.print')}
             </Button>
           )}
         </div>
       </div>
 
-      {/* v2.101: PRÉ-VISUALIZAÇÃO = PDF REAL (iframe). Fallback: cartão HTML */}
+      {/* v2.101: PRÉ-VISUALIZAÇÃO = PDF REAL (iframe). Fallback: cartão HTML.
+          O cartão imprimível mantém a paridade com o PDF (NÃO faz parte do
+          sistema de ecrã «SELO & ARCO» — é um documento de impressão). */}
       {canEmbedPdf() && pdfUrl ? (
-        <div className="rounded-2xl border-4 border-orange-500/70 bg-white shadow-xl overflow-hidden" data-testid="path-cert-pdf-preview">
-          <iframe ref={frameRef} title="Carsai LMS — Certificado" src={pdfUrl} className="block w-full aspect-[842/595]" />
+        <div className="overflow-hidden rounded-2xl border-4 border-primary/70 bg-white shadow-xl" data-testid="path-cert-pdf-preview">
+          <iframe ref={frameRef} title="Carsai LMS — Certificado" src={pdfUrl} className="block aspect-[842/595] w-full" />
         </div>
       ) : (
-      <div className="cert-print relative rounded-2xl border-2 border-orange-600/80 bg-white text-[#431407] shadow-xl overflow-hidden">
+      <div className="cert-print relative overflow-hidden rounded-2xl border-2 border-orange-600/80 bg-white text-[#431407] shadow-xl">
         {/* v2.131: MOLDURA MODERNA (paridade com o PDF) — anel laranja arredondado
             + filete dourado + quartos-de-disco nos cantos superiores */}
         <CertFrameOverlay />

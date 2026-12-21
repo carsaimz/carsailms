@@ -15,7 +15,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Printer, ArrowLeft, FileText, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
@@ -207,19 +206,19 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10" data-testid="invoice-page">
-      <div className="flex items-center justify-between gap-3 mb-6 print:hidden">
-        <Button variant="ghost" size="sm" className="-ml-2 shrink-0" onClick={() => navigate(profile.role === 'admin' ? 'admin/payments' : 'student/payments')}>
+    <div className="carsai-page-in max-w-3xl mx-auto px-4 py-10" data-testid="invoice-page">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 print:hidden">
+        <Button variant="ghost" size="sm" className="-ml-2 shrink-0 rounded-full" onClick={() => navigate(profile.role === 'admin' ? 'admin/payments' : 'student/payments')}>
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('c.back')}
         </Button>
         {/* v2.99: regra dregra — botões com texto > 1 palavra EMPILHADOS (1 acima do outro) */}
         <div className="flex flex-col items-end gap-2">
-          <Button size="sm" variant="outline" onClick={downloadPdf} disabled={pdfBusy} data-testid="invoice-download-pdf">
+          <Button size="sm" variant="outline" className="rounded-full" onClick={downloadPdf} disabled={pdfBusy} data-testid="invoice-download-pdf">
             <Download className="w-4 h-4 mr-2" /> {t('inv.downloadPdf')}
           </Button>
           {/* v2.104 (regra): IMPRIMIR fica para admin/outros — estudante baixa e guarda */}
           {profile?.role !== 'student' && (
-            <Button size="sm" onClick={printInvoice} data-testid="invoice-print">
+            <Button size="sm" className="rounded-full" onClick={printInvoice} data-testid="invoice-print">
               <Printer className="w-4 h-4 mr-2" /> {t('inv.print')}
             </Button>
           )}
@@ -233,8 +232,8 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           <iframe ref={frameRef} title="Carsai LMS — Factura" src={pdfUrl} className="block w-full aspect-[595/842]" />
         </div>
       ) : (
-      <Card className="py-0 print:border-0 print:shadow-none carsai-card-glow" id="inv-print">
-        <CardContent className="p-8 sm:p-10 relative">
+      <div className="paper-card print:border-0 print:shadow-none" id="inv-print">
+        <div className="p-8 sm:p-10 relative">
           {/* v2.100: marca d'água (logo preto e branco) + LOGO no cabeçalho */}
           <DocWatermark />
           <div className="relative space-y-8">
@@ -242,21 +241,21 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
               {/* v2.103 (regra): o emissor é sempre a PLATAFORMA — «Carsai LMS» */}
-              <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto rounded-lg shrink-0" />
+              <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto rounded-xl shrink-0" />
               <div>
-                <p className="text-2xl font-extrabold tracking-tight">Carsai LMS</p>
+                <p className="text-2xl font-extrabold tracking-tight font-display">Carsai LMS</p>
                 {data.org.address && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{data.org.address}</p>}
                 {data.org.nif && <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{t('inv.nif')}: {data.org.nif}</p>}
               </div>
             </div>
             <div className="text-right">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('inv.title')}</p>
-              <p className="text-xl font-bold font-mono mt-1" dir="ltr" data-testid="invoice-number">{inv.number}</p>
+              <p className="eyebrow">{t('inv.title')}</p>
+              <p className="stat-num text-xl mt-1 font-mono" dir="ltr" data-testid="invoice-number">{inv.number}</p>
               <p className="text-sm text-muted-foreground mt-1">{fmtDate(inv.created_at)}</p>
               {/* v2.99: tipo do documento visível (qualquer documento da plataforma tem tipo) */}
               <div className="mt-2 flex flex-col items-end gap-1.5">
-                <Badge variant="outline" className="text-[11px]" data-testid="invoice-type">{typeLabel}</Badge>
-                <Badge className="bg-emerald-600 text-white border-0 print:bg-emerald-600 print-keep-white">{t('inv.paid')}</Badge>
+                <Badge variant="outline" className="text-[11px] rounded-full" data-testid="invoice-type">{typeLabel}</Badge>
+                <Badge className="bg-emerald-600 text-white border-0 rounded-full print:bg-emerald-600 print-keep-white">{t('inv.paid')}</Badge>
               </div>
             </div>
           </div>
@@ -264,18 +263,18 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           {/* cliente + detalhes */}
           <div className="grid sm:grid-cols-2 gap-6">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">{t('inv.billedTo')}</p>
+              <p className="eyebrow mb-2">{t('inv.billedTo')}</p>
               <p className="font-semibold">{buyerName || '—'}</p>
               {buyerEmail && <p className="text-sm text-muted-foreground" dir="ltr">{buyerEmail}</p>}
             </div>
             <div className="sm:text-right">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">{t('inv.details')}</p>
+              <p className="eyebrow mb-2 sm:justify-end">{t('inv.details')}</p>
               <p className="text-sm">{t('inv.method')}: {method}</p>
               {reference && <p className="text-sm text-muted-foreground" dir="ltr">{t('st.reference')}: {reference}</p>}
             </div>
           </div>
 
-          {/* linha da factura */}
+          {/* linha da factura — tabela pautada */}
           <div className="rounded-xl border overflow-hidden">
             <table className="w-full text-sm">
               <thead>
@@ -287,24 +286,24 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
               <tbody>
                 <tr className="border-t">
                   <td className="p-3 font-medium">{itemTitle || '—'}</td>
-                  <td className="p-3 text-right font-semibold whitespace-nowrap" data-testid="invoice-amount">{fmtMoney(Number(inv.amount), inv.currency || 'MZN')}</td>
+                  <td className="p-3 text-right font-semibold whitespace-nowrap tnum" data-testid="invoice-amount">{fmtMoney(Number(inv.amount), inv.currency || 'MZN')}</td>
                 </tr>
                 {/* v2.23: breakdown do IVA quando a taxa está configurada */}
                 {taxRate > 0 && netAmount !== null && taxAmount !== null && (
                   <>
                     <tr className="border-t">
                       <td className="p-3 text-muted-foreground">{t('inv.subtotal')}</td>
-                      <td className="p-3 text-right whitespace-nowrap">{fmtMoney(netAmount, inv.currency || 'MZN')}</td>
+                      <td className="p-3 text-right whitespace-nowrap tnum">{fmtMoney(netAmount, inv.currency || 'MZN')}</td>
                     </tr>
                     <tr className="border-t">
                       <td className="p-3 text-muted-foreground" dir="ltr">{taxName} ({taxRate}%)</td>
-                      <td className="p-3 text-right whitespace-nowrap" data-testid="invoice-tax">{fmtMoney(taxAmount, inv.currency || 'MZN')}</td>
+                      <td className="p-3 text-right whitespace-nowrap tnum" data-testid="invoice-tax">{fmtMoney(taxAmount, inv.currency || 'MZN')}</td>
                     </tr>
                   </>
                 )}
                 <tr className="border-t bg-secondary/40">
                   <td className="p-3 font-bold">{t('inv.total')}</td>
-                  <td className="p-3 text-right font-bold whitespace-nowrap">{fmtMoney(Number(inv.amount), inv.currency || 'MZN')}</td>
+                  <td className="p-3 text-right font-bold whitespace-nowrap tnum">{fmtMoney(Number(inv.amount), inv.currency || 'MZN')}</td>
                 </tr>
               </tbody>
             </table>
@@ -314,8 +313,8 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
             <p className="text-xs text-muted-foreground text-center border-t pt-4 whitespace-pre-line">{data.org.footer_note}</p>
           )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
       )}
       {/* v2.101: diálogo do idioma do documento */}
       <DocLangDialog resolve={dlg.resolve} onClose={dlg.close} />

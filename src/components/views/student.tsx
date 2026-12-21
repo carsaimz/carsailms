@@ -26,6 +26,8 @@ import { toast } from 'sonner'
 // next/dist/compiled/buffer para o [app-client]).
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
+// v3.1 «SELO & ARCO»: motion com parcimónia (reveal ao entrar em vista)
+import { Reveal3D } from '@/components/motion'
 // v2.169 (EM): tipos de curso — a sequência/progresso muda em cursos «live»
 import { courseTypeOf, progressLessons } from '@/lib/live-course'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, youtubeEmbed, toUsd, fmtUsd } from '@/lib/client'
@@ -77,6 +79,29 @@ export function printPdfIframe(frame: HTMLIFrameElement | null): void {
 // v2.11: AreaShell movido para src/components/layout/area-shell.tsx (header+sidebar próprios por área)
 export { AreaShell } from '@/components/layout/area-shell'
 
+// ─── «SELO & ARCO»: primitivas locais de apresentação (só forma) ──
+
+/** Estado vazio com a assinatura da casa: SELO em contorno + título + texto muted. */
+function SealEmpty({ icon: Icon = BookOpen, title, action }: { icon?: React.ComponentType<{ className?: string }>; title: string; action?: React.ReactNode }) {
+  return (
+    <div className="carsai-surface rounded-2xl px-6 py-12 flex flex-col items-center text-center gap-3">
+      <span className="seal-outline w-14 h-14"><Icon className="w-6 h-6" /></span>
+      <p className="font-display text-lg font-bold">{title}</p>
+      {action}
+    </div>
+  )
+}
+
+/** Azulejo de estatística do painel — papel com número-herói serif (stat-num). */
+function DashStat({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: React.ReactNode }) {
+  return (
+    <div className="carsai-surface carsai-surface-hover rounded-2xl p-4 flex flex-col gap-1.5">
+      <span className="flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-muted-foreground"><Icon className="w-3.5 h-3.5 text-primary" /> {label}</span>
+      <p className="stat-num text-2xl leading-none">{value}</p>
+    </div>
+  )
+}
+
 // ─── Dashboard do estudante ──────────────────────────────────
 export function StudentDashboard() {
   const { t } = useI18n()
@@ -116,7 +141,7 @@ export function StudentDashboard() {
     api.view<{ target: number; done: number; week_start: string }>('study_week').then((r) => setWeek({ target: Number(r.data?.target || 0), done: Number(r.data?.done || 0) })).catch(() => setWeek(null))
   }, [profile])
 
-  if (!profile) return <Empty title="Sessão necessária" />
+  if (!profile) return <SealEmpty title="Sessão necessária" />
   if (!data) return <Loading />
 
   const active = data.courses.find((c) => !c.is_completed)
@@ -140,35 +165,39 @@ export function StudentDashboard() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="student-dashboard">
-      <div>
-        <h1 className="text-2xl font-bold">{t('st.dash')}</h1>
-        <p className="text-muted-foreground mt-1">{t('st.welcome')}, <span className="font-semibold text-foreground">{profile.full_name.split(' ')[0]}</span> 👋</p>
-      </div>
+    <div className="max-w-6xl mx-auto carsai-page-in space-y-6" data-testid="student-dashboard">
+      {/* cabeçalho editorial: sobretítulo + título serif */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="eyebrow">{t('st.welcome')}, <span className="text-foreground">{profile.full_name.split(' ')[0]}</span></p>
+          <h1 className="carsai-h2 mt-2">{t('st.dash')}</h1>
+        </div>
+      </header>
       {/* v2.47 (lote R): o cartão "Continuar" passou para o TOPO do painel —
           era a 3.ª secção (depois do anúncio e dos favoritos) e o botão de
           continuar ficava fora do campo de visão no celular */}
       {/* v3.0.0 fusão: textura capulana do redesign sobre o cartão original —
           só forma, cores continuam a ler as variáveis do tema */}
+      {/* «continuar a aprender» — cartão destaque em ARCO (topo de portal) */}
       {active && (
-        <Card className="py-0 overflow-hidden border-orange-500/30 carsai-pattern-bg carsai-card-glow" data-testid="continue-hero">
-          <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
-            <div className="sm:w-56 aspect-video sm:aspect-auto shrink-0">
+        <div className="arch-card overflow-hidden carsai-pattern-bg carsai-card-lift" data-testid="continue-hero">
+          <div className="relative z-10">
+            <div className="aspect-video overflow-hidden bg-secondary">
               <B64Image src={active.thumbnail_base64} alt={active.course_title || ''} seed={active.course_id} className="w-full h-full object-cover" />
             </div>
-            <div className="p-5 flex-1">
-              <p className="text-xs text-orange-600 font-semibold uppercase tracking-wide">{t('st.continueWhere')}</p>
-              <h3 className="font-semibold text-lg mt-1">{active.course_title}</h3>
-              <div className="flex items-center gap-3 mt-3">
+            <div className="p-5 sm:p-6 space-y-3">
+              <p className="eyebrow">{t('st.continueWhere')}</p>
+              <h3 className="font-display text-xl font-bold leading-snug">{active.course_title}</h3>
+              <div className="flex items-center gap-3">
                 <Progress value={active.progress} className="flex-1" />
-                <span className="text-sm font-semibold">{active.progress}%</span>
+                <span className="stat-num text-lg">{active.progress}%</span>
               </div>
-              <Button className="mt-4" onClick={() => navigate('student/learn', { course: active.course_id })}>
+              <Button className="mt-1 rounded-full" onClick={() => navigate('student/learn', { course: active.course_id })}>
                 <PlayCircle className="w-4 h-4 mr-2" /> {t('co.continueLearning')}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* v2.18: anúncio do painel do estudante (quando existir) */}
@@ -176,49 +205,51 @@ export function StudentDashboard() {
 
       {/* v2.50 — Backlog: recomendação "próximo curso" (só quando não há curso a meio) */}
       {/* v3.0.0 fusão: mesma textura capulana no cartão «próximo curso» */}
+      {/* recomendação «próximo curso» — mesma anatomia ARCO */}
       {!active && rec && (
-        <Card className="py-0 overflow-hidden border-sky-500/30 carsai-pattern-bg carsai-card-glow" data-testid="next-course-rec">
-          <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
-            <div className="sm:w-48 aspect-video sm:aspect-auto shrink-0">
+        <div className="arch-card overflow-hidden carsai-pattern-bg carsai-card-lift" data-testid="next-course-rec">
+          <div className="relative z-10">
+            <div className="aspect-video overflow-hidden bg-secondary">
               <B64Image src={rec.thumbnail_base64} alt={rec.title} seed={rec.id} className="w-full h-full object-cover" />
             </div>
-            <div className="p-5 flex-1">
-              <p className="text-xs text-sky-600 font-semibold uppercase tracking-wide flex items-center gap-1.5">
+            <div className="p-5 sm:p-6 space-y-2.5">
+              <p className="eyebrow">
                 <Lightbulb className="w-3.5 h-3.5" />
                 {rec.source === 'path' ? t('rec.fromPath').replace('{path}', rec.path_title || '') : rec.source === 'category' ? t('rec.fromCategory') : t('rec.forYou')}
               </p>
-              <h3 className="font-semibold text-lg mt-1">{rec.title}</h3>
-              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{rec.short_description}</p>
-              <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+              <h3 className="font-display text-xl font-bold leading-snug">{rec.title}</h3>
+              <p className="text-xs text-muted-foreground line-clamp-2">{rec.short_description}</p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <Badge variant="secondary" className="text-[10px]">{t(`lv.${rec.level}`, rec.level)}</Badge>
-                {rec.lesson_min > 0 && <span>{fmtMin(rec.lesson_min)}</span>}
+                {rec.lesson_min > 0 && <span className="tnum">{fmtMin(rec.lesson_min)}</span>}
                 <span className="font-semibold text-primary">{rec.is_free ? t('co.free') : fmtMoney(Number(rec.discount_price ?? (rec.price || 0)), 'MZN')}</span>
               </div>
-              <Button variant="outline" className="mt-3 border-sky-500/40" onClick={() => navigate('course', { id: rec.id })} data-testid="rec-open">
+              <Button variant="outline" className="mt-1 rounded-full" onClick={() => navigate('course', { id: rec.id })} data-testid="rec-open">
                 {t('rec.open')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* v2.47 (lote R): progresso GLOBAL — % de aulas concluídas em todos os cursos */}
+      {/* progresso GLOBAL — faixa contínua em TINTA (texto creme explícito) */}
       {totalLessons > 0 && (
-        <div className="rounded-xl border bg-card p-4 space-y-2" data-testid="global-progress">
+        <div className="carsai-strip px-5 sm:px-6 py-4 space-y-2" data-testid="global-progress">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <p className="text-sm font-semibold">{t('st.globalProgress')}</p>
-            <span className="text-sm font-bold text-orange-600">{globalPct}%</span>
+            <p className="text-[0.72rem] font-bold uppercase tracking-[0.14em] text-[color:var(--ink-muted)]">{t('st.globalProgress')}</p>
+            <span className="stat-num text-2xl text-[color:var(--ink-text)]">{globalPct}%</span>
           </div>
           <Progress value={globalPct} className="h-2" />
-          <p className="text-xs text-muted-foreground">{t('st.globalProgressHint').replace('{done}', String(doneLessons)).replace('{total}', String(totalLessons))}</p>
+          <p className="text-xs text-[color:var(--ink-muted)]">{t('st.globalProgressHint').replace('{done}', String(doneLessons)).replace('{total}', String(totalLessons))}</p>
         </div>
       )}
 
       {/* v2.52 — U-4: mapa de calor de estudo (dias activos nos últimos 35 dias, estilo GitHub) */}
       {heat && heat.total > 0 && (
-        <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="study-heatmap">
+        <div className="carsai-surface rounded-2xl p-5 space-y-3" data-testid="study-heatmap">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <p className="text-sm font-semibold flex items-center gap-1.5"><Flame className="w-4 h-4 text-orange-500" /> {t('hm.title')}</p>
+            <p className="eyebrow"><Flame className="w-3.5 h-3.5 text-primary" /> {t('hm.title')}</p>
             <span className="text-xs text-muted-foreground">{t('hm.hint').replace('{n}', String(heat.active_days))}</span>
           </div>
           <div className="grid grid-flow-col grid-rows-7 gap-[3px] w-max" data-testid="heatmap-grid">
@@ -226,16 +257,16 @@ export function StudentDashboard() {
               <span
                 key={d.date}
                 title={`${d.date}: ${d.count}`}
-                className={`w-3 h-3 rounded-[3px] ${d.count === 0 ? 'bg-secondary' : d.count < 2 ? 'bg-orange-500/30' : d.count < 4 ? 'bg-orange-500/60' : 'bg-orange-500'}`}
+                className={`w-3 h-3 rounded-[3px] ${d.count === 0 ? 'bg-secondary' : d.count < 2 ? 'bg-primary/25' : d.count < 4 ? 'bg-primary/55' : 'bg-primary'}`}
               />
             ))}
           </div>
           <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
             {t('hm.less')}
             <span className="w-2.5 h-2.5 rounded-[2px] bg-secondary inline-block" />
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-orange-500/30 inline-block" />
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-orange-500/60 inline-block" />
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-orange-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-primary/25 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-primary/55 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-primary inline-block" />
             {t('hm.more')}
           </p>
         </div>
@@ -243,9 +274,9 @@ export function StudentDashboard() {
 
       {/* v2.53 — V-2: meta semanal de estudo (objectivo definido pelo estudante,
           progresso da semana ao lado do mapa de calor) */}
-      <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="weekly-goal">
+      <div className="carsai-surface rounded-2xl p-5 space-y-3" data-testid="weekly-goal">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-sm font-semibold flex items-center gap-1.5"><Target className="w-4 h-4 text-sky-500" /> {t('wg.title')}</p>
+          <p className="eyebrow"><Target className="w-3.5 h-3.5 text-primary" /> {t('wg.title')}</p>
           {week && week.target > 0 && !editingGoal && (
             <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setGoalInput(String(week.target)); setEditingGoal(true) }}>
               <Pencil className="w-3 h-3 mr-1" /> {t('c.edit')}
@@ -266,11 +297,11 @@ export function StudentDashboard() {
               return (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-sm font-bold text-sky-600">{pct}%</span>
+                    <span className="stat-num text-xl text-primary">{pct}%</span>
                     <span className="text-xs text-muted-foreground">{t('wg.progress').replace('{done}', String(week.done)).replace('{target}', String(week.target))}</span>
                   </div>
                   <Progress value={pct} className="h-2" />
-                  {week.done >= week.target && <p className="text-xs font-semibold text-emerald-600">🎉 {t('wg.reached')}</p>}
+                  {week.done >= week.target && <p className="text-xs font-semibold text-emerald-600 flex items-center gap-1.5"><Trophy className="w-3.5 h-3.5" /> {t('wg.reached')}</p>}
                 </>
               )
             })()}
@@ -278,120 +309,115 @@ export function StudentDashboard() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />
-        <StatCard icon={CheckCircle2} label={t('st.completed')} value={data.completed} tone="green" />
-        <StatCard icon={Trophy} label={t('st.certs')} value={data.certificates} tone="amber" />
-        <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
-        {points !== null && <StatCard icon={Star} label={t('gm.myPoints')} value={points} tone="amber" />}
-      </div>
+      {/* grelha de stats — papel com número-herói serif */}
+      <Reveal3D preset="rise" once className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <DashStat icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} />
+        <DashStat icon={CheckCircle2} label={t('st.completed')} value={data.completed} />
+        <DashStat icon={Trophy} label={t('st.certs')} value={data.certificates} />
+        <DashStat icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} />
+        {points !== null && <DashStat icon={Star} label={t('gm.myPoints')} value={points} />}
+      </Reveal3D>
 
       {/* v2.144 (AY): carteirinha digital do membro */}
       <MemberCardTeaser />
 
       {/* v2.26: favoritos (wishlist) */}
       {favs.length > 0 && (
-        <div data-testid="student-favorites">
-          <h2 className="font-semibold text-lg mb-3 flex items-center gap-2"><Heart className="w-5 h-5 text-rose-600 fill-rose-600" /> {t('st.favorites')}</h2>
+        <section data-testid="student-favorites">
+          <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><Heart className="w-5 h-5 text-primary fill-primary" /> {t('st.favorites')}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {favs.map((f) => f.course ? (
-              <Card key={f.id} className="py-0 carsai-card-glow">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-medium text-sm line-clamp-2 flex-1 min-w-0">{f.course.title}</p>
-                    <button
-                      aria-label={t('co.unfaved')}
-                      className="shrink-0 p-1 rounded-full hover:bg-secondary"
-                      onClick={async () => {
-                        try {
-                          await api.data({ op: 'delete', table: 'course_wishlist', filters: [{ op: 'eq', col: 'id', val: f.id }] })
-                          setFavs((fs) => fs.filter((x) => x.id !== f.id))
-                        } catch { /* silencioso */ }
-                      }}
-                    >
-                      <Heart className="w-4 h-4 fill-rose-600 text-rose-600" />
-                    </button>
-                  </div>
-                  <p className="text-sm font-semibold text-primary mt-1.5" dir="ltr">
-                    {f.course.is_free ? t('co.free') : fmtMoney(Number(f.course.discount_price ?? (f.course.price || 0)), f.course.currency || 'MZN')}
-                  </p>
-                  <Button size="sm" variant="outline" className="mt-2.5 w-full" onClick={() => navigate('course', { id: f.course_id })}>
-                    {t('co.viewCourse')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                  </Button>
-                </CardContent>
-              </Card>
+              <div key={f.id} className="carsai-surface carsai-surface-hover rounded-2xl p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-medium text-sm line-clamp-2 flex-1 min-w-0">{f.course.title}</p>
+                  <button
+                    aria-label={t('co.unfaved')}
+                    className="shrink-0 p-1 rounded-full hover:bg-secondary"
+                    onClick={async () => {
+                      try {
+                        await api.data({ op: 'delete', table: 'course_wishlist', filters: [{ op: 'eq', col: 'id', val: f.id }] })
+                        setFavs((fs) => fs.filter((x) => x.id !== f.id))
+                      } catch { /* silencioso */ }
+                    }}
+                  >
+                    <Heart className="w-4 h-4 fill-primary text-primary" />
+                  </button>
+                </div>
+                <p className="text-sm font-semibold text-primary mt-1.5 tnum" dir="ltr">
+                  {f.course.is_free ? t('co.free') : fmtMoney(Number(f.course.discount_price ?? (f.course.price || 0)), f.course.currency || 'MZN')}
+                </p>
+                <Button size="sm" variant="outline" className="mt-2.5 w-full rounded-full" onClick={() => navigate('course', { id: f.course_id })}>
+                  {t('co.viewCourse')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </Button>
+              </div>
             ) : null)}
           </div>
-        </div>
+        </section>
       )}
 
       {/* v2.14: sugestões proactivas com base nos dados reais da conta
           (v2.47: o cartão "continuar" saiu daqui — virou herói no topo) */}
       {((points !== null && nextMilestone) || data.courses.length === 0 || deadlines.length > 0) && (
-        <div>
-          <h2 className="font-semibold text-lg mb-3">{t('st.sugTitle')}</h2>
+        <section>
+          <h2 className="text-xl font-bold mb-4">{t('st.sugTitle')}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="student-suggestions">
             {points !== null && nextMilestone && (
               <button onClick={() => navigate('student/leaderboard')}
-                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
-                <p className="flex items-center gap-2 text-xs font-semibold text-amber-600 uppercase tracking-wide">
-                  <Star className="w-4 h-4" /> {t('st.sugPoints')}
-                </p>
-                <p className="font-medium mt-1.5">{points} → {nextMilestone} pts</p>
+                className="carsai-surface carsai-surface-hover rounded-2xl p-4 text-left">
+                <p className="eyebrow"><Star className="w-4 h-4 text-[color:var(--gold)]" /> {t('st.sugPoints')}</p>
+                <p className="font-display font-bold mt-2">{points} → {nextMilestone} pts</p>
                 <p className="text-xs text-muted-foreground mt-1.5">{t('st.sugMilestone')} <b className="text-foreground">{nextMilestone - points}</b> {t('st.sugMilestoneLeft')}</p>
               </button>
             )}
             {data.courses.length === 0 && (
               <button onClick={() => navigate('courses')}
-                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
-                <p className="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wide">
-                  <BookOpen className="w-4 h-4" /> {t('st.sugExplore')}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1.5">{t('st.sugExploreSub')}</p>
+                className="carsai-surface carsai-surface-hover rounded-2xl p-4 text-left">
+                <p className="eyebrow"><BookOpen className="w-4 h-4 text-primary" /> {t('st.sugExplore')}</p>
+                <p className="text-xs text-muted-foreground mt-2">{t('st.sugExploreSub')}</p>
               </button>
             )}
             {deadlines.map((d, idx) => (
               <button key={`${d.kind}-${d.lesson_id}-${idx}`} onClick={() => navigate('student/learn', { course: d.course_id })}
-                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
-                <p className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wide ${d.kind === 'live' ? 'text-violet-600' : 'text-rose-600'}`}>
+                className="carsai-surface carsai-surface-hover rounded-2xl p-4 text-left">
+                <p className="eyebrow">
                   {d.kind === 'live' ? <><Radio className="w-4 h-4" /> {t('st.sugLive')}</> : <><CalendarClock className="w-4 h-4" /> {t('st.sugDue')}</>}
                 </p>
-                <p className="font-medium mt-1.5 line-clamp-1">{d.title}</p>
+                <p className="font-medium mt-2 line-clamp-1">{d.title}</p>
                 <p className="text-xs text-muted-foreground mt-1.5">{fmtDateTime(d.at)} · {d.course_title}</p>
               </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      <div>
-        <h2 className="font-semibold text-lg mb-3">{t('n.myCourses')}</h2>
+      <section>
+        <h2 className="text-xl font-bold mb-4">{t('n.myCourses')}</h2>
         {/* v3.0.0 fusão: elevação de cartão do redesign (carsai-card-lift)
             substitui o hover cinza — a sombra/borda pintam-se da primária
             do tema, sem cores novas (política v3.0.0) */}
         {data.courses.length === 0 ? (
-          <Empty icon={BookOpen} title={t('c.noData')}
-            action={<Button onClick={() => navigate('courses')}>{t('co.browseTitle')}</Button>} />
+          <SealEmpty icon={BookOpen} title={t('c.noData')}
+            action={<Button className="rounded-full" onClick={() => navigate('courses')}>{t('co.browseTitle')}</Button>} />
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {data.courses.map((e) => (
-              <Card key={e.id} className="py-0 overflow-hidden cursor-pointer carsai-card-lift" onClick={() => navigate('student/learn', { course: e.course_id })}>
-                <div className="aspect-video overflow-hidden">
+              <article key={e.id} className="carsai-surface carsai-card-lift rounded-2xl overflow-hidden cursor-pointer" onClick={() => navigate('student/learn', { course: e.course_id })}>
+                <div className="aspect-video overflow-hidden bg-secondary">
                   <B64Image src={e.thumbnail_base64} alt={e.course_title || ''} seed={e.course_id} className="w-full h-full object-cover" />
                 </div>
-                <CardContent className="p-4">
-                  <h3 className="font-medium line-clamp-1">{e.course_title}</h3>
+                <div className="p-4">
+                  <h3 className="font-semibold line-clamp-1">{e.course_title}</h3>
                   <div className="flex items-center gap-2 mt-2">
                     <Progress value={e.progress} className="flex-1 h-2" />
-                    <span className="text-xs font-semibold">{e.progress}%</span>
+                    <span className="text-xs font-semibold tnum">{e.progress}%</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2">{e.completed_lessons || 0}/{e.total_lessons || 0} {t('co.lessonsCount')} · {t(`lv.${e.level || 'beginner'}`)}</p>
-                </CardContent>
-              </Card>
+                  <p className="text-xs text-muted-foreground mt-2 tnum">{e.completed_lessons || 0}/{e.total_lessons || 0} {t('co.lessonsCount')} · {t(`lv.${e.level || 'beginner'}`)}</p>
+                </div>
+              </article>
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   )
 }
@@ -630,7 +656,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     if (!enrollDone || !certTestRule.met || certAutoTried.current) return
     certAutoTried.current = true
     api.data({ op: 'insert', table: 'certificates', payload: { user_id: profile.id, course_id: courseId } })
-      .then(() => { setHasCert(true); toast.success('🎓 ' + t('co.certIncluded')) })
+      .then(() => { setHasCert(true); toast.success(t('co.certIncluded')) })
       .catch(() => { certAutoTried.current = false })
   }, [profile, courseId, certFee, hasCert, enrollDone, certTestRule.met, t])
 
@@ -797,10 +823,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
           try {
             await api.data({ op: 'insert', table: 'certificates', payload: { user_id: profile.id, course_id: data.course.id } })
             setHasCert(true)
-            toast.success('🎓 ' + t('co.certIncluded') + ' — ' + t('st.completed') + ' 100%!')
+            toast.success(t('co.certIncluded') + ' — ' + t('st.completed') + ' 100%!')
           } catch { /* pode já existir */ }
         } else {
-          toast.success('🎓 ' + t('st.completed') + ' 100%!' + (certTestRule.met ? ' ' + t('cert.completedHint') : ''))
+          toast.success(t('st.completed') + ' 100%!' + (certTestRule.met ? ' ' + t('cert.completedHint') : ''))
         }
       } else toast.success(t('st.completedLesson'))
       const r = await api.view<NonNullable<typeof data>>('course_learn', { course_id: courseId })
@@ -877,9 +903,9 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAsgBusy(false) }
   }
 
-  if (!profile) return <Empty title="Sessão necessária" />
+  if (!profile) return <SealEmpty title="Sessão necessária" />
   if (!data) return <Loading />
-  if (!lesson) return <Empty icon={BookOpen} title={t('c.noData')} />
+  if (!lesson) return <SealEmpty icon={BookOpen} title={t('c.noData')} />
 
   const doneSet = new Set(data.completed)
   // v2.161 (DV): em cursos PADRÃO as aulas ao vivo ficam FORA da lista e da
@@ -956,7 +982,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       {quiz && !quizResult && (
         <div className="space-y-5" data-testid="quiz">
           <div>
-            <Badge className="bg-orange-500/10 text-orange-600 border-orange-500/30"><HelpCircle className="w-3 h-3 mr-1" />{t('n.quizzes')}</Badge>
+            <Badge className="bg-primary/10 text-primary border-primary/30"><HelpCircle className="w-3 h-3 mr-1" />{t('n.quizzes')}</Badge>
             <h2 className="text-lg font-bold mt-2">{quiz.quiz.title}</h2>
             <p className="text-xs text-muted-foreground mt-1">{t('st.minRequired')}: {quiz.quiz.passing_score}%{quiz.quiz.time_limit ? ` · ${quiz.quiz.time_limit} min` : ''}</p>
           </div>
@@ -1011,35 +1037,35 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   )
 
   return (
-    <div className="max-w-6xl mx-auto">
-      {/* topo */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div>
-          <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate('student/dashboard')}>
+    <div className="max-w-6xl mx-auto carsai-page-in">
+      {/* topo editorial */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div className="min-w-0">
+          <button className="carsai-underline text-sm text-muted-foreground hover:text-foreground flex items-center gap-1.5" onClick={() => navigate('student/dashboard')}>
             <ArrowLeft className="w-4 h-4" /> {t('n.myCourses')}
           </button>
-          <h1 className="text-xl font-bold mt-1 flex items-center gap-2 flex-wrap">
+          <h1 className="text-2xl font-bold mt-1.5 flex items-center gap-2 flex-wrap">
             {data.course.title}
             {/* v2.169 (EM): o tipo fica à vista no classroom */}
             {isLiveCourse && <Badge className="bg-violet-600 text-white text-[10px] gap-1"><Radio className="w-3 h-3" />{t('cty.liveBadge')}</Badge>}
           </h1>
           {isLiveCourse && <p className="text-[11px] text-muted-foreground mt-1">{t('cty.learnNote')}</p>}
-          <div className="flex items-center gap-2 mt-1 w-64">
+          <div className="flex items-center gap-3 mt-2 max-w-md">
             <Progress value={Math.round((doneSeqCount / Math.max(1, seqLessons.length)) * 100)} className="flex-1 h-2" />
-            <span className="text-xs font-semibold">{Math.round((doneSeqCount / Math.max(1, seqLessons.length)) * 100)}%</span>
+            <span className="text-xs font-bold tnum text-primary">{Math.round((doneSeqCount / Math.max(1, seqLessons.length)) * 100)}%</span>
           </div>
         </div>
       </div>
 
       {/* v2.33: certificado — curso concluído a 100% */}
       {enrollDone && hasCert && (
-        <div className="mb-5 rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="cert-issued">
+        <div className="mb-5 carsai-surface rounded-2xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="cert-issued">
           <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-2"><Award className="w-4 h-4" /> {t('cert.issued')}</p>
           <Button size="sm" variant="outline" onClick={() => navigate('student/profile')}>{t('cert.viewProfile')}</Button>
         </div>
       )}
       {enrollDone && !hasCert && (certFee > 0 || !certTestRule.met) && (
-        <div className="mb-5 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="cert-cta">
+        <div className="mb-5 carsai-surface rounded-2xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="cert-cta">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></div>
             <div className="min-w-0">
@@ -1063,13 +1089,13 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
       <div className="grid lg:grid-cols-4 gap-6">
         {/* player */}
         <div className="lg:col-span-3 space-y-5">
-          <Card className="py-0 overflow-hidden carsai-card-glow" data-testid={courseQuizOpen ? 'quiz-player' : 'lesson-player'}>
+          <Card className="py-0 overflow-hidden carsai-panel" data-testid={courseQuizOpen ? 'quiz-player' : 'lesson-player'}>
             <CardContent className="p-0">
               {/* v2.117: teste do curso aberto → o card mostra SÓ o runner do teste */}
               {/* v2.140 (AO): aula ainda fechada pela liberação programada — o card mostra só o aviso com a data de abertura */}
               {courseQuizOpen ? courseQuizPane : dripLockedHere ? (
                 <div className="p-8 text-center space-y-3" data-testid="drip-locked">
-                  <Lock className="w-10 h-10 text-muted-foreground/50 mx-auto" />
+                  <span className="seal-outline w-14 h-14 mx-auto"><Lock className="w-6 h-6" /></span>
                   <p className="font-semibold text-lg">{t('st.dripLocked')}</p>
                   <p className="text-sm text-muted-foreground">{t('st.dripOpensOn').replace('{d}', dripHereDate)}</p>
                   <p className="text-xs text-muted-foreground">{t('st.dripDesc')}</p>
@@ -1136,7 +1162,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                     <span className="inline-flex items-center gap-1 text-muted-foreground mx-1"><Gauge className="w-3.5 h-3.5" /> {t('st.speed')}</span>
                     {[0.75, 1, 1.25, 1.5, 2].map((r) => (
                       <button key={r} onClick={() => setDirectRate(r)}
-                        className={`px-2 py-0.5 rounded-md font-medium transition-colors ${rate === r ? 'bg-orange-500 text-white' : 'bg-muted hover:bg-secondary'}`}>
+                        className={`px-2 py-0.5 rounded-md font-medium transition-colors ${rate === r ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-secondary'}`}>
                         {r}×
                       </button>
                     ))}
@@ -1162,14 +1188,14 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   <span className="text-muted-foreground mr-1">{t('st.speed')}</span>
                   {[0.75, 1, 1.25, 1.5, 2].map((r) => (
                     <button key={r} onClick={() => setSpeed(r)}
-                      className={`px-2 py-0.5 rounded-md font-medium transition-colors ${rate === r ? 'bg-orange-500 text-white' : 'bg-muted hover:bg-secondary'}`}>
+                      className={`px-2 py-0.5 rounded-md font-medium transition-colors ${rate === r ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-secondary'}`}>
                       {r}×
                     </button>
                   ))}
                 </div>
               )}
               {lesson.lesson_type === 'video' && !lesson.video_url && (
-                <div className="aspect-video flex items-center justify-center bg-stone-900 text-stone-400 text-sm">Vídeo em preparação…</div>
+                <div className="aspect-video flex items-center justify-center bg-[color:var(--ink)] text-[color:var(--ink-muted)] text-sm">Vídeo em preparação…</div>
               )}
               {lesson.lesson_type === 'pdf' && (
                 <>
@@ -1228,7 +1254,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               {lesson.lesson_type === 'assignment' && (
                 <div className="p-6 space-y-4" data-testid="assignment-panel">
                   <div>
-                    <Badge className="bg-orange-500/10 text-orange-600 border-orange-500/30"><ClipboardList className="w-3 h-3 mr-1" />{t('lty.assignment')}</Badge>
+                    <Badge className="bg-primary/10 text-primary border-primary/30"><ClipboardList className="w-3 h-3 mr-1" />{t('lty.assignment')}</Badge>
                     <h2 className="text-lg font-bold mt-2">{asg?.assignment.title || lesson.title}</h2>
                     {/* v2.117: duração do trabalho — abre em (quando definido) */}
                     {asg?.assignment.opens_at && (
@@ -1286,8 +1312,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                       <Label>{asg.submission ? t('asg.resubmit') : t('asg.submitWork')}</Label>
                       <RichEditor value={asgBody} onChange={setAsgBody} variant="standard" />
                       <div className="flex flex-wrap items-center gap-2">
-                        <label className="flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer hover:bg-secondary/50 text-sm">
-                          <Upload className="w-4 h-4" /><span className="truncate">{asgFile ? '✓ ' + t('asg.fileReady') : t('asg.attachFile')}</span>
+                        <label className="flex items-center gap-2 border rounded-xl px-3 py-2 cursor-pointer hover:bg-secondary/50 text-sm">
+                          {asgFile ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Upload className="w-4 h-4" />}<span className="truncate">{asgFile ? t('asg.fileReady') : t('asg.attachFile')}</span>
                           <input type="file" accept="application/pdf,image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setAsgFile(await fileToBase64(f)) }} />
                         </label>
                         {asgFile && <Button type="button" variant="ghost" size="sm" className="text-rose-600 h-8" onClick={() => setAsgFile(null)}><Trash2 className="w-3.5 h-3.5 mr-1" />{t('c.delete')}</Button>}
@@ -1305,7 +1331,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               {lesson.lesson_type === 'live' && (
                 <div className="p-6 space-y-4" data-testid="live-panel">
                   <div>
-                    <Badge className={liveState === 'ongoing' ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : 'bg-orange-500/10 text-orange-600 border-orange-500/30'}>
+                    <Badge className={liveState === 'ongoing' ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : 'bg-primary/10 text-primary border-primary/30'}>
                       <Radio className="w-3 h-3 mr-1" />{t('lty.live')}
                     </Badge>
                     <h2 className="text-lg font-bold mt-2">{lesson.title}</h2>
@@ -1318,8 +1344,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                     return (
                       <div className="border rounded-xl p-5 text-center bg-secondary/30">
                         <p className="text-sm text-muted-foreground">{t('live.startsIn')}</p>
-                        <p className="text-3xl font-bold mt-1 tabular-nums" dir="ltr">{when}</p>
-                        {calUrl && <a href={calUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline mt-3"><CalendarClock className="w-3.5 h-3.5" /> {t('live.calendar')}</a>}
+                        <p className="stat-num text-3xl mt-1" dir="ltr">{when}</p>
+                        {calUrl && <a href={calUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline mt-3"><CalendarClock className="w-3.5 h-3.5" /> {t('live.calendar')}</a>}
                       </div>
                     )
                   })()}
@@ -1348,7 +1374,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
 
           {/* v2.117: os blocos abaixo são da AULA — escondidos enquanto um teste do curso está aberto */}
           {!courseQuizOpen && (<>
-          {/* v2.52 — U-3: avaliação rápida da aula (👍/👎) */}
+          {/* v2.52 — U-3: avaliação rápida da aula (gosto/não gosto) */}
           <LessonRating courseId={courseId || ''} lessonId={lesson.id} />
 
           {/* v2.50 — S-1 + S-2: dúvidas da aula (comunidade) + caderno privado */}
@@ -1405,9 +1431,9 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
 
         {/* lista de aulas */}
         <div className="lg:col-span-1">
-          <Card className="py-0 lg:sticky lg:top-24 carsai-card-glow">
+          <Card className="py-0 lg:sticky lg:top-24 carsai-surface">
             <CardContent className="p-3">
-              <p className="text-xs font-semibold text-muted-foreground uppercase px-2 py-1.5">{t('co.curriculum')}</p>
+              <p className="eyebrow px-2 py-1.5">{t('co.curriculum')}</p>
               <div className="space-y-1 max-h-[60vh] overflow-y-auto">
                 {seqLessons.map((l, i) => {
                   const isLocked = locked.has(l.id)
@@ -1422,7 +1448,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                         const grp = seqLessons.filter((x) => (x.module_name || '').trim() === mod)
                         const doneN = grp.filter((x) => doneSet.has(x.id)).length
                         return (
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600/90 px-2.5 pt-2 pb-0.5 flex items-center gap-1.5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-primary/90 px-2.5 pt-2 pb-0.5 flex items-center gap-1.5">
                             <BookOpen className="w-3 h-3 shrink-0" /> <span className="truncate">{mod}</span>
                             <span className="ml-auto shrink-0 text-[9px] font-medium text-muted-foreground" data-testid="module-progress">{doneN}/{grp.length}</span>
                           </p>
@@ -1430,7 +1456,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                       })()}
                     <button onClick={() => { if (!isLocked) { setCurrentId(l.id); setCourseQuizOpen(null) } }} disabled={isLocked}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
-                        l.id === currentId ? 'bg-orange-500/10 text-orange-600 font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
+                        l.id === currentId ? 'bg-primary/10 text-primary font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
                       title={isLocked ? (dripAt.has(l.id) ? t('st.dripOpensOn').replace('{d}', fmtDate(new Date(dripAt.get(l.id) as number).toISOString())) : t('lk.completeFirst')) : undefined}>
                       {isLocked
                         ? <Lock className="w-4 h-4 text-muted-foreground/60 shrink-0" />
@@ -1450,7 +1476,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                   «não apareciam em lugar nenhum» — agora aparecem aqui. */}
               {courseExtras.length > 0 && (
                 <div className="mt-3 pt-3 border-t space-y-1" data-testid="course-assessments">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600/90 px-2.5 pb-1 flex items-center gap-1.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-primary/90 px-2.5 pb-1 flex items-center gap-1.5">
                     <GraduationCap className="w-3 h-3 shrink-0" /> <span className="truncate">{t('qz.sectionTitle')}</span>
                   </p>
                   {courseExtras.map((q) => {
@@ -1465,7 +1491,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                     return (
                       <button key={q.id} onClick={() => { if (!isLocked) { openCourseQuiz(q); setCourseQuizOpen(q.id) } }} disabled={isLocked}
                         className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm transition-colors ${
-                          courseQuizOpen === q.id ? 'bg-orange-500/10 text-orange-600 font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
+                          courseQuizOpen === q.id ? 'bg-primary/10 text-primary font-medium' : isLocked ? 'opacity-55 cursor-not-allowed' : 'hover:bg-secondary'}`}
                         title={isLocked ? gateHint : undefined} data-testid={`course-quiz-${q.id}`}>
                         {isLocked
                           ? <Lock className="w-4 h-4 text-muted-foreground/60 shrink-0" />
@@ -1479,7 +1505,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                         </span>
                         {q.kind === 'final'
                           ? <GraduationCap className="w-3.5 h-3.5 text-rose-500/70 shrink-0" />
-                          : q.kind === 'periodic' ? <Repeat className="w-3.5 h-3.5 text-sky-500/70 shrink-0" /> : <HelpCircle className="w-3.5 h-3.5 text-orange-500/70 shrink-0" />}
+                          : q.kind === 'periodic' ? <Repeat className="w-3.5 h-3.5 text-sky-500/70 shrink-0" /> : <HelpCircle className="w-3.5 h-3.5 text-primary/70 shrink-0" />}
                       </button>
                     )
                   })}
@@ -1607,14 +1633,14 @@ export function CertificateDialog({ open, onClose, courseId, fee, title, pathId 
         ) : (
           <div className="space-y-4">
             {title && <p className="text-sm text-muted-foreground -mt-1 truncate">{title}</p>}
-            <div className="rounded-xl border bg-muted/40 p-3 text-center">
-              <p className="text-xs text-muted-foreground">{t('cert.feeLabel')}</p>
-              <p className="text-2xl font-bold text-primary" dir="ltr" data-testid="cert-fee">{fmtMoney(finalFee, 'MZN')}</p>
+            <div className="carsai-panel-ink rounded-2xl p-4 text-center space-y-0.5">
+              <p className="text-[0.72rem] font-bold uppercase tracking-[0.14em] text-[color:var(--ink-muted)]">{t('cert.feeLabel')}</p>
+              <p className="stat-num text-3xl text-[color:var(--ink-text)]" dir="ltr" data-testid="cert-fee">{fmtMoney(finalFee, 'MZN')}</p>
               {couponPct != null && couponPct > 0 && (
-                <p className="text-xs text-muted-foreground line-through" dir="ltr">{fmtMoney(fee, 'MZN')}</p>
+                <p className="text-xs text-[color:var(--ink-muted)] line-through" dir="ltr">{fmtMoney(fee, 'MZN')}</p>
               )}
               {autoMethods.some((m) => m.id === 'stripe' || m.id === 'paypal') && (
-                <p className="text-xs text-muted-foreground mt-1" dir="ltr">≈ {fmtUsd(toUsd(finalFee, usdRate))} USD ({usdRate} MT/USD)</p>
+                <p className="text-xs text-[color:var(--ink-muted)] mt-1" dir="ltr">≈ {fmtUsd(toUsd(finalFee, usdRate))} USD ({usdRate} MT/USD)</p>
               )}
             </div>
             {/* v2.50 — S-6: cupão de trilha (desconto no certificado da trilha) */}
@@ -1631,10 +1657,10 @@ export function CertificateDialog({ open, onClose, courseId, fee, title, pathId 
             )}
             {autoMethods.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('pay.autoTitle')}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{t('pay.autoTitle')}</p>
                 <div className="grid sm:grid-cols-2 gap-2">
                   {autoMethods.map((m) => (
-                    <Button key={m.id} variant="outline" size="sm" disabled={!!autoBusy} onClick={() => void payAuto(m.id)} data-testid={`cert-auto-${m.id}`}>
+                    <Button key={m.id} variant="outline" size="sm" className="rounded-full" disabled={!!autoBusy} onClick={() => void payAuto(m.id)} data-testid={`cert-auto-${m.id}`}>
                       {autoBusy === m.id ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5 mr-1.5" />} {m.name}
                     </Button>
                   ))}
@@ -1643,13 +1669,13 @@ export function CertificateDialog({ open, onClose, courseId, fee, title, pathId 
             )}
             {methods.length > 0 && (
               <div className="space-y-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('pay.manualTitle')}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{t('pay.manualTitle')}</p>
                 <Select value={method} onValueChange={setMethod}>
                   <SelectTrigger className="w-full"><SelectValue placeholder={t('st.selectMethod')} /></SelectTrigger>
                   <SelectContent>{methods.map((m) => <SelectItem key={m.name} value={m.name}>{m.name}</SelectItem>)}</SelectContent>
                 </Select>
                 {selMethod?.details && (
-                  <p className="text-xs bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 break-words">💡 {selMethod.details}</p>
+                  <p className="text-xs bg-primary/10 text-primary rounded-xl px-3 py-2 break-words flex items-start gap-1.5"><Lightbulb className="w-3.5 h-3.5 shrink-0 mt-px" /> {selMethod.details}</p>
                 )}
                 {selMethod?.currency === 'USD' && (
                   <p className="text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-lg px-3 py-2">
@@ -1657,13 +1683,13 @@ export function CertificateDialog({ open, onClose, courseId, fee, title, pathId 
                   </p>
                 )}
                 <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={`${t('st.reference')} (${t('c.optional')})`} />
-                <label className="flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
-                  <Upload className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{proof ? '✓ ' + t('asg.fileReady') : t('st.proofHint')}</span>
+                <label className="flex items-center gap-2 border rounded-xl px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+                  {proof ? <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" /> : <Upload className="w-4 h-4 shrink-0" />}
+                  <span className="truncate">{proof ? t('asg.fileReady') : t('st.proofHint')}</span>
                   <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
                     onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await fileToBase64(f, 800)) }} />
                 </label>
-                <Button className="w-full" onClick={submitManual} disabled={busy || !method || !proof} data-testid="cert-submit">
+                <Button className="w-full rounded-full" onClick={submitManual} disabled={busy || !method || !proof} data-testid="cert-submit">
                   {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />} {t('ck.sendPending')}
                 </Button>
               </div>
@@ -1856,7 +1882,7 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   }
 
   if (loading) return <Loading />
-  if (!course) return <Empty title={t('co.notFound')} action={<Button onClick={() => navigate('courses')}>{t('c.back')}</Button>} />
+  if (!course) return <SealEmpty title={t('co.notFound')} action={<Button className="rounded-full" onClick={() => navigate('courses')}>{t('c.back')}</Button>} />
 
   // já inscrito → estado de sucesso
   if (course.enrolled) {
@@ -1926,18 +1952,18 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6" data-testid="checkout">
+    <div className="max-w-4xl mx-auto carsai-page-in space-y-6" data-testid="checkout">
       <div>
-        <button className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1" onClick={() => navigate(`course/${course.slug || course.id}`)}>
+        <button className="carsai-underline text-sm text-muted-foreground hover:text-foreground flex items-center gap-1.5" onClick={() => navigate(`course/${course.slug || course.id}`)}>
           <ArrowLeft className="w-4 h-4" /> {t('ck.backToCourse')}
         </button>
-        <h1 className="text-2xl font-bold mt-1">{t('ck.title')}</h1>
+        <h1 className="carsai-h2 mt-1.5">{t('ck.title')}</h1>
       </div>
 
       <div className="grid lg:grid-cols-5 gap-6">
         {/* resumo do pedido */}
-        <Card className="py-0 lg:col-span-2 h-fit carsai-card-glow"><CardContent className="p-5">
-          <h2 className="font-semibold mb-4">{t('ck.summary')}</h2>
+        <Card className="py-0 lg:col-span-2 h-fit carsai-panel"><CardContent className="p-5">
+          <h2 className="eyebrow mb-4">{t('ck.summary')}</h2>
           <div className="flex gap-3">
             <B64Image src={course.thumbnail_base64} alt={course.title} seed={course.id} className="w-24 h-16 rounded-lg object-cover shrink-0" />
             <div className="min-w-0">
@@ -1945,15 +1971,15 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
               <p className="text-xs text-muted-foreground mt-1 truncate">{course.instructor_name}</p>
             </div>
           </div>
-          <div className="border-t mt-4 pt-4 space-y-2 text-sm">
-            <div className="flex justify-between gap-2"><span className="text-muted-foreground">{t('ck.subtotal')}</span><span className="line-through text-muted-foreground">{fmtMoney(basePrice, course.currency)}</span></div>
-            {meritPct > 0 && <div className="flex justify-between gap-2 text-emerald-600"><span>{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</span><span>−{meritPct}%</span></div>}
-            {couponInfo?.valid && <div className="flex justify-between gap-2 text-emerald-600"><span>{t('st.coupon')} {coupon.trim().toUpperCase()}</span><span>−{couponInfo.discount_percent}%</span></div>}
-            <div className="flex justify-between gap-2 font-bold text-base"><span>{t('ck.total')}</span><span data-testid="checkout-total">{fmtMoney(payableTotal, course.currency)}</span></div>
+          <div className="carsai-panel-ink rounded-2xl mt-4 p-4 space-y-2 text-sm">
+            <div className="flex justify-between gap-2"><span className="text-[color:var(--ink-muted)]">{t('ck.subtotal')}</span><span className="line-through text-[color:var(--ink-muted)]">{fmtMoney(basePrice, course.currency)}</span></div>
+            {meritPct > 0 && <div className="flex justify-between gap-2 text-emerald-400"><span>{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</span><span>−{meritPct}%</span></div>}
+            {couponInfo?.valid && <div className="flex justify-between gap-2 text-emerald-400"><span>{t('st.coupon')} {coupon.trim().toUpperCase()}</span><span>−{couponInfo.discount_percent}%</span></div>}
+            <div className="flex justify-between gap-2 font-bold text-base"><span className="text-[color:var(--ink-text)]">{t('ck.total')}</span><span className="stat-num text-[color:var(--ink-text)]" data-testid="checkout-total">{fmtMoney(payableTotal, course.currency)}</span></div>
             {showUsd && (
-              <div className="flex justify-between gap-2 text-muted-foreground" data-testid="checkout-usd">
+              <div className="flex justify-between gap-2 text-[color:var(--ink-muted)]" data-testid="checkout-usd">
                 <span>{t('ck.usdEquiv')}</span>
-                <span dir="ltr" className="font-semibold text-foreground">{fmtUsd(toUsd(payableTotal, usdRate))} <span className="text-xs font-normal">({usdRate} MT/USD)</span></span>
+                <span dir="ltr" className="font-semibold text-[color:var(--ink-text)]">{fmtUsd(toUsd(payableTotal, usdRate))} <span className="text-xs font-normal">({usdRate} MT/USD)</span></span>
               </div>
             )}
           </div>
@@ -1969,18 +1995,18 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
         </CardContent></Card>
 
         {/* métodos de pagamento */}
-        <Card className="py-0 lg:col-span-3 carsai-card-glow"><CardContent className="p-5">
-          <h2 className="font-semibold mb-1">{t('ck.method')}</h2>
+        <Card className="py-0 lg:col-span-3 carsai-panel"><CardContent className="p-5">
+          <h2 className="eyebrow mb-1">{t('ck.method')}</h2>
           <p className="text-xs text-muted-foreground mb-4 flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> {t('ck.secure')}</p>
 
           <div className="grid grid-cols-2 gap-2 mb-5">
             <button onClick={() => setTab('auto')} disabled={autoMethods.length === 0}
-              className={cn('rounded-xl border px-4 py-3 text-left text-sm transition-colors disabled:opacity-40', tab === 'auto' ? 'border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-400 font-semibold' : 'hover:bg-secondary')}>
+              className={cn('rounded-xl border px-4 py-3 text-left text-sm transition-colors disabled:opacity-40', tab === 'auto' ? 'border-primary bg-primary/10 text-primary font-semibold' : 'hover:bg-secondary')}>
               <span className="flex items-center gap-2"><Zap className="w-4 h-4" /> {t('pay.autoTitle')}</span>
               <span className="block text-[11px] text-muted-foreground mt-0.5">{t('ck.autoDesc')}</span>
             </button>
             <button onClick={() => setTab('manual')} disabled={methods.length === 0}
-              className={cn('rounded-xl border px-4 py-3 text-left text-sm transition-colors disabled:opacity-40', tab === 'manual' ? 'border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-400 font-semibold' : 'hover:bg-secondary')}>
+              className={cn('rounded-xl border px-4 py-3 text-left text-sm transition-colors disabled:opacity-40', tab === 'manual' ? 'border-primary bg-primary/10 text-primary font-semibold' : 'hover:bg-secondary')}>
               <span className="flex items-center gap-2"><Landmark className="w-4 h-4" /> {t('ck.manualTitle')}</span>
               <span className="block text-[11px] text-muted-foreground mt-0.5">{t('ck.manualDesc')}</span>
             </button>
@@ -1995,7 +2021,7 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
               )}
               <div className="grid sm:grid-cols-2 gap-2">
                 {autoMethods.map((m) => (
-                  <Button key={m.id} variant="outline" className="justify-start"
+                  <Button key={m.id} variant="outline" className="justify-start rounded-full"
                     disabled={autoBusy !== null || ((m.id === 'mpesa' || m.id === 'emola') && !phone.trim())}
                     onClick={() => void payAuto(m.id)} data-testid={`checkout-auto-${m.id}`}>
                     {autoBusy === m.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
@@ -2030,8 +2056,8 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
                 </Select>
               </div>
               {method && methods.find((m) => m.name === method)?.details && (
-                <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 break-words">
-                  💡 {methods.find((m) => m.name === method)?.details}
+                <p className="text-sm bg-primary/10 text-primary rounded-xl px-3 py-2 break-words flex items-start gap-1.5">
+                  <Lightbulb className="w-4 h-4 shrink-0 mt-px" /> {methods.find((m) => m.name === method)?.details}
                 </p>
               )}
               {method && methodCurrency(method) === 'USD' && (
@@ -2046,15 +2072,15 @@ export function CheckoutPage({ courseId }: { courseId?: string }) {
                 </div>
                 <div>
                   <Label>{t('st.uploadProof')}</Label>
-                  <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
-                    <Upload className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{proof ? '✓ ' + t('asg.fileReady') : t('st.proofHint')}</span>
+                  <label className="mt-1.5 flex items-center gap-2 border rounded-xl px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+                    {proof ? <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" /> : <Upload className="w-4 h-4 shrink-0" />}
+                    <span className="truncate">{proof ? t('asg.fileReady') : t('st.proofHint')}</span>
                     <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
                       onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await fileToBase64(f, 800)) }} />
                   </label>
                 </div>
               </div>
-              <Button className="w-full" onClick={submitManual} disabled={busy || !method || !proof} data-testid="checkout-manual-submit">
+              <Button className="w-full rounded-full" onClick={submitManual} disabled={busy || !method || !proof} data-testid="checkout-manual-submit">
                 {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
                 {t('ck.sendPending')}
               </Button>
@@ -2278,7 +2304,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) } finally { setAutoBusy(null) }
   }
 
-  if (!profile) return <Empty title="Sessão necessária" />
+  if (!profile) return <SealEmpty title="Sessão necessária" />
 
   const selCourse = courses.find((c) => c.id === sel)
 
@@ -2294,12 +2320,14 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="student-payments">
-      <h1 className="text-2xl font-bold">{t('st.myPayments')}</h1>
+    <div className="max-w-5xl mx-auto carsai-page-in space-y-6" data-testid="student-payments">
+      <div>
+        <h1 className="carsai-h2">{t('st.myPayments')}</h1>
+      </div>
 
       {/* novo pagamento */}
-      <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
-        <h2 className="font-semibold mb-4">{t('st.payFor')}</h2>
+      <Card className="py-0 carsai-panel"><CardContent className="p-6">
+        <h2 className="eyebrow mb-4">{t('st.payFor')}</h2>
         {/* v2.107: [&>*]:min-w-0 — células da grelha podem ENCOLHER (por omissão
             min-width:auto estica a coluna com títulos longos e o conteúdo SAI do
             cartão); SelectTrigger ganha w-full (a base é w-fit → esticava) */}
@@ -2324,8 +2352,8 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           </div>
         </div>
         {method && methods.find((m) => m.name === method)?.details && (
-          <p className="text-sm bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 mt-3 break-words">
-            💡 {methods.find((m) => m.name === method)?.details}
+          <p className="text-sm bg-primary/10 text-primary rounded-xl px-3 py-2 mt-3 break-words flex items-start gap-1.5">
+            <Lightbulb className="w-4 h-4 shrink-0 mt-px" /> {methods.find((m) => m.name === method)?.details}
           </p>
         )}
         {/* v2.33: método que cobra em USD — mostra o equivalente do curso escolhido */}
@@ -2339,7 +2367,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
             v2.107: o cartão respeita o LIMITE — só aparece quando AINDA há
             inscrições directas (VIP sem grant = 1; quota = quotaLeft) */}
         {((shopVip && vipLeft > 0) || hasQuota) && sel && (
-          <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="premium-included-card">
+          <div className="mt-4 carsai-surface rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="premium-included-card">
             <div className="min-w-0">
               <p className="text-sm font-semibold flex items-center gap-1.5"><Crown className="w-4 h-4 text-amber-500" /> {shopVip ? t('st.premiumIncluded') : t('st.quotaIncluded')}</p>
               <p className="text-xs text-muted-foreground mt-0.5">{shopVip ? String(t('st.premiumIncludedHint')).replace('{n}', String(vipLeft)) : String(t('st.quotaIncludedHint')).replace('{n}', String(quotaLeft))}</p>
@@ -2349,7 +2377,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
         )}
         {/* v2.46: cupão 100% — inscrição gratuita com factura a 0 */}
         {couponInfo?.valid && (couponInfo.final_amount ?? 0) <= 0 && sel && (
-          <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="coupon-free-card">
+          <div className="mt-4 carsai-surface rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="coupon-free-card">
             <div>
               <p className="text-sm font-semibold flex items-center gap-1.5"><TicketPercent className="w-4 h-4 text-emerald-600" /> {t('ck.couponFreeTitle')}</p>
               <p className="text-xs text-muted-foreground mt-0.5">{t('ck.couponFree')}</p>
@@ -2359,7 +2387,7 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
         )}
         {/* v2.23: bolsa por mérito aplicada automaticamente pelo servidor */}
         {meritInfo?.eligible && !isVip && (
-          <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex items-center gap-2" data-testid="merit-applied-card">
+          <div className="mt-4 carsai-surface rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex items-center gap-2" data-testid="merit-applied-card">
             <GraduationCap className="w-4 h-4 text-emerald-600 shrink-0" />
             <p className="text-sm text-emerald-700 dark:text-emerald-400">
               {meritInfo.kind === 'free'
@@ -2371,14 +2399,14 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
 
         {/* v2.18: métodos automáticos (confirmação instantânea via provedor) */}
         {autoMethods.length > 0 && (
-          <div className="mt-5 rounded-xl border p-4 space-y-3" data-testid="auto-methods">
+          <div className="mt-5 rounded-2xl border bg-secondary/30 p-4 space-y-3" data-testid="auto-methods">
             <div>
-              <p className="text-sm font-semibold flex items-center gap-1.5"><Zap className="w-4 h-4 text-amber-500" /> {t('pay.autoTitle')}</p>
+              <p className="eyebrow"><Zap className="w-3.5 h-3.5 text-primary" /> {t('pay.autoTitle')}</p>
               <p className="text-xs text-muted-foreground">{t('pay.autoHint')}</p>
             </div>
             <div className="grid sm:grid-cols-2 gap-2 [&>*]:min-w-0 [&>*]:w-full">
               {autoMethods.map((m) => (
-                <Button key={m.id} variant="outline" className="justify-start min-w-0"
+                <Button key={m.id} variant="outline" className="justify-start min-w-0 rounded-full"
                   disabled={!sel || autoBusy !== null || ((m.id === 'mpesa' || m.id === 'emola') && !phone.trim())}
                   onClick={() => void payAuto(m.id)} data-testid={`auto-pay-${m.id}`}>
                   {autoBusy === m.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
@@ -2427,15 +2455,15 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
           </div>
           <div>
             <Label>{t('st.uploadProof')}</Label>
-            <label className="mt-1.5 flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
-              <Upload className="w-4 h-4" />
-              <span className="truncate">{proof ? '✓ imagem carregada' : t('st.proofHint')}</span>
+            <label className="mt-1.5 flex items-center gap-2 border rounded-xl px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
+              {proof ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Upload className="w-4 h-4" />}
+              <span className="truncate">{proof ? t('asg.fileReady') : t('st.proofHint')}</span>
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
                 onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await fileToBase64(f, 800)) }} />
             </label>
           </div>
         </div>
-        <Button className="mt-4" onClick={submit} disabled={busy || !sel || !method || !proof} data-testid="payment-submit">
+        <Button className="mt-4 rounded-full" onClick={submit} disabled={busy || !sel || !method || !proof} data-testid="payment-submit">
           <Send className="w-4 h-4 mr-2" /> {t('st.sendPayment')}
         </Button>
       </CardContent></Card>
@@ -2443,26 +2471,26 @@ export function PaymentsPage({ courseId }: { courseId?: string }) {
       {/* histórico */}
       <div>
         <h2 className="font-semibold text-lg mb-3">{t('c.history') || 'Histórico'}</h2>
-        {!pays ? <Loading /> : pays.length === 0 ? <Empty icon={CreditCard} title={t('st.noPayments')} /> : (
-          <div className="space-y-3">
+        {!pays ? <Loading /> : pays.length === 0 ? <SealEmpty icon={CreditCard} title={t('st.noPayments')} /> : (
+          <div className="carsai-surface rounded-2xl divide-y overflow-hidden">
             {pays.map((p) => (
-              <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-4 flex flex-wrap items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><CreditCard className="w-5 h-5" /></div>
+              <div key={p.id} className="p-4 flex flex-wrap items-center gap-3">
+                <span className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0"><CreditCard className="w-5 h-5" /></span>
                 <div className="flex-1 min-w-40">
                   <p className="font-medium text-sm">{p.course_title || '—'}</p>
                   <p className="text-xs text-muted-foreground">{p.method} · {p.reference || '—'} · {fmtDate(p.created_at)}</p>
                 </div>
-                <span className="font-bold">{fmtMoney(p.amount, p.currency)}</span>
+                <span className="stat-num">{fmtMoney(p.amount, p.currency)}</span>
                 <Badge variant={p.status === 'approved' ? 'default' : p.status === 'pending' ? 'secondary' : 'destructive'}
                   className={p.status === 'approved' ? 'bg-emerald-600' : ''}>
                   {t(`s.${p.status}`)}
                 </Badge>
                 {p.status === 'approved' && invoiceMap[p.id] && (
-                  <Button size="sm" variant="outline" onClick={() => navigate('invoice', { id: invoiceMap[p.id] })} data-testid="invoice-open">
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate('invoice', { id: invoiceMap[p.id] })} data-testid="invoice-open">
                     <FileText className="w-3.5 h-3.5 mr-1.5" />{t('inv.open')}
                   </Button>
                 )}
-              </CardContent></Card>
+              </div>
             ))}
           </div>
         )}
@@ -2513,16 +2541,16 @@ export function MyGradesPage() {
   if (!rows) return <Loading />
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6" data-testid="student-grades">
+    <div className="max-w-4xl mx-auto carsai-page-in space-y-6" data-testid="student-grades">
       <div>
-        <h1 className="text-2xl font-bold">{t('mg.title')}</h1>
+        <h1 className="carsai-h2">{t('mg.title')}</h1>
         <p className="text-sm text-muted-foreground mt-1">{t('mg.sub')}</p>
       </div>
       {rows.length === 0 ? (
-        <Empty title={t('mg.empty')} />
+        <SealEmpty title={t('mg.empty')} />
       ) : (
         byCourse.map(([courseTitle, list]) => (
-          <div key={courseTitle} className="rounded-2xl border overflow-hidden">
+          <div key={courseTitle} className="carsai-surface rounded-2xl overflow-hidden">
             <div className="bg-secondary/40 px-4 py-2.5 flex items-center justify-between gap-2">
               <p className="font-semibold text-sm truncate">{courseTitle}</p>
               <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => navigate('student/learn', { course: list[0].course_id })}>
@@ -2541,7 +2569,7 @@ export function MyGradesPage() {
                       </p>
                     </div>
                     <Badge variant="outline" className={`text-[10px] shrink-0 ${kindTone(r.kind)}`}>{kindLabel(r.kind)}</Badge>
-                    <span className={`text-sm font-bold w-14 text-end ${pass ? 'text-emerald-600' : r.passing_score > 0 ? 'text-amber-600' : 'text-foreground'}`} data-testid="grade-best">
+                    <span className={`stat-num text-sm w-14 text-end ${pass ? 'text-emerald-600' : r.passing_score > 0 ? 'text-amber-600' : 'text-foreground'}`} data-testid="grade-best">
                       {String(Math.round(r.best)).replace('.', ',')}%
                     </span>
                     {r.passing_score > 0 ? (
@@ -2616,13 +2644,13 @@ export function CertificatesPage() {
     return () => { alive = false }
   }, [certs])
 
-  if (!profile) return <Empty title="Sessão necessária" />
+  if (!profile) return <SealEmpty title="Sessão necessária" />
   if (!certs) return <Loading />
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6" data-testid="student-certificates">
+    <div className="max-w-4xl mx-auto carsai-page-in space-y-6" data-testid="student-certificates">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('st.myCertificates')}</h1>
+        <h1 className="carsai-h2">{t('st.myCertificates')}</h1>
         {/* v2.144 (AZ): histórico escolar — TODAS as inscrições com notas e certificados */}
         <Button size="sm" variant="outline" data-testid="transcript-dl"
           disabled={trBusy}
@@ -2641,15 +2669,20 @@ export function CertificatesPage() {
           {t('st.transcript')}
         </Button>
       </div>
-      {certs.length === 0 ? <Empty icon={Award} title={t('st.noCerts')} /> : (
+      {certs.length === 0 ? <SealEmpty icon={Award} title={t('st.noCerts')} /> : (
         <div className="grid sm:grid-cols-2 gap-4">
           {certs.map((c) => (
-            <Card key={c.id} className="py-0 overflow-hidden carsai-card-glow">
-              <div className="bg-gradient-to-br from-orange-500 to-rose-600 p-6 text-white relative">
-                <Award className="w-9 h-9 mb-3" />
-                <p className="text-xs uppercase tracking-widest text-white/75">Certificado</p>
-                <h3 className="font-bold text-lg leading-snug">{c.course_title}</h3>
-                <p className="text-sm mt-2 text-white/85">{profile.full_name}</p>
+            <Card key={c.id} className="py-0 overflow-hidden carsai-card-lift">
+              {/* cabeçalho em TINTA com SELO + arcos decorativos (sem degradês) */}
+              <div className="carsai-panel-ink rounded-none p-6 relative overflow-hidden">
+                <div className="carsai-swoosh w-44 h-44 -right-12 -top-20" aria-hidden />
+                <div className="carsai-swoosh carsai-swoosh-2 w-64 h-64 -right-16 -top-24" aria-hidden />
+                <div className="relative">
+                  <span className="seal w-11 h-11 mb-3"><Award className="w-5 h-5" /></span>
+                  <p className="text-[0.72rem] font-bold uppercase tracking-[0.14em] text-[color:var(--ink-muted)]">Certificado</p>
+                  <h3 className="font-display text-lg font-bold leading-snug text-[color:var(--ink-text)]">{c.course_title}</h3>
+                  <p className="text-sm mt-2 text-[color:var(--ink-muted)]">{profile.full_name}</p>
+                </div>
               </div>
               <CardContent className="p-4 space-y-3">
                 <div>
@@ -2792,7 +2825,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
   if (notFound) {
     return (
       <div className="max-w-xl mx-auto py-16 text-center space-y-3" data-testid="course-cert-print-notfound">
-        <Award className="w-12 h-12 mx-auto text-muted-foreground" />
+        <span className="seal-outline w-14 h-14 mx-auto"><Award className="w-6 h-6" /></span>
         <h1 className="text-xl font-bold">{t('pc.printNotFound')}</h1>
         <p className="text-sm text-muted-foreground font-mono" dir="ltr">{serial}</p>
       </div>
@@ -2982,29 +3015,27 @@ export function SupportPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
 
-  if (!profile) return <Empty title="Sessão necessária" />
+  if (!profile) return <SealEmpty title="Sessão necessária" />
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5" data-testid="student-support">
+    <div className="max-w-4xl mx-auto carsai-page-in space-y-5" data-testid="student-support">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">{t('n.support')}</h1>
-        <Button onClick={() => setOpenNew(true)} data-testid="new-ticket"><Plus className="w-4 h-4 mr-1.5" /> {t('st.newTicket')}</Button>
+        <h1 className="carsai-h2">{t('n.support')}</h1>
+        <Button className="rounded-full" onClick={() => setOpenNew(true)} data-testid="new-ticket"><Plus className="w-4 h-4 mr-1.5" /> {t('st.newTicket')}</Button>
       </div>
 
-      {!tickets ? <Loading /> : tickets.length === 0 ? <Empty icon={LifeBuoy} title={t('st.noTickets')} /> : (
-        <div className="space-y-3">
+      {!tickets ? <Loading /> : tickets.length === 0 ? <SealEmpty icon={LifeBuoy} title={t('st.noTickets')} /> : (
+        <div className="carsai-surface rounded-2xl divide-y overflow-hidden">
           {tickets.map((tk) => (
-            <Card key={tk.id} className="py-0 cursor-pointer hover:shadow-md transition-shadow carsai-card-lift" onClick={() => openTicket(tk.id)}>
-              <CardContent className="p-4 flex flex-wrap items-center gap-3">
-                <LifeBuoy className="w-5 h-5 text-orange-600 shrink-0" />
-                <div className="flex-1 min-w-40">
-                  <p className="font-medium text-sm">{tk.subject}</p>
-                  <p className="text-xs text-muted-foreground">{tk.category} · {fmtDate(tk.created_at)}</p>
-                </div>
-                <Badge variant="outline" className={tk.priority === 'high' ? 'text-rose-600 border-rose-300' : ''}>{t(`st.${tk.priority}`)}</Badge>
-                <Badge variant={tk.status === 'open' ? 'secondary' : tk.status === 'answered' ? 'default' : 'outline'} className={tk.status === 'answered' ? 'bg-emerald-600' : ''}>{t(`s.${tk.status}`)}</Badge>
-              </CardContent>
-            </Card>
+            <button key={tk.id} className="w-full text-left p-4 flex flex-wrap items-center gap-3 hover:bg-secondary/50 transition-colors cursor-pointer" onClick={() => openTicket(tk.id)}>
+              <span className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0"><LifeBuoy className="w-4.5 h-4.5" /></span>
+              <div className="flex-1 min-w-40">
+                <p className="font-medium text-sm">{tk.subject}</p>
+                <p className="text-xs text-muted-foreground">{tk.category} · {fmtDate(tk.created_at)}</p>
+              </div>
+              <Badge variant="outline" className={tk.priority === 'high' ? 'text-rose-600 border-rose-300' : ''}>{t(`st.${tk.priority}`)}</Badge>
+              <Badge variant={tk.status === 'open' ? 'secondary' : tk.status === 'answered' ? 'default' : 'outline'} className={tk.status === 'answered' ? 'bg-emerald-600' : ''}>{t(`s.${tk.status}`)}</Badge>
+            </button>
           ))}
         </div>
       )}
@@ -3047,8 +3078,8 @@ export function SupportPage() {
           <DialogHeader><DialogTitle>{detail?.subject}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             {(detail?.replies || []).map((r) => (
-              <div key={r.id} className={`rounded-xl px-4 py-3 text-sm ${r.is_admin ? 'bg-orange-500/10' : 'bg-secondary'}`}>
-                <p className="text-xs font-semibold mb-1">{r.is_admin ? '🔑 Suporte' : (detail as { user_name?: string }).user_name} · {fmtDate(r.created_at)}</p>
+              <div key={r.id} className={`rounded-2xl px-4 py-3 text-sm ${r.is_admin ? 'bg-primary/10' : 'bg-secondary'}`}>
+                <p className="text-xs font-semibold mb-1 flex items-center gap-1.5">{r.is_admin ? <><ShieldCheck className="w-3.5 h-3.5 text-primary" /> Suporte</> : (detail as { user_name?: string }).user_name} · {fmtDate(r.created_at)}</p>
                 {r.body}
               </div>
             ))}
@@ -3136,7 +3167,7 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
   const shown = onlyUnread ? (notifs || []).filter((n) => !n.read_at && n.user_id) : (notifs || [])
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4" data-testid={testid}>
+    <div className="max-w-3xl mx-auto carsai-page-in space-y-4" data-testid={testid}>
       {/* v2.76.2: no telemóvel os botões empilham na vertical (um por linha, largura total); a partir de sm voltam à linha */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {showTitle && <h1 className="text-2xl font-bold">{t('n.notifications')}</h1>}
@@ -3161,19 +3192,20 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
           )}
         </div>
       </div>
-      {!notifs ? <Loading /> : notifs.length === 0 ? <Empty icon={LifeBuoy} title={t('nf.emptyInbox')} />
-        : shown.length === 0 ? <Empty icon={CheckCircle2} title={t('nf.emptyUnread')} />
-        : shown.map((n) => {
+      {!notifs ? <Loading /> : notifs.length === 0 ? <SealEmpty icon={LifeBuoy} title={t('nf.emptyInbox')} />
+        : shown.length === 0 ? <SealEmpty icon={CheckCircle2} title={t('nf.emptyUnread')} />
+        : (
+        <div className="carsai-surface rounded-2xl divide-y overflow-hidden">
+        {shown.map((n) => {
         const isUnread = !n.read_at && !!n.user_id
         const link = String(n.link || '')
         return (
-          <Card key={String(n.id)} className={`py-0 transition-colors cursor-pointer hover:shadow-md ${isUnread ? 'border-orange-500/40' : ''} carsai-card-lift`} onClick={() => open(n)}>
-            <CardContent className="p-4">
+          <div key={String(n.id)} className={`p-4 transition-colors cursor-pointer hover:bg-secondary/40 ${isUnread ? 'bg-primary/[0.045]' : ''}`} onClick={() => open(n)}>
               <div className="flex items-start gap-3">
                 <Badge variant="outline" className={`shrink-0 ${typeStyle(String(n.type || 'info'))}`}>{nfBadge(t, String(n.type || 'info'))}</Badge>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm flex items-center gap-2">
-                    {isUnread && <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" aria-hidden />}
+                    {isUnread && <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden />}
                     {String(n.title)}
                   </p>
                   {n.message ? <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{String(n.message)}</p> : null}
@@ -3196,10 +3228,11 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
                 </div>
                 <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />
               </div>
-            </CardContent>
-          </Card>
+          </div>
         )
       })}
+        </div>
+      )}
 
       {/* v2.29: modal de detalhes da notificação */}
       <Dialog open={!!detail} onOpenChange={(o) => { if (!o) setDetail(null) }}>
@@ -3257,7 +3290,7 @@ export function ReferralsPage() {
     return () => { alive = false }
   }, [profile])
 
-  if (!profile) return <Empty title="Sessão necessária" />
+  if (!profile) return <SealEmpty title="Sessão necessária" />
 
   const copy = async () => {
     if (!data?.link) return
@@ -3270,9 +3303,9 @@ export function ReferralsPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6" data-testid="referrals-page">
+    <div className="max-w-3xl mx-auto carsai-page-in space-y-6" data-testid="referrals-page">
       <div>
-        <h1 className="text-2xl font-bold">{t('rf.title')}</h1>
+        <h1 className="carsai-h2">{t('rf.title')}</h1>
         <p className="text-muted-foreground mt-1">{t('rf.sub')}</p>
       </div>
 
@@ -3281,7 +3314,7 @@ export function ReferralsPage() {
         <StatCard icon={Star} label={t('rf.earned')} value={data ? data.points : '—'} tone="amber" />
       </div>
 
-      <Card className="py-0 carsai-card-glow"><CardContent className="p-5 space-y-4">
+      <Card className="py-0 carsai-panel"><CardContent className="p-5 space-y-4">
         <div>
           <Label>{t('rf.link')}</Label>
           <div className="flex gap-2 mt-1.5">
@@ -3293,11 +3326,11 @@ export function ReferralsPage() {
           </div>
           {data && !data.link && <p className="text-xs text-muted-foreground mt-2">{t('rf.pending')}</p>}
         </div>
-        <div className="rounded-xl bg-secondary/50 p-4 space-y-2 text-sm">
-          <p className="font-semibold flex items-center gap-2"><Gift className="w-4 h-4 text-orange-600" /> {t('rf.how')}</p>
-          <p className="text-muted-foreground">1. {t('rf.how1')}</p>
-          <p className="text-muted-foreground">2. {t('rf.how2')}</p>
-          <p className="text-muted-foreground">3. {t('rf.how3')}</p>
+        <div className="rounded-2xl bg-secondary/50 p-4 space-y-2.5 text-sm">
+          <p className="eyebrow"><Gift className="w-3.5 h-3.5 text-primary" /> {t('rf.how')}</p>
+          <p className="text-muted-foreground flex gap-2"><span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-primary shrink-0" />{t('rf.how1')}</p>
+          <p className="text-muted-foreground flex gap-2"><span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-primary shrink-0" />{t('rf.how2')}</p>
+          <p className="text-muted-foreground flex gap-2"><span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-primary shrink-0" />{t('rf.how3')}</p>
         </div>
       </CardContent></Card>
     </div>
@@ -3317,24 +3350,24 @@ export function StudentAssignments() {
   const open = (a: Assignment & { course_id?: string }) => navigate('student/learn', { course: String(a.course_id || ''), l: String(a.lesson_id || '') })
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6" data-testid="student-assignments">
+    <div className="max-w-4xl mx-auto carsai-page-in space-y-6" data-testid="student-assignments">
       <div>
-        <h1 className="text-2xl font-bold">{t('asg.pageTitle')}</h1>
+        <h1 className="carsai-h2">{t('asg.pageTitle')}</h1>
         <p className="text-sm text-muted-foreground mt-1">{t('asg.pageSub')}</p>
       </div>
 
       {!rows ? <Loading /> : rows.length === 0 ? (
-        <Empty icon={ClipboardList} title={t('asg.empty')} />
+        <SealEmpty icon={ClipboardList} title={t('asg.empty')} />
       ) : (
-        <div className="space-y-3">
+        <div className="carsai-surface rounded-2xl divide-y overflow-hidden">
           {rows.map((a) => {
             const late = a.due_date && Date.now() > new Date(a.due_date).getTime() && a.my_status === 'none'
             // v2.117: janela do trabalho — ainda não aberto / encerrado (prazo)
             const notOpen = !!a.opens_at && Date.now() < new Date(a.opens_at).getTime()
             const closedNow = !!a.due_date && Date.now() > new Date(a.due_date).getTime()
             return (
-              <button key={a.id} onClick={() => open(a)} className="w-full text-left border rounded-xl px-4 py-3.5 hover:bg-secondary/50 transition-colors flex flex-wrap items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><ClipboardList className="w-4.5 h-4.5" /></div>
+              <button key={a.id} onClick={() => open(a)} className="w-full text-left px-4 py-3.5 hover:bg-secondary/50 transition-colors flex flex-wrap items-center gap-3">
+                <span className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0"><ClipboardList className="w-4.5 h-4.5" /></span>
                 <div className="flex-1 min-w-48">
                   <p className="font-medium text-sm truncate">{a.title}</p>
                   <p className="text-xs text-muted-foreground truncate">{a.course_title}{a.opens_at ? ` · ${t('asg.opens')}: ${fmtDateTime(a.opens_at)}` : ''}{a.due_date ? ` · ${t('asg.due')}: ${fmtDateTime(a.due_date)}` : ''}</p>
@@ -3350,7 +3383,7 @@ export function StudentAssignments() {
                 ) : late ? (
                   <Badge variant="destructive" className="text-[10px]">{t('asg.lateBadge')}</Badge>
                 ) : (
-                  <Badge className="bg-orange-500 text-[10px]">{t('asg.todo')}</Badge>
+                  <Badge className="bg-primary text-[10px]">{t('asg.todo')}</Badge>
                 )}
                 <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
               </button>
@@ -3399,10 +3432,10 @@ export function StudentLive() {
       countdown = days > 0 ? `${days}d ${hours}h ${pad2(mins % 60)}m` : hours > 0 ? `${hours}h ${pad2(mins % 60)}m` : `${mins}m`
     }
     return (
-      <Card key={r.id} className={`py-0 ${isOngoing ? 'border-rose-500/40 bg-rose-500/5' : ''} carsai-card-glow`}>
+      <Card key={r.id} className={`py-0 carsai-surface ${isOngoing ? 'border-rose-500/40 bg-rose-500/5' : ''}`}>
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <Badge className={isOngoing ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : 'bg-orange-500/10 text-orange-600 border-orange-500/30'}>
+            <Badge className={isOngoing ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : 'bg-primary/10 text-primary border-primary/30'}>
               <Radio className="w-3 h-3 mr-1" />{t('lty.live')}
             </Badge>
             <div className="flex-1 min-w-40">
@@ -3429,11 +3462,11 @@ export function StudentLive() {
             <div className="flex flex-wrap items-center gap-4">
               <div>
                 <p className="text-xs text-muted-foreground">{t('live.startsIn')}</p>
-                <p className="text-xl font-bold tabular-nums" dir="ltr">{countdown}</p>
+                <p className="stat-num text-xl" dir="ltr">{countdown}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 ml-auto">
                 <Button size="sm" variant="outline" onClick={() => goLesson(r)}>{t('live.goRoom')}</Button>
-                {calUrl && <a href={calUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline"><CalendarClock className="w-3.5 h-3.5" /> {t('live.calendar')}</a>}
+                {calUrl && <a href={calUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"><CalendarClock className="w-3.5 h-3.5" /> {t('live.calendar')}</a>}
               </div>
             </div>
           )}
@@ -3443,24 +3476,24 @@ export function StudentLive() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6" data-testid="student-live">
+    <div className="max-w-4xl mx-auto carsai-page-in space-y-6" data-testid="student-live">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Radio className="w-6 h-6 text-rose-500" /> {t('n.live')}</h1>
+        <h1 className="carsai-h2 flex items-center gap-2"><Radio className="w-6 h-6 text-rose-500" /> {t('n.live')}</h1>
         <p className="text-sm text-muted-foreground mt-1">{t('live.studentHint')}</p>
       </div>
       {rows.length === 0 ? (
-        <Empty icon={Radio} title={t('live.emptyStudent')}
-          action={<Button onClick={() => navigate('courses')}>{t('live.browseCourses')}</Button>} />
+        <SealEmpty icon={Radio} title={t('live.emptyStudent')}
+          action={<Button className="rounded-full" onClick={() => navigate('courses')}>{t('live.browseCourses')}</Button>} />
       ) : (
         <>
           {ongoing.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase">{t('live.inProgress')}</h2>
+              <h2 className="eyebrow">{t('live.inProgress')}</h2>
               {ongoing.map((r) => card(r, true))}
             </div>
           )}
           <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-muted-foreground uppercase">{t('live.upcomingTitle')} ({upcoming.length})</h2>
+            <h2 className="eyebrow">{t('live.upcomingTitle')} <span className="tnum">({upcoming.length})</span></h2>
             {upcoming.length === 0 && <p className="text-sm text-muted-foreground">{t('live.noneUpcoming')}</p>}
             {upcoming.map((r) => card(r, false))}
           </div>
@@ -3473,7 +3506,7 @@ export function StudentLive() {
   )
 }
 
-// ─── v2.52 — U-3: avaliação rápida por aula (👍/👎 no player) ───
+// ─── v2.52 — U-3: avaliação rápida por aula (gosto/não gosto no player) ───
 // Um voto por (aula, estudante): clicar no mesmo voto REMOVE-o; clicar
 // no outro TROCA-o. O agregado aparece nos relatórios do formador.
 type RatingSummary = { up: number; down: number; mine: number | null }
@@ -3509,7 +3542,7 @@ export function LessonRating({ courseId, lessonId }: { courseId: string; lessonI
 
   if (!profile) return null
   return (
-    <div className="rounded-xl border bg-card p-3 flex items-center justify-between gap-3 flex-wrap" data-testid="lesson-rating">
+    <div className="carsai-surface rounded-2xl p-3.5 flex items-center justify-between gap-3 flex-wrap" data-testid="lesson-rating">
       <p className="text-sm text-muted-foreground">{t('lr.title')}</p>
       <div className="flex items-center gap-2 flex-wrap">
         <Button
@@ -3591,10 +3624,10 @@ export function LessonQAPanel({ courseId, lessonId }: { courseId: string; lesson
   }
 
   return (
-    <Card className="py-0 carsai-card-glow" data-testid="lesson-qa">
+    <Card className="py-0 carsai-surface" data-testid="lesson-qa">
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-orange-500" /> {t('qa.title')}</h3>
+          <h3 className="font-semibold text-sm flex items-center gap-2"><MessageCircleQuestion className="w-4 h-4 text-primary" /> {t('qa.title')}</h3>
           {rows && <Badge variant="secondary" className="text-[11px]" data-testid="qa-count">{qaQuery.trim() && visibleRows ? `${visibleRows.length}/${rows.length}` : rows.length}</Badge>}
         </div>
         {/* v2.156 (CF): pesquisa nas dúvidas da aula — só aparece quando há dúvidas */}
@@ -3741,7 +3774,7 @@ export function LessonNotebook({ courseId, lessonId, lessons, onJump }: {
   }
 
   return (
-    <Card className="py-0 carsai-card-glow" data-testid="lesson-notebook">
+    <Card className="py-0 carsai-surface" data-testid="lesson-notebook">
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h3 className="font-semibold text-sm flex items-center gap-2"><Notebook className="w-4 h-4 text-sky-500" /> {t('notes.title')}</h3>
@@ -3753,7 +3786,7 @@ export function LessonNotebook({ courseId, lessonId, lessons, onJump }: {
               </>
             )}
             <span className={`text-[11px] ${state === 'err' ? 'text-rose-600' : 'text-muted-foreground'}`} data-testid="notes-state">
-              {state === 'saving' ? t('notes.saving') : state === 'saved' ? `✓ ${t('notes.saved')}` : ''}
+              {state === 'saving' ? t('notes.saving') : state === 'saved' ? <span className="inline-flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-3 h-3" />{t('notes.saved')}</span> : ''}
             </span>
           </div>
         </div>
@@ -3869,9 +3902,9 @@ export function StudentCalendarPage() {
   const selectedItems = selected ? (byDay.get(selected) || []) : []
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5" data-testid="student-calendar">
+    <div className="max-w-4xl mx-auto carsai-page-in space-y-5" data-testid="student-calendar">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-2xl font-bold">{t('cal.title')}</h1>
+        <h1 className="carsai-h2">{t('cal.title')}</h1>
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" size="sm" onClick={exportIcs} disabled={icsBusy} data-testid="cal-export-ics">
             {icsBusy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />}
@@ -3883,7 +3916,7 @@ export function StudentCalendarPage() {
           </Button>
         </div>
       </div>
-      <Card className="py-0 carsai-card-glow">
+      <Card className="py-0 carsai-surface">
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-3">
             <Button variant="outline" size="sm" onClick={() => shift(-1)} aria-label={t('cal.prev')} data-testid="cal-prev"><ArrowLeft className="w-4 h-4" /></Button>
@@ -3905,14 +3938,14 @@ export function StudentCalendarPage() {
                   key={k}
                   onClick={() => setSelected(k)}
                   className={`aspect-square rounded-lg border text-xs relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                    k === selected ? 'border-orange-500 bg-orange-500/10 font-bold' : k === todayKey ? 'border-sky-500/60 bg-sky-500/5 font-semibold' : 'hover:bg-secondary'
+                    k === selected ? 'border-primary bg-primary/10 font-bold' : k === todayKey ? 'border-foreground/40 bg-secondary font-semibold' : 'hover:bg-secondary'
                   }`}
                   data-testid={`cal-day-${k}`}
                 >
                   <span className={list.length ? 'text-foreground' : 'text-muted-foreground'}>{d.getDate()}</span>
                   {(asg > 0 || live > 0) && (
                     <span className="flex items-center gap-0.5">
-                      {asg > 0 && <span className="w-1.5 h-1.5 rounded-full bg-orange-500" title={t('cal.hasAssignment')} />}
+                      {asg > 0 && <span className="w-1.5 h-1.5 rounded-full bg-primary" title={t('cal.hasAssignment')} />}
                       {live > 0 && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" title={t('cal.hasLive')} />}
                     </span>
                   )}
@@ -3921,12 +3954,12 @@ export function StudentCalendarPage() {
             })}
           </div>
           <div className="flex items-center gap-4 mt-3 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-500" /> {t('lty.assignment')}</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary" /> {t('lty.assignment')}</span>
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /> {t('lty.live')}</span>
           </div>
         </CardContent>
       </Card>
-      <Card className="py-0 carsai-card-glow" data-testid="cal-day-list">
+      <Card className="py-0 carsai-surface" data-testid="cal-day-list">
         <CardContent className="p-4">
           <p className="font-semibold text-sm mb-2">
             {selected ? new Date(`${selected}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : t('cal.pickDay')}
@@ -3935,7 +3968,7 @@ export function StudentCalendarPage() {
             <div className="space-y-2">
               {selectedItems.map((it, i) => (
                 <button key={i} onClick={() => openItem(it)} className="w-full text-left rounded-xl border p-3 hover:bg-secondary/60 flex items-start gap-3" data-testid="cal-item">
-                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${it.kind === 'assignment' ? 'bg-orange-500/10 text-orange-600' : 'bg-rose-500/10 text-rose-600'}`}>
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${it.kind === 'assignment' ? 'bg-primary/10 text-primary' : 'bg-rose-500/10 text-rose-600'}`}>
                     {it.kind === 'assignment' ? <ClipboardList className="w-4 h-4" /> : <Radio className="w-4 h-4" />}
                   </span>
                   <span className="min-w-0 flex-1">

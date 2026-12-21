@@ -1,10 +1,8 @@
-// Carsai LMS — v3.1 (reestruturação): PÁGINA INICIAL — composição modular
-//
-// Nova ORDEM «VERMELHO & TINTA»: folha de rosto (herói) → banda de números
-// → catálogo completo de cursos → manifesto do porquê → artigos → banda
-// final de tinta → patrocinadores. Os dados continuam a carregar UMA vez
-// aqui e descem por props; as marcas de anúncio ficam nos MESMOS pontos
-// (topo e fundo) — regras de monetização intactas.
+// Carsai LMS — PÁGINA INICIAL · Sistema «SELO & ARCO» (novo)
+// Nova RITMO da página: portal (herói) → anúncios → números em tinta →
+// catálogo completo → pilares em arco → artigos → portal final de tinta →
+// patrocinadores. Os dados continuam a carregar UMA vez aqui e descem por
+// props; os pontos de anúncio (topo/fundo) preservados — monetização intacta.
 'use client'
 import React, { useEffect, useState } from 'react'
 import { AdSlot } from '@/components/lms/ad-slot'
@@ -38,19 +36,15 @@ export function HomePage() {
   return (
     <div className="bg-background">
       <HomeHero collabs={collabs} />
-      {/* anúncios após o herói — mesmos pontos de sempre */}
-      <div className="max-w-7xl mx-auto px-4"><AdSlot placement="home_top" className="mt-8" /></div>
-      <div className="max-w-7xl mx-auto px-4"><ExternalAdSlot placement="home_top" /></div>
-      {/* banda de números em tinta — vermelho & preto */}
+      <div className="mx-auto max-w-7xl px-4"><AdSlot placement="home_top" className="mt-8" /></div>
+      <div className="mx-auto max-w-7xl px-4"><ExternalAdSlot placement="home_top" /></div>
       <HomeStatsSection stats={stats} courses={courses || []} />
-      {/* catálogo completo — fim do carrossel de 3 */}
       <HomeFeatured courses={courses} />
-      {posts && posts.length > 0 && <HomePosts posts={posts} />}
       <HomeWhy />
+      {posts && posts.length > 0 && <HomePosts posts={posts} />}
       <HomeCta />
-      {/* anúncios no fundo da home + patrocinadores antes do rodapé */}
-      <div className="max-w-7xl mx-auto px-4 pb-10"><AdSlot placement="home_bottom" /></div>
-      <div className="max-w-7xl mx-auto px-4 pb-10"><ExternalAdSlot placement="home_bottom" /></div>
+      <div className="mx-auto max-w-7xl px-4 pb-10"><AdSlot placement="home_bottom" /></div>
+      <div className="mx-auto max-w-7xl px-4 pb-10"><ExternalAdSlot placement="home_bottom" /></div>
       <SponsorsStrip />
     </div>
   )

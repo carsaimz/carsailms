@@ -5,8 +5,10 @@
 // v2.116.3: chaves i18n próprias `maint.*` — antes usavam `mt.*` e Colidiam com
 // o MÓDULO MATERIAIS («mt.title» = «Materiais» → a página de manutenção mostrava
 // «Materiais» como título; bug reportado pelo requisito no ar).
+// v3.2 «SELO & ARCO»: ecrã de TINTA centrado com o SELO da marca e o ARCO
+// (portal) atrás — a escola fechada, mas com a porta entreaberta ao admin.
 import React, { useEffect, useState } from 'react'
-import { Wrench, Mail } from 'lucide-react'
+import { Wrench, Mail, KeyRound } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
@@ -43,40 +45,46 @@ export function MaintenancePage() {
   const msg = String(settings.maintenance_message || '')
   const email = String(settings.contact_email || '')
   return (
-    <div className="min-h-screen relative overflow-hidden bg-stone-950 text-white flex flex-col items-center justify-center px-4 text-center" data-testid="maintenance-page">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.22),transparent_60%)]" aria-hidden />
-      {/* v2.111: bolhas a subir no fundo — «floating no fundo» */}
+    <div className="carsai-pattern-bg min-h-screen relative overflow-hidden flex flex-col items-center justify-center px-4 text-center text-[color:var(--ink-text)]"
+      style={{ background: 'var(--ink)' }} data-testid="maintenance-page">
+      {/* ARCO — portal fechado por detrás do aviso (assinatura da casa) */}
+      <div className="carsai-swoosh -bottom-40 left-1/2 h-[26rem] w-[44rem] -translate-x-1/2" aria-hidden />
+      <div className="carsai-swoosh carsai-swoosh-2 -bottom-24 left-1/2 h-[17rem] w-[30rem] -translate-x-1/2" aria-hidden />
+      {/* v2.111: círculos a subir no fundo — «floating no fundo» */}
       {BUBBLES.map((b, i) => (
         <span key={i} aria-hidden
           className="carsai-rise absolute -bottom-12 rounded-full border border-white/10 bg-white/5"
           style={{ left: b.left, width: b.size, height: b.size, animationDuration: `${b.dur}s`, animationDelay: `${b.delay}s` }} />
       ))}
       <div className="relative carsai-page-in max-w-md space-y-5 py-16">
-        <img src="/logo.png" alt="Carsai LMS" className="mx-auto w-14 h-14 rounded-2xl bg-black ring-1 ring-white/20 object-contain" />
-        <div className="mx-auto w-20 h-20 rounded-3xl bg-orange-500/15 border border-orange-500/20 flex items-center justify-center carsai-breathe">
-          <Wrench className="w-10 h-10 text-orange-400 carsai-wiggle" aria-hidden />
+        <img src="/logo.png" alt="Carsai LMS" className="mx-auto w-16 h-16 rounded-full bg-black ring-2 ring-white/15 object-contain p-2" />
+        <p className="eyebrow justify-center text-[color:var(--ink-muted)]">Carsai LMS</p>
+        {/* SELO — carimbo da oficina em respiração */}
+        <div className="mx-auto w-20 h-20 rounded-full bg-white/5 border border-white/15 flex items-center justify-center carsai-breathe">
+          <Wrench className="w-9 h-9 text-[color:var(--gold)] carsai-wiggle" aria-hidden />
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight">{t('maint.title')}</h1>
-        <p className="text-stone-300 leading-relaxed">{msg || t('maint.desc')}</p>
+        <h1 className="carsai-h2">{t('maint.title')}</h1>
+        <p className="leading-relaxed text-[color:var(--ink-muted)]">{msg || t('maint.desc')}</p>
         {active ? (
-          <p className="text-3xl font-bold tabular-nums text-orange-300" data-testid="maintenance-countdown">{fmt(until!.getTime() - Date.now())}</p>
+          <p className="stat-num tnum text-4xl text-[color:var(--gold)]" data-testid="maintenance-countdown">{fmt(until!.getTime() - Date.now())}</p>
         ) : (
-          <p className="text-sm text-stone-400">{t('maint.indefinite')}</p>
+          <p className="text-sm text-[color:var(--ink-muted)]">{t('maint.indefinite')}</p>
         )}
         {email && (
-          <p className="text-sm text-stone-400 flex items-center justify-center gap-1.5">
+          <p className="text-sm text-[color:var(--ink-muted)] flex items-center justify-center gap-1.5">
             <Mail className="w-4 h-4" aria-hidden /> {email}
           </p>
         )}
         <div>
           {/* v2.111: durante a manutenção só o admin entra — atalho para o login */}
-          <Button size="sm" variant="outline" className="bg-transparent text-stone-200 border-white/20 hover:bg-white/10"
+          <Button size="sm" variant="outline"
+            className="bg-transparent border-white/20 text-[color:var(--ink-text)] hover:bg-white/10 hover:text-[color:var(--ink-text)]"
             onClick={() => navigate('auth', { tab: 'login' })} data-testid="maintenance-login">
-            {t('maint.adminHint')}
+            <KeyRound className="w-4 h-4 mr-1.5" /> {t('maint.adminHint')}
           </Button>
         </div>
       </div>
-      <p className="absolute bottom-5 text-[11px] text-stone-600">© {new Date().getFullYear()} Carsai LMS</p>
+      <p className="absolute bottom-5 text-[11px] text-[color:var(--ink-muted)]">© {new Date().getFullYear()} Carsai LMS</p>
     </div>
   )
 }
@@ -104,12 +112,14 @@ export function MaintenanceAdminBar() {
   const active = !!until && !Number.isNaN(until.getTime()) && until.getTime() > Date.now()
   return (
     <div className="carsai-pop fixed bottom-4 right-4 z-50" data-testid="maintenance-admin-bar">
-      <div className="flex items-center gap-2.5 rounded-2xl border bg-background/95 shadow-lg backdrop-blur px-3.5 py-2.5 text-sm">
-        <Wrench className="w-4 h-4 text-amber-600 carsai-wiggle shrink-0" aria-hidden />
-        <span className="text-muted-foreground max-w-[44vw] truncate">
+      <div className="carsai-panel-ink flex items-center gap-2.5 px-3.5 py-2.5 text-sm shadow-lg">
+        <Wrench className="w-4 h-4 text-[color:var(--gold)] carsai-wiggle shrink-0" aria-hidden />
+        <span className="text-[color:var(--ink-muted)] max-w-[44vw] truncate">
           {t('maint.active')}{active ? ` · ${t('maint.endsIn').replace('{time}', fmt(until!.getTime() - Date.now()))}` : ''}
         </span>
-        <Button size="sm" variant="outline" disabled={busy} onClick={endNow} data-testid="maintenance-end-now">{t('maint.endNow')}</Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={endNow}
+          className="border-white/25 bg-transparent text-[color:var(--ink-text)] hover:bg-white/10 hover:text-[color:var(--ink-text)]"
+          data-testid="maintenance-end-now">{t('maint.endNow')}</Button>
       </div>
     </div>
   )

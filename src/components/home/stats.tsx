@@ -1,13 +1,10 @@
-// Carsai LMS — v3.2: NÚMEROS — banda de TINTA (vermelho & preto).
-//
-// Os números REAIS da plataforma numa faixa escura de largura total,
-// sempre legível nos dois modos (carsai-strip = tinta em ambos): figuras
-// em VERMELHO (carsai-figure pinta a primária dentro da banda), etiquetas
-// calmas em texto claro. Nenhuma decoração — a identidade é a própria faixa.
+// Carsai LMS — NÚMEROS · banda de TINTA com selos (novo)
+// Números REAIS da plataforma (public_stats) em serif, sobre banda sempre
+// escura com texto creme explícito — legível nos dois modos por construção.
 'use client'
 import React from 'react'
-import { BookOpen, GraduationCap, Award, Trophy } from 'lucide-react'
-import { Reveal3D, CountUp } from '@/components/motion'
+import { Award, BookOpen, GraduationCap, Trophy } from 'lucide-react'
+import { CountUp, Reveal3D } from '@/components/motion'
 import { useI18n } from '@/lib/i18n'
 import type { CourseFull, HomeStats } from './types'
 
@@ -27,14 +24,14 @@ export function HomeStats({ stats, courses }: { stats: HomeStats | null; courses
         <Reveal3D preset="rise" once>
           <div className="grid grid-cols-2 md:grid-cols-4">
             {items.map(({ Icon, value, label }, index) => (
-              <div key={label} className={`group flex flex-col gap-1.5 px-2 py-7 sm:px-6 lg:py-9 ${index % 2 === 1 ? 'border-l border-white/10' : ''} ${index >= 2 ? 'border-t border-white/10 md:border-t-0' : ''} ${index > 0 ? 'md:border-l md:border-white/10' : ''}`}>
-                <span className="carsai-label flex items-center gap-2 text-sm" style={{ color: 'var(--carsai-ink-muted)' }}>
-                  <Icon className="h-4 w-4 text-primary" aria-hidden />
-                  {t(label)}
+              <div key={label} className={`group flex flex-col items-start gap-2 px-3 py-8 sm:px-7 lg:py-10 ${index % 2 === 1 ? 'border-l border-white/10' : ''} ${index >= 2 ? 'border-t border-white/10 md:border-t-0' : ''} ${index > 0 ? 'md:border-l md:border-white/10' : ''}`}>
+                <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-primary/70 text-primary transition-transform [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110">
+                  <Icon className="h-4 w-4" aria-hidden />
                 </span>
-                <span className="carsai-figure text-[clamp(1.9rem,4.5vw,2.9rem)] leading-none text-primary">
+                <span className="stat-num mt-1 text-[clamp(1.9rem,4.5vw,2.9rem)] leading-none text-primary">
                   {value === null ? '—' : <CountUp value={value} />}
                 </span>
+                <span className="text-sm font-medium text-[color:var(--ink-muted)]">{t(label)}</span>
               </div>
             ))}
           </div>

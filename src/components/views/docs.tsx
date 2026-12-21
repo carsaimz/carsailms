@@ -10,6 +10,8 @@
 // realçam os cartões principais (guardado em localStorage).
 // Conteúdo por secções numeradas: chaves docs.<tab>.card / .cardd (hub)
 // e docs.<tab>.tN / .bN (secções) ×8 línguas. Deep-link: /docs?tab=student.
+// v3.2 «SELO & ARCO»: hub em cartões com TOPO EM ARCO (a porta para cada guia),
+// navegação lateral em cartão de papel e secções pautadas.
 'use client'
 import React, { useState, useEffect, useRef } from 'react'
 import {
@@ -29,16 +31,17 @@ const DOCS_TABS = [
   // (plataforma 12 · estudante 13 · formador 14 · institucional 8 ·
   // patrocinador 8 · parceiro 12 · doações 6 · ferramentas 10 ·
   // funcionalidades 12 · cursos 2) — 97 secções no total.
-  { key: 'platform', n: 12, Icon: Globe2, ring: 'bg-orange-500/10 text-orange-600' },
-  { key: 'student', n: 13, Icon: GraduationCap, ring: 'bg-sky-500/10 text-sky-600' },
-  { key: 'instructor', n: 14, Icon: Presentation, ring: 'bg-violet-500/10 text-violet-600' },
-  { key: 'institutional', n: 8, Icon: Building2, ring: 'bg-emerald-500/10 text-emerald-600' },
-  { key: 'sponsor', n: 8, Icon: HeartHandshake, ring: 'bg-rose-500/10 text-rose-600' },
-  { key: 'partner', n: 12, Icon: Megaphone, ring: 'bg-amber-500/10 text-amber-600' },
-  { key: 'donations', n: 6, Icon: Heart, ring: 'bg-red-500/10 text-red-600' },
-  { key: 'tools', n: 10, Icon: Wrench, ring: 'bg-teal-500/10 text-teal-600' },
-  { key: 'features', n: 12, Icon: Sparkles, ring: 'bg-indigo-500/10 text-indigo-600' },
-  { key: 'courses', n: 2, Icon: Library, ring: 'bg-blue-500/10 text-blue-600' },
+  // v3.2: tintas da casa (vermelhão, dourado, verde-floresta) em vez de arco-íris.
+  { key: 'platform', n: 12, Icon: Globe2, ring: 'bg-[color:var(--primary)]/10 text-[color:var(--primary)]' },
+  { key: 'student', n: 13, Icon: GraduationCap, ring: 'bg-[color:var(--gold)]/15 text-[color:var(--gold)]' },
+  { key: 'instructor', n: 14, Icon: Presentation, ring: 'bg-[color:var(--forest)]/12 text-[color:var(--forest)]' },
+  { key: 'institutional', n: 8, Icon: Building2, ring: 'bg-[color:var(--primary)]/10 text-[color:var(--primary)]' },
+  { key: 'sponsor', n: 8, Icon: HeartHandshake, ring: 'bg-[color:var(--gold)]/15 text-[color:var(--gold)]' },
+  { key: 'partner', n: 12, Icon: Megaphone, ring: 'bg-[color:var(--forest)]/12 text-[color:var(--forest)]' },
+  { key: 'donations', n: 6, Icon: Heart, ring: 'bg-[color:var(--primary)]/10 text-[color:var(--primary)]' },
+  { key: 'tools', n: 10, Icon: Wrench, ring: 'bg-[color:var(--gold)]/15 text-[color:var(--gold)]' },
+  { key: 'features', n: 12, Icon: Sparkles, ring: 'bg-[color:var(--forest)]/12 text-[color:var(--forest)]' },
+  { key: 'courses', n: 2, Icon: Library, ring: 'bg-[color:var(--primary)]/10 text-[color:var(--primary)]' },
 ] as const
 
 // v2.67 (V-5): ordem do tour guiado — índices em DOCS_TABS
@@ -68,7 +71,7 @@ function DocsBody({ text }: { text: string }) {
     <ol className="mt-2.5 space-y-1.5">
       {lines.map((l, i) => (
         <li key={i} className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground">
-          <span className="w-5 h-5 rounded-md bg-orange-500/10 text-orange-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+          <span className="w-5 h-5 rounded-full bg-[color:var(--primary)]/10 text-[color:var(--primary)] text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 tnum">{i + 1}</span>
           <span>{l}</span>
         </li>
       ))}
@@ -129,10 +132,10 @@ export function DocsPage({ tab }: { tab?: string }) {
             data-testid={`docs-nav-${key}`}
             className={cn(
               'w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-left transition-colors',
-              on ? 'bg-orange-500/10 text-orange-600 font-semibold' : 'text-muted-foreground hover:bg-secondary',
+              on ? 'bg-[color:var(--primary)]/10 text-[color:var(--primary)] font-semibold' : 'text-muted-foreground hover:bg-secondary',
             )}
           >
-            <span className={cn('w-7 h-7 rounded-lg flex items-center justify-center shrink-0', on ? 'bg-orange-500/15 text-orange-600' : ring)}>
+            <span className={cn('w-7 h-7 rounded-full flex items-center justify-center shrink-0', on ? 'bg-[color:var(--primary)] text-[color:var(--primary-foreground)]' : ring)}>
               <Icon className="w-3.5 h-3.5" />
             </span>
             <span className="truncate">{t(`docs.${key}.card`)}</span>
@@ -165,19 +168,18 @@ export function DocsPage({ tab }: { tab?: string }) {
       }
     }
     return (
-      <div className="max-w-6xl mx-auto px-4 py-12" data-testid="docs-hub">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
-            <BookOpen className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold">{t('docs.title')}</h1>
-            <p className="text-muted-foreground mt-1">{t('docs.sub')}</p>
-          </div>
+      <div className="carsai-page-in max-w-6xl mx-auto px-4 py-12" data-testid="docs-hub">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Carsai LMS</p>
+          <h1 className="carsai-h2 mt-2 flex items-center gap-3">
+            <span className="seal w-11 h-11 shrink-0"><BookOpen className="w-5.5 h-5.5" /></span>
+            {t('docs.title')}
+          </h1>
+          <p className="text-muted-foreground mt-2">{t('docs.sub')}</p>
         </div>
         {/* v2.69 — X-2: pesquisa da documentação (títulos e corpos, sem acentos) */}
         <div className="mt-6 relative max-w-xl">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/60" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/60" />
           <input
             type="search"
             value={q}
@@ -185,11 +187,11 @@ export function DocsPage({ tab }: { tab?: string }) {
             placeholder={t('docs.searchPh')}
             aria-label={t('docs.searchPh')}
             data-testid="docs-search"
-            className="w-full rounded-xl border bg-card pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-orange-500/50"
+            className="w-full rounded-xl border bg-card pl-10 pr-3 py-3 text-sm outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
           />
         </div>
         {nq.length >= 2 && (
-          <div className="mt-4 rounded-2xl border bg-card divide-y" data-testid="docs-search-results">
+          <div className="mt-4 rounded-2xl border bg-card divide-y overflow-hidden" data-testid="docs-search-results">
             {results.length === 0 ? (
               <p className="p-4 text-sm text-muted-foreground">{t('docs.searchEmpty')}</p>
             ) : results.map((r) => (
@@ -203,17 +205,17 @@ export function DocsPage({ tab }: { tab?: string }) {
                 data-testid={`docs-search-hit-${r.key}-${r.i}`}
                 className="w-full text-left p-3.5 hover:bg-secondary/60 transition-colors flex items-start gap-3"
               >
-                <span className="w-6 h-6 rounded-md bg-orange-500/10 text-orange-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">{r.i}</span>
+                <span className="w-6 h-6 rounded-full bg-[color:var(--primary)]/10 text-[color:var(--primary)] text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 tnum">{r.i}</span>
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">{r.title}</span>
                   <span className="block text-xs text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">{r.snippet}</span>
-                  <span className="block text-[10px] text-orange-600 mt-1 font-semibold">{t(`docs.${r.key}.card`)}</span>
+                  <span className="eyebrow text-[10px] mt-1">{t(`docs.${r.key}.card`)}</span>
                 </span>
               </button>
             ))}
           </div>
         )}
-        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {DOCS_TABS.map(({ key, Icon, ring }, idx) => (
             <button
               key={key}
@@ -222,16 +224,16 @@ export function DocsPage({ tab }: { tab?: string }) {
               onClick={() => navigate('docs', { tab: key })}
               data-testid={`docs-card-${key}`}
               className={cn(
-                'text-left rounded-2xl border bg-card p-4 hover:shadow-md hover:border-orange-500/40 transition-all group',
-                // v2.67 (V-5): destaque do passo actual do tour
-                tour >= 0 && TOUR_STEPS[tour] === idx && 'ring-2 ring-orange-500 shadow-lg border-orange-500/50 scale-[1.02]',
+                'text-left arch-card p-5 pt-6 hover:-translate-y-0.5 hover:shadow-lg transition-all group carsai-card-lift',
+                // v2.67 (V-5): destaque do passo actual do tour (destaque FUNCIONAL)
+                tour >= 0 && TOUR_STEPS[tour] === idx && 'ring-2 ring-[color:var(--primary)] shadow-lg border-[color:var(--primary)]/50 scale-[1.02]',
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', ring)}>
+                <span className={cn('w-9 h-9 rounded-full flex items-center justify-center shrink-0', ring)}>
                   <Icon className="w-5 h-5" />
                 </span>
-                <ArrowRight className="w-4 h-4 text-muted-foreground/50 group-hover:text-orange-500 group-hover:translate-x-0.5 transition-all" />
+                <ArrowRight className="w-4 h-4 text-muted-foreground/50 group-hover:text-[color:var(--primary)] group-hover:translate-x-0.5 transition-all" />
               </div>
               <p className="font-semibold text-sm mt-3">{t(`docs.${key}.card`)}</p>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{t(`docs.${key}.cardd`)}</p>
@@ -240,14 +242,14 @@ export function DocsPage({ tab }: { tab?: string }) {
         </div>
         {/* v2.67 (V-5): cartão flutuante do tour guiado */}
         {tour >= 0 && tour < TOUR_STEPS.length && (
-          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,26rem)] rounded-2xl border bg-card shadow-xl p-4" data-testid="docs-tour">
-            <p className="text-[11px] font-semibold text-orange-600 uppercase tracking-wide">
+          <div className="carsai-panel fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,26rem)] p-4" data-testid="docs-tour">
+            <p className="eyebrow text-[10px]">
               {t('docs.tourStep').replace('{n}', String(tour + 1)).replace('{total}', String(TOUR_STEPS.length))}
             </p>
             <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{t(`docs.tour${TOUR_STEPS[tour]}`)}</p>
             <div className="flex items-center justify-between mt-3">
-              <Button variant="ghost" size="sm" onClick={endTour} data-testid="docs-tour-skip">{t('docs.tourSkip')}</Button>
-              <Button size="sm" onClick={() => (tour + 1 >= TOUR_STEPS.length ? endTour() : setTour(tour + 1))} data-testid="docs-tour-next">
+              <Button variant="ghost" size="sm" className="rounded-full" onClick={endTour} data-testid="docs-tour-skip">{t('docs.tourSkip')}</Button>
+              <Button size="sm" className="rounded-full" onClick={() => (tour + 1 >= TOUR_STEPS.length ? endTour() : setTour(tour + 1))} data-testid="docs-tour-next">
                 {tour + 1 >= TOUR_STEPS.length ? t('docs.tourFinish') : t('docs.tourNext')}
               </Button>
             </div>
@@ -260,12 +262,12 @@ export function DocsPage({ tab }: { tab?: string }) {
   // ─── Página de documentação (/docs?tab=X) ──
   const { key, n } = active
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12" data-testid={`docs-page-${key}`}>
-      <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-        {/* sidebar (desktop) */}
+    <div className="carsai-page-in max-w-6xl mx-auto px-4 py-12" data-testid={`docs-page-${key}`}>
+      <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
+        {/* sidebar (desktop) — cartão de papel */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24">
-            <Button variant="ghost" size="sm" className="mb-3 -ml-2" onClick={() => navigate('docs')} data-testid="docs-back">
+          <div className="paper-card sticky top-24 p-3">
+            <Button variant="ghost" size="sm" className="mb-2 -ml-1 rounded-full" onClick={() => navigate('docs')} data-testid="docs-back">
               <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('docs.hubBack')}
             </Button>
             {nav}
@@ -273,19 +275,20 @@ export function DocsPage({ tab }: { tab?: string }) {
         </aside>
         {/* conteúdo */}
         <div className="min-w-0">
-          <div className="lg:hidden mb-5">{nav}</div>
-          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-3">
-            <span className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+          <div className="paper-card lg:hidden mb-5 p-3">{nav}</div>
+          <p className="eyebrow">Carsai LMS · {t('docs.title')}</p>
+          <h1 className="carsai-h2 mt-2 flex items-center gap-3">
+            <span className="seal w-11 h-11 shrink-0">
               <active.Icon className="w-5 h-5" />
             </span>
             {t(`docs.${key}.card`)}
           </h1>
           <p className="text-muted-foreground mt-2">{t(`docs.${key}.cardd`)}</p>
-          <div className="mt-8 space-y-7">
+          <div className="mt-8 space-y-8">
             {Array.from({ length: n }, (_, i) => i + 1).map((i) => (
-              <section key={i} id={`docs-sec-${key}-${i}`} data-testid={`docs-${key}-sec-${i}`}>
+              <section key={i} id={`docs-sec-${key}-${i}`} className="border-b pb-6 last:border-0" data-testid={`docs-${key}-sec-${i}`}>
                 <h2 className="text-lg font-semibold flex items-start gap-2.5">
-                  <span className="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i}</span>
+                  <span className="w-7 h-7 rounded-full bg-[color:var(--primary)]/10 text-[color:var(--primary)] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tnum">{i}</span>
                   <span className="pt-0.5">{t(`docs.${key}.t${i}`)}</span>
                 </h2>
                 <DocsBody text={t(`docs.${key}.b${i}`)} />
@@ -295,12 +298,12 @@ export function DocsPage({ tab }: { tab?: string }) {
           {/* v2.67 (V-4): guia por curso — lista viva gerada do catálogo */}
           {key === 'courses' && <DocsCourseGuide />}
           {/* ligação suave para a secção seguinte/em baixo */}
-          <div className="mt-10 rounded-2xl border bg-secondary/40 p-5">
-            <p className="font-semibold text-sm">{t('docs.moreT')}</p>
-            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{t('docs.moreB')}</p>
+          <div className="carsai-surface mt-10 p-5">
+            <p className="eyebrow">{t('docs.moreT')}</p>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{t('docs.moreB')}</p>
             <div className="flex flex-wrap gap-2 mt-4">
-              <Button variant="outline" size="sm" onClick={() => navigate('contact')}>{t('n.contact')}</Button>
-              <Button variant="outline" size="sm" onClick={() => navigate('donate')}>{t('n.donate')}</Button>
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate('contact')}>{t('n.contact')}</Button>
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate('donate')}>{t('n.donate')}</Button>
             </div>
           </div>
         </div>
@@ -334,19 +337,19 @@ function DocsCourseGuide() {
       {courses.map((c) => {
         const on = openId === c.id
         return (
-          <div key={c.id} className="rounded-2xl border bg-card overflow-hidden" data-testid="docs-course-card">
+          <div key={c.id} className="carsai-surface overflow-hidden" data-testid="docs-course-card">
             <button type="button" className="w-full text-left p-4 flex items-start gap-3" onClick={() => setOpenId(on ? null : c.id)} data-testid={`docs-course-toggle-${c.id}`}>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-sm">{c.title}</p>
                 <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{c.short_description || c.description || ''}</p>
                 <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] text-muted-foreground">
-                  {c.category_name && <Badge variant="secondary" className="text-[9px]">{c.category_name}</Badge>}
+                  {c.category_name && <Badge variant="secondary" className="text-[9px] rounded-full">{c.category_name}</Badge>}
                   <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{Number(c.duration || 0) > 0 ? `${c.duration}h` : '—'}</span>
                   <span className="inline-flex items-center gap-1"><BookOpen className="w-3 h-3" />{t('docs.courses.lessons').replace('{n}', String(c.total_lessons ?? 0))}</span>
                   <span className="inline-flex items-center gap-1"><Users className="w-3 h-3" />{String(c.total_students ?? 0)}</span>
-                  {typeof c.rating === 'number' && c.rating > 0 && <span className="inline-flex items-center gap-1"><Star className="w-3 h-3 text-amber-500" />{String(Math.round(c.rating * 10) / 10)}</span>}
-                  <Badge variant="secondary" className="text-[9px]">{price(c)}</Badge>
-                  <Badge variant="secondary" className="text-[9px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><Award className="w-2.5 h-2.5 mr-0.5" />{t('docs.courses.cert')}</Badge>
+                  {typeof c.rating === 'number' && c.rating > 0 && <span className="inline-flex items-center gap-1"><Star className="w-3 h-3 text-[color:var(--gold)]" />{String(Math.round(c.rating * 10) / 10)}</span>}
+                  <Badge variant="secondary" className="text-[9px] rounded-full">{price(c)}</Badge>
+                  <Badge variant="secondary" className="text-[9px] rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><Award className="w-2.5 h-2.5 mr-0.5" />{t('docs.courses.cert')}</Badge>
                 </div>
               </div>
               <ChevronDown className={cn('w-4 h-4 text-muted-foreground shrink-0 transition-transform mt-1', on && 'rotate-180')} />
@@ -354,13 +357,13 @@ function DocsCourseGuide() {
             {on && (
               <div className="px-4 pb-4 border-t pt-3 bg-secondary/30" data-testid={`docs-course-detail-${c.id}`}>
                 <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-line">{c.description || c.short_description || '—'}</p>
-                <div className="grid gap-1.5 mt-3 text-xs text-muted-foreground">
-                  <span>• {t('docs.courses.instructor')}: <b className="text-foreground">{c.instructor_name || '—'}</b></span>
-                  <span>• {t('co.level')}: <b className="text-foreground">{c.level ? t(`lv.${c.level}`) : '—'}</b></span>
-                  <span>• {t('docs.courses.durationL')}: <b className="text-foreground">{Number(c.duration || 0) > 0 ? `${c.duration}h` : '—'}</b></span>
-                  <span>• {t('docs.courses.certL')}: <b className="text-foreground">{t('docs.courses.certYes')}</b></span>
+                <div className="divide-y rounded-xl border bg-card mt-3 text-xs overflow-hidden">
+                  <p className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-muted-foreground">{t('docs.courses.instructor')}</span><b className="text-foreground truncate">{c.instructor_name || '—'}</b></p>
+                  <p className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-muted-foreground">{t('co.level')}</span><b className="text-foreground truncate">{c.level ? t(`lv.${c.level}`) : '—'}</b></p>
+                  <p className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-muted-foreground">{t('docs.courses.durationL')}</span><b className="text-foreground tnum">{Number(c.duration || 0) > 0 ? `${c.duration}h` : '—'}</b></p>
+                  <p className="flex items-center justify-between gap-3 px-3 py-1.5"><span className="text-muted-foreground">{t('docs.courses.certL')}</span><b className="text-foreground">{t('docs.courses.certYes')}</b></p>
                 </div>
-                <Button size="sm" className="mt-3" onClick={() => navigate(`course/${c.id}`)} data-testid={`docs-course-open-${c.id}`}>
+                <Button size="sm" className="mt-3 rounded-full" onClick={() => navigate(`course/${c.id}`)} data-testid={`docs-course-open-${c.id}`}>
                   {t('docs.courses.open')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
               </div>

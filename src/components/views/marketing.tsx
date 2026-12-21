@@ -3,9 +3,8 @@
 // Placements: home (topo/meio/fundo), cursos, blog, dashboards do estudante/formador.
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
-import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, EyeOff, Flag, Globe, Download, Crown } from 'lucide-react'
+import { Megaphone, Plus, Trash2, Pencil, Loader2, Eye, EyeOff, Flag, Globe, Download, Crown, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -224,18 +223,22 @@ export function AdsAdmin() {
   const formatLabel = (f?: string | null) => AD_FORMATS.find((x) => x.key === (f || 'banner'))?.keyI18n || 'ads.formatBanner'
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="admin-ads">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Megaphone className="w-6 h-6 text-orange-500" /> {t('ads.title')}</h1>
-          <p className="text-muted-foreground mt-1">{t('ads.subtitle')}</p>
+    <div className="carsai-page-in max-w-5xl mx-auto space-y-6" data-testid="admin-ads">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Carsai LMS · Rede externa</p>
+          <h1 className="carsai-h2 mt-2 flex items-center gap-3">
+            <span className="seal w-10 h-10 shrink-0"><Megaphone className="w-5 h-5" /></span>
+            {t('ads.title')}
+          </h1>
+          <p className="text-muted-foreground mt-2">{t('ads.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {/* v2.64 (S-3): exportar a lista de anúncios em CSV */}
-          <Button variant="outline" onClick={exportAdsCsv} disabled={!ads?.length} data-testid="admin-ads-csv">
+          <Button variant="outline" className="rounded-full" onClick={exportAdsCsv} disabled={!ads?.length} data-testid="admin-ads-csv">
             <Download className="w-4 h-4 mr-1.5" /> {t('ads.exportCsv')}
           </Button>
-          <Button onClick={() => { setEditId(null); setForm(EMPTY_AD); setOpen(true) }} data-testid="ads-create">
+          <Button className="rounded-full" onClick={() => { setEditId(null); setForm(EMPTY_AD); setOpen(true) }} data-testid="ads-create">
             <Plus className="w-4 h-4 mr-1.5" /> {t('c.create')}
           </Button>
         </div>
@@ -249,13 +252,12 @@ export function AdsAdmin() {
               v2.84: secção SEMPRE visível — antes só aparecia quando já
               existiam denúncias, e o requisito «não via página de denúncias» */}
           {(reports) && (
-            <Card className="py-0 border-rose-500/30 bg-rose-500/5 carsai-card-glow" data-testid="admin-ad-reports">
-              <CardContent className="p-4">
-                <div className="flex flex-wrap items-center gap-2 justify-between">
-                  <h3 className="font-semibold text-sm flex items-center gap-2">
-                    <Flag className="w-4 h-4 text-rose-500" /> {t('ads.reportsAdmin')}
-                    <Badge variant="destructive" className="text-[10px]">{repTotal}</Badge>
-                  </h3>
+            <div className="paper-card border-destructive/30 bg-destructive/5 p-4" data-testid="admin-ad-reports">
+              <div className="flex flex-wrap items-center gap-2 justify-between">
+                <h3 className="font-semibold text-sm flex items-center gap-2">
+                  <Flag className="w-4 h-4 text-destructive" /> {t('ads.reportsAdmin')}
+                  <Badge variant="destructive" className="text-[10px] rounded-full">{repTotal}</Badge>
+                </h3>
                   {/* v2.63 (R-4): filtros por estado e motivo */}
                   <div className="flex flex-wrap gap-2">
                     <Select value={repStatus || 'all'} onValueChange={(v) => setRepStatus(v === 'all' ? '' : v)}>
@@ -316,16 +318,15 @@ export function AdsAdmin() {
                   </div>
                 )}
                 <p className="text-[10px] text-muted-foreground mt-2">{t('ads.reportNotifyHint')}</p>
-              </CardContent>
-            </Card>
+            </div>
           )}
           {ads.map((ad) => {
             // v2.67 (V-3): estatísticas A/B do anúncio para os selos no admin
             const st = perAd.find((x) => x.id === ad.id)
             return (
-            <Card key={ad.id} className="py-0 carsai-card-glow">
-              <CardContent className="p-4 flex flex-wrap items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><Megaphone className="w-5 h-5" /></div>
+            <div key={ad.id} className="carsai-surface">
+              <div className="p-4 flex flex-wrap items-center gap-3">
+                <span className="seal-outline w-10 h-10 shrink-0"><Megaphone className="w-5 h-5" /></span>
                 <div className="flex-1 min-w-48">
                   <p className="font-medium text-sm truncate">{ad.name}</p>
                   <p className="text-xs text-muted-foreground truncate">{placementLabel(ad.placement)} · {t(formatLabel(ad.format))} · {t(`ads.kind_${ad.kind}`)} · prioridade {ad.priority}</p>
@@ -346,7 +347,7 @@ export function AdsAdmin() {
                             {String(v.ctr).replace('.', ',')}%
                             {isWin && <Crown className="w-2.5 h-2.5 text-amber-500" />}
                             {sig !== 'na' && (
-                              <span className={`w-1.5 h-1.5 rounded-full ${sig === 'sig' ? 'bg-emerald-500' : 'bg-zinc-400'}`} title={sig === 'sig' ? t('ads.abSig') : t('ads.abSigNs')} />
+                              <span className={`w-1.5 h-1.5 rounded-full ${sig === 'sig' ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} title={sig === 'sig' ? t('ads.abSig') : t('ads.abSigNs')} />
                             )}
                           </span>
                         )
@@ -354,7 +355,7 @@ export function AdsAdmin() {
                     </div>
                   )}
                 </div>
-                <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : ''}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
+                <Badge variant={ad.is_active ? 'default' : 'secondary'} className={ad.is_active ? 'bg-emerald-600' : 'rounded-full'}>{ad.is_active ? t('c.active') : t('c.inactive')}</Badge>
                 <div className="flex gap-1 shrink-0">
                   <Button size="icon" variant="ghost" onClick={() => { setEditId(ad.id); setForm({ ...ad, link_url: ad.link_url || '', starts_at: ad.starts_at ? ad.starts_at.slice(0, 16) : '', ends_at: ad.ends_at ? ad.ends_at.slice(0, 16) : '', impressions_goal: (ad as { impressions_goal?: number | null }).impressions_goal ? String((ad as { impressions_goal?: number | null }).impressions_goal) : '', frequency_cap: String((ad as { frequency_cap?: number | null }).frequency_cap ?? 0), close_after: String((ad as { close_after?: number | null }).close_after ?? 10), target_langs: (ad as { target_langs?: string | null }).target_langs || '', target_countries: (ad as { target_countries?: string | null }).target_countries || '', device: (ad as { target_device?: string | null }).target_device || '', cats: (ad as { target_categories?: string | null }).target_categories || '', abw: String((ad as { ab_weight?: number | null }).ab_weight ?? 1), vlist: (ad.variants || []).map((v) => ({ content: v?.content || '', link: v?.link_url || '', weight: String(v?.weight ?? 1) })) } as typeof EMPTY_AD); setOpen(true) }} aria-label={t('c.edit')}>
                     <Eye className="w-4 h-4" />
@@ -363,15 +364,15 @@ export function AdsAdmin() {
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
             )
           })}
         </div>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl rounded-2xl">
           <DialogHeader><DialogTitle>{editId ? t('ads.edit') : t('ads.create')}</DialogTitle></DialogHeader>
           <div className="space-y-3.5">
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -470,7 +471,7 @@ export function AdsAdmin() {
             </div>
             {/* v2.64 (S-1): segmentação por idioma/país — vazio = servir a todos */}
             <div className="rounded-xl border border-dashed p-3 space-y-2" data-testid="admin-ad-targeting">
-              <p className="text-xs font-semibold flex items-center gap-1.5"><Globe className="w-3.5 h-3.5 text-sky-500" /> {t('ads.targetTitle')}</p>
+              <p className="text-xs font-semibold flex items-center gap-1.5"><Globe className="w-3.5 h-3.5 text-primary" /> {t('ads.targetTitle')}</p>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-[11px]">{t('ads.targetLangs')}</Label>
@@ -511,8 +512,8 @@ export function AdsAdmin() {
                           const arr = form.cats.split(',').map((s) => s.trim()).filter(Boolean)
                           const next = has ? arr.filter((x) => x.toLowerCase() !== c.toLowerCase()) : [...arr, c]
                           setForm({ ...form, cats: next.join(', ') })
-                        }} className={`text-[10px] rounded-full border px-2 py-0.5 transition-colors ${has ? 'bg-orange-500/15 text-orange-600 border-orange-500/40' : 'bg-secondary text-muted-foreground hover:bg-secondary/70'}`} data-testid={`admin-ad-cat-${c}`}>
-                          {has ? '✓ ' : '+ '}{c}
+                        }} className={`text-[10px] rounded-full border px-2 py-0.5 transition-colors ${has ? 'bg-[color:var(--primary)]/15 text-[color:var(--primary)] border-[color:var(--primary)]/40' : 'bg-secondary text-muted-foreground hover:bg-secondary/70'}`} data-testid={`admin-ad-cat-${c}`}>
+                          {has ? <Check className="w-2.5 h-2.5" /> : <Plus className="w-2.5 h-2.5" />}{c}
                         </button>
                       )
                     })}
@@ -533,7 +534,7 @@ export function AdsAdmin() {
                               const next = has ? arr.filter((x) => x.toLowerCase() !== c.toLowerCase()) : [...arr, c]
                               setForm({ ...form, cats: next.join(', ') })
                             }}
-                            className="h-3.5 w-3.5 rounded border-input accent-orange-600"
+                            className="h-3.5 w-3.5 rounded border-input accent-[color:var(--primary)]"
                           />
                           <span className="truncate">{c}</span>
                         </label>
@@ -584,8 +585,8 @@ export function AdsAdmin() {
               <div className="flex items-center justify-between gap-2 mb-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('ads.preview')}</p>
                 <div className="flex rounded-lg border overflow-hidden text-[10px]" data-testid="admin-ad-prevdevice">
-                  <button type="button" onClick={() => setPrevDevice('web')} className={`px-2.5 py-1 transition-colors ${prevDevice === 'web' ? 'bg-orange-500 text-white' : 'bg-background text-muted-foreground hover:bg-secondary'}`}>{t('ads.prevWeb')}</button>
-                  <button type="button" onClick={() => setPrevDevice('native')} className={`px-2.5 py-1 transition-colors ${prevDevice === 'native' ? 'bg-orange-500 text-white' : 'bg-background text-muted-foreground hover:bg-secondary'}`}>{t('ads.prevNative')}</button>
+                  <button type="button" onClick={() => setPrevDevice('web')} className={`px-2.5 py-1 transition-colors ${prevDevice === 'web' ? 'bg-primary text-[color:var(--primary-foreground)]' : 'bg-background text-muted-foreground hover:bg-secondary'}`}>{t('ads.prevWeb')}</button>
+                  <button type="button" onClick={() => setPrevDevice('native')} className={`px-2.5 py-1 transition-colors ${prevDevice === 'native' ? 'bg-primary text-[color:var(--primary-foreground)]' : 'bg-background text-muted-foreground hover:bg-secondary'}`}>{t('ads.prevNative')}</button>
                 </div>
               </div>
               {prevDevice === 'web' ? (
@@ -613,7 +614,7 @@ export function AdsAdmin() {
                       </div>
                     ) : null)}
                   </div>
-                  <div className="mx-auto mb-1.5 mt-1 h-1 w-16 rounded-full bg-zinc-400" aria-hidden />
+                  <div className="mx-auto mb-1.5 mt-1 h-1 w-16 rounded-full bg-muted-foreground/50" aria-hidden />
                 </div>
               )}
               <p className="text-[10px] text-muted-foreground mt-2">{prevDevice === 'native' ? t('ads.prevAppHint') : t('ads.previewHint')}</p>

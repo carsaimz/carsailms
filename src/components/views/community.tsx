@@ -1,13 +1,13 @@
 // Carsai LMS — Páginas comunitárias: Depoimentos, Parcerias/Apoio, Doações
 // Todos os dados vêm exclusivamente do banco (sem conteúdo simulado).
+// v3 redesign: Sistema «SELO & ARCO» — testemunhos em arch-card com aspas em
+// selo, banda de impacto em tinta, formulários em papel. Lógica intocada.
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'
 import { Star, Quote, Handshake, Landmark, Heart, Send, ExternalLink, Users, Trophy, Sparkles, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -18,7 +18,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import { apiUrl } from '@/lib/app-shell' // v2.167 (EK): /api/fx também dentro da app
-import { B64Image, Empty, SectionTitle } from '@/components/lms/shared'
+import { B64Image, SectionTitle } from '@/components/lms/shared'
 import { cn } from '@/lib/utils'
 // v3.1: entradas 3D (Reveal3D) — blocos de página chegam com o scroll, uma
 // entrada por contentor (choreograph)
@@ -47,6 +47,17 @@ export interface Donation {
 const DONATION_CURRENCIES = ['MZN', 'USD', 'EUR', 'ZAR', 'GBP', 'BRL']
 
 export const PARTNER_KINDS = ['partner', 'supporter', 'funder'] as const
+
+// ─── Estado vazio da casa: selo em contorno sobre papel ──────
+function SealEmpty({ icon: Icon = Quote, title, action }: { icon?: React.ComponentType<{ className?: string }>; title: string; action?: React.ReactNode }) {
+  return (
+    <div className="arch-card carsai-texture-bg flex flex-col items-center gap-3 px-6 py-14 text-center">
+      <span className="seal-outline h-16 w-16"><Icon className="h-7 w-7" /></span>
+      <p className="max-w-sm text-sm text-muted-foreground">{title}</p>
+      {action}
+    </div>
+  )
+}
 
 function Stars({ rating, className = 'w-4 h-4' }: { rating: number; className?: string }) {
   return (
@@ -101,30 +112,30 @@ export function TestimonialsPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
+    <div className="carsai-page-in mx-auto max-w-6xl px-4 py-12">
       {/* v3.1: entrada única do cabeçalho editorial (Lead do choreograph) */}
       <Reveal3D preset="rise">
-      <div className="text-center max-w-2xl mx-auto">
-        <Badge variant="secondary" className="gap-1.5"><Quote className="w-3.5 h-3.5" /> {t('n.testimonials')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('tm.title')}</h1>
-        <p className="text-muted-foreground mt-3 leading-relaxed">{t('tm.sub')}</p>
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="eyebrow justify-center"><Quote className="h-3.5 w-3.5" /> {t('n.testimonials')}</p>
+        <h1 className="carsai-h2 mt-3">{t('tm.title')}</h1>
+        <p className="mt-3 leading-relaxed text-muted-foreground">{t('tm.sub')}</p>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button size="lg" className="mt-6" data-testid="testimonial-cta"><Sparkles className="w-4 h-4 mr-2" />{t('tm.leave')}</Button>
+            <Button size="lg" className="mt-6 rounded-full" data-testid="testimonial-cta"><Sparkles className="mr-2 h-4 w-4" />{t('tm.leave')}</Button>
           </DialogTrigger>
           <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle>{t('tm.leave')}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle className="font-display">{t('tm.leave')}</DialogTitle></DialogHeader>
             <div className="space-y-4">
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div><Label>{t('tm.yourName')} *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" data-testid="testimonial-name" /></div>
                 <div><Label>{t('tm.yourRole')}</Label><Input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="mt-1.5" placeholder={t('tm.rolePh')} /></div>
               </div>
               <div>
                 <Label>{t('tm.rating')}</Label>
-                <div className="flex gap-1 mt-2">
+                <div className="mt-2 flex gap-1">
                   {[1, 2, 3, 4, 5].map((i) => (
                     <button key={i} type="button" onClick={() => setForm({ ...form, rating: i })} aria-label={`${i}`}>
-                      <Star className={cn('w-7 h-7 transition-colors', i <= form.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30 hover:text-amber-300')} />
+                      <Star className={cn('h-7 w-7 transition-colors', i <= form.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30 hover:text-amber-300')} />
                     </button>
                   ))}
                 </div>
@@ -143,7 +154,7 @@ export function TestimonialsPage() {
                 <Label>{t('tm.content')} *</Label>
                 <Textarea rows={4} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder={t('tm.contentPh')} className="mt-1.5" data-testid="testimonial-content" />
               </div>
-              <Button onClick={submit} disabled={busy} className="w-full"><Send className="w-4 h-4 mr-2" />{t('tm.send')}</Button>
+              <Button onClick={submit} disabled={busy} className="w-full rounded-full"><Send className="mr-2 h-4 w-4" />{t('tm.send')}</Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -153,38 +164,36 @@ export function TestimonialsPage() {
       {/* v3.1: entrada única da grelha — os cartões chegam JUNTOS (um entrance
           por contentor; nada de stagger em 6+ cartões, regra do choreograph) */}
       {items === null ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => <Skeleton key={i} className="h-44 rounded-2xl" />)}
         </div>
       ) : items.length === 0 ? (
-        <div className="mt-10"><Empty icon={Quote} title={t('tm.empty')} /></div>
+        <div className="mt-10"><SealEmpty icon={Quote} title={t('tm.empty')} /></div>
       ) : (
         <Reveal3D preset="rise">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10" data-testid="testimonials-grid">
-          {/* v3.0.0 fusão: brilho do redesign — o hover acende borda/sombra com a primária (sem erguer: não é clicável) */}
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="testimonials-grid">
           {items.map((tm) => {
             const course = courses.find((c) => c.id === tm.course_id)
             return (
-              <Card key={tm.id} className="py-0 flex flex-col carsai-card-glow"><CardContent className="p-6 flex flex-col flex-1">
+              <figure key={tm.id} className="arch-card flex flex-1 flex-col p-6">
                 <div className="flex items-center justify-between">
                   <Stars rating={tm.rating} />
-                  <Quote className="w-5 h-5 text-orange-500/40" />
+                  {/* aspas em selo — o carimbo da casa */}
+                  <span className="seal h-9 w-9"><Quote className="h-4 w-4" /></span>
                 </div>
-                <p className="text-sm leading-relaxed mt-3 flex-1">“{tm.content}”</p>
-                <div className="flex items-center gap-3 mt-5 pt-4 border-t">
+                <blockquote className="mt-4 flex-1 text-sm leading-relaxed">“{tm.content}”</blockquote>
+                <figcaption className="mt-5 flex items-center gap-3 border-t border-border pt-4">
                   {tm.avatar_base64 ? (
-                    <B64Image src={tm.avatar_base64} alt={tm.name} className="w-10 h-10 rounded-full object-cover" />
+                    <B64Image src={tm.avatar_base64} alt={tm.name} className="h-10 w-10 rounded-full object-cover" />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center font-bold uppercase shrink-0">
-                      {tm.name.charAt(0)}
-                    </div>
+                    <span className="seal h-10 w-10 shrink-0 text-sm uppercase">{tm.name.charAt(0)}</span>
                   )}
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm truncate">{tm.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{tm.role || t('tm.student')}{course ? ` · ${course.title}` : ''}</p>
+                    <p className="truncate text-sm font-semibold">{tm.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{tm.role || t('tm.student')}{course ? ` · ${course.title}` : ''}</p>
                   </div>
-                </div>
-              </CardContent></Card>
+                </figcaption>
+              </figure>
             )
           })}
         </div>
@@ -226,62 +235,60 @@ export function PartnersPage() {
   ]
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
-      <div className="text-center max-w-2xl mx-auto">
-        <Badge variant="secondary" className="gap-1.5"><Handshake className="w-3.5 h-3.5" /> {t('n.partners')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('pa.title')}</h1>
-        <p className="text-muted-foreground mt-3 leading-relaxed">{t('pa.sub')}</p>
+    <div className="carsai-page-in mx-auto max-w-6xl px-4 py-12">
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="eyebrow justify-center"><Handshake className="h-3.5 w-3.5" /> {t('n.partners')}</p>
+        <h1 className="carsai-h2 mt-3">{t('pa.title')}</h1>
+        <p className="mt-3 leading-relaxed text-muted-foreground">{t('pa.sub')}</p>
       </div>
 
       {items === null ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}
         </div>
       ) : (
-        <div className="space-y-10 mt-10">
+        <div className="mt-10 space-y-10">
           {sections.map((s) => {
             const list = (items || []).filter((p) => p.kind === s.kind)
             if (list.length === 0) return null
             return (
               <section key={s.kind}>
                 <SectionTitle icon={s.icon} title={s.title} />
-                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {list.map((p) => (
-                    <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-5">
+                    <div key={p.id} className="carsai-surface carsai-surface-hover p-5">
                       <div className="flex items-center gap-3">
                         {p.logo_base64 ? (
-                          <B64Image src={p.logo_base64} alt={p.name} className="w-11 h-11 rounded-xl object-contain bg-secondary" />
+                          <B64Image src={p.logo_base64} alt={p.name} className="h-11 w-11 shrink-0 rounded-full border border-border bg-secondary object-contain" />
                         ) : (
-                          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center font-bold">
-                            {p.name.charAt(0)}
-                          </div>
+                          <span className="seal-outline h-11 w-11 shrink-0 text-sm uppercase">{p.name.charAt(0)}</span>
                         )}
                         <div className="min-w-0">
-                          <p className="font-semibold text-sm truncate">{p.name}</p>
+                          <p className="truncate text-sm font-semibold">{p.name}</p>
                           {p.website && (
-                            <a href={p.website} target="_blank" rel="noreferrer" className="text-xs text-orange-600 hover:underline inline-flex items-center gap-1">
-                              {t('pa.visit')} <ExternalLink className="w-3 h-3" />
+                            <a href={p.website} target="_blank" rel="noreferrer" className="carsai-underline inline-flex items-center gap-1 text-xs text-primary">
+                              {t('pa.visit')} <ExternalLink className="h-3 w-3" />
                             </a>
                           )}
                         </div>
                       </div>
-                      {p.description && <p className="text-xs text-muted-foreground mt-3 leading-relaxed line-clamp-4">{p.description}</p>}
-                    </CardContent></Card>
+                      {p.description && <p className="mt-3 text-xs leading-relaxed text-muted-foreground line-clamp-4">{p.description}</p>}
+                    </div>
                   ))}
                 </div>
               </section>
             )
           })}
-          {(items || []).length === 0 && <Empty icon={Handshake} title={t('pa.empty')} />}
+          {(items || []).length === 0 && <SealEmpty icon={Handshake} title={t('pa.empty')} />}
         </div>
       )}
 
       {/* Candidatura */}
-      <Card className="py-0 mt-12 border-dashed carsai-card-glow"><CardContent className="p-8">
-        <div className="max-w-xl mx-auto">
-          <h2 className="text-xl font-bold text-center">{t('pa.become')}</h2>
-          <p className="text-sm text-muted-foreground text-center mt-1.5">{t('pa.becomeSub')}</p>
-          <div className="grid sm:grid-cols-2 gap-3 mt-6">
+      <div className="paper-card mt-12 rounded-2xl border-dashed p-8">
+        <div className="mx-auto max-w-xl">
+          <h2 className="carsai-h2 text-center text-xl">{t('pa.become')}</h2>
+          <p className="mt-1.5 text-center text-sm text-muted-foreground">{t('pa.becomeSub')}</p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <div><Label>{t('pa.org')} *</Label><Input value={form.org_name} onChange={(e) => setForm({ ...form, org_name: e.target.value })} className="mt-1.5" data-testid="partner-org" /></div>
             <div><Label>{t('pa.contact')}</Label><Input value={form.contact_name} onChange={(e) => setForm({ ...form, contact_name: e.target.value })} className="mt-1.5" /></div>
             <div><Label>{t('dn.email')} *</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5" /></div>
@@ -301,9 +308,9 @@ export function PartnersPage() {
           <div className="mt-3"><Label>{t('pa.msg')}</Label>
             <Textarea rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" placeholder={t('pa.msgPh')} />
           </div>
-          <Button onClick={submit} disabled={busy} className="w-full mt-4"><Send className="w-4 h-4 mr-2" />{t('pa.apply')}</Button>
+          <Button onClick={submit} disabled={busy} className="mt-4 w-full rounded-full"><Send className="mr-2 h-4 w-4" />{t('pa.apply')}</Button>
         </div>
-      </CardContent></Card>
+      </div>
     </div>
   )
 }
@@ -397,56 +404,54 @@ export function DonatePage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
+    <div className="carsai-page-in mx-auto max-w-6xl px-4 py-12">
       {/* Hero */}
-      <div className="text-center max-w-2xl mx-auto">
-        <Badge variant="secondary" className="gap-1.5"><Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" /> {t('n.donate')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('dn.title')}</h1>
-        <p className="text-muted-foreground mt-3 leading-relaxed">{t('dn.sub')}</p>
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="eyebrow justify-center"><Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" /> {t('n.donate')}</p>
+        <h1 className="carsai-h2 mt-3">{t('dn.title')}</h1>
+        <p className="mt-3 leading-relaxed text-muted-foreground">{t('dn.sub')}</p>
       </div>
 
-      {/* Barra de progresso / impacto real */}
-      <Card className="py-0 mt-8 bg-gradient-to-r from-orange-500/10 to-rose-500/10 border-orange-500/20 carsai-card-glow">
-        <CardContent className="p-6">
-          <div className="grid sm:grid-cols-3 gap-4 text-center">
-            <div>
-              <p className="text-2xl font-bold text-orange-600">{fmtMoney(total, 'MZN')}</p>
-              <p className="text-xs text-muted-foreground mt-1">{t('dn.raised')}{hasForeign ? ` · ${t('dn.approx')}` : ''}</p>
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{(donations || []).length}</p>
-              <p className="text-xs text-muted-foreground mt-1">{t('dn.donors')}</p>
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{goal > 0 ? fmtMoney(goal, String(settings.currency || 'MZN')) : '—'}</p>
-              <p className="text-xs text-muted-foreground mt-1">{t('dn.goal')}</p>
-            </div>
+      {/* Barra de progresso / impacto real — BANDA DE TINTA (texto creme explícito) */}
+      <div className="ink-band mt-8 p-6">
+        <div className="grid gap-4 text-center sm:grid-cols-3">
+          <div>
+            <p className="stat-num text-2xl">{fmtMoney(total, 'MZN')}</p>
+            <p className="mt-1 text-xs text-[color:var(--ink-muted)]">{t('dn.raised')}{hasForeign ? ` · ${t('dn.approx')}` : ''}</p>
           </div>
-          {pct !== null && (
-            <div className="mt-5">
-              <div className="h-2.5 rounded-full bg-secondary overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
-              </div>
-              <p className="text-xs text-muted-foreground mt-1.5 text-center">{pct}% · {t('dn.goal')}</p>
+          <div>
+            <p className="stat-num text-2xl tnum">{(donations || []).length}</p>
+            <p className="mt-1 text-xs text-[color:var(--ink-muted)]">{t('dn.donors')}</p>
+          </div>
+          <div>
+            <p className="stat-num text-2xl">{goal > 0 ? fmtMoney(goal, String(settings.currency || 'MZN')) : '—'}</p>
+            <p className="mt-1 text-xs text-[color:var(--ink-muted)]">{t('dn.goal')}</p>
+          </div>
+        </div>
+        {pct !== null && (
+          <div className="mt-5">
+            <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <p className="tnum mt-1.5 text-center text-xs text-[color:var(--ink-muted)]">{pct}% · {t('dn.goal')}</p>
+          </div>
+        )}
+      </div>
 
-      <div className="grid lg:grid-cols-[1fr_380px] gap-8 mt-10">
+      <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_380px]">
         {/* Formulário */}
         <div>
-          <h2 className="text-xl font-semibold flex items-center gap-2"><Heart className="w-5 h-5 text-rose-500" /> {t('dn.donateNow')}</h2>
+          <h2 className="flex items-center gap-2 text-xl font-semibold"><Heart className="h-5 w-5 fill-rose-500 text-rose-500" /> {t('dn.donateNow')}</h2>
           {/* v2.18: apoio com um clique — Buy Me a Coffee, Ko-fi, Sponsors, Patreon */}
           {supportLinks.length > 0 && (
-            <div className="mt-4 rounded-2xl border bg-card p-5" data-testid="support-links">
-              <p className="text-sm font-semibold">☕ {t('dn.supportTitle')}</p>
-              <p className="text-xs text-muted-foreground mt-1">{t('dn.supportHint')}</p>
-              <div className="flex flex-wrap gap-2 mt-3">
+            <div className="carsai-surface mt-4 rounded-2xl p-5" data-testid="support-links">
+              <p className="flex items-center gap-1.5 text-sm font-semibold"><Coffee className="h-4 w-4 text-[color:var(--gold)]" /> {t('dn.supportTitle')}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t('dn.supportHint')}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
                 {supportLinks.map(({ key, label, Icon }) => (
                   <a key={key} href={String(settings[key])} target="_blank" rel="noreferrer noopener"
-                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium hover:bg-secondary transition-colors">
-                    <Icon className="w-4 h-4 text-amber-500" /> {label} ↗
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary">
+                    <Icon className="h-4 w-4 text-[color:var(--gold)]" /> {label} <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
                   </a>
                 ))}
               </div>
@@ -454,12 +459,12 @@ export function DonatePage() {
           )}
           {/* v2.18: checkout automático de doações */}
           {autoMethods.length > 0 && (
-            <div className="mt-4 rounded-2xl border bg-card p-5" data-testid="donate-auto">
-              <p className="text-sm font-semibold flex items-center gap-1.5"><Zap className="w-4 h-4 text-amber-500" /> {t('dn.autoTitle')}</p>
-              <div className="flex flex-wrap gap-2 mt-3">
+            <div className="carsai-surface mt-4 rounded-2xl p-5" data-testid="donate-auto">
+              <p className="flex items-center gap-1.5 text-sm font-semibold"><Zap className="h-4 w-4 text-[color:var(--gold)]" /> {t('dn.autoTitle')}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
                 {autoMethods.map((m) => (
-                  <Button key={m.id} variant="outline" size="sm" onClick={() => void donateAuto(m.id)} disabled={autoBusy !== null} data-testid={`donate-${m.id}`}>
-                    {autoBusy === m.id ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Zap className="w-4 h-4 mr-1.5 text-amber-500" />}
+                  <Button key={m.id} variant="outline" size="sm" className="rounded-full" onClick={() => void donateAuto(m.id)} disabled={autoBusy !== null} data-testid={`donate-${m.id}`}>
+                    {autoBusy === m.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Zap className="mr-1.5 h-4 w-4 text-[color:var(--gold)]" />}
                     {m.name}
                   </Button>
                 ))}
@@ -470,17 +475,17 @@ export function DonatePage() {
                   <Input value={donPhone} onChange={(e) => setDonPhone(e.target.value)} className="mt-1.5" placeholder="84 123 4567" inputMode="tel" />
                 </div>
               )}
-              <p className="text-xs text-muted-foreground mt-2">{t('dn.autoHint')}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{t('dn.autoHint')}</p>
             </div>
           )}
-          <Card className="py-0 mt-4 carsai-card-glow"><CardContent className="p-6 space-y-4" data-testid="donation-form">
+          <div className="carsai-panel mt-4 space-y-4 rounded-2xl p-6" data-testid="donation-form">
             <div>
               <Label>{t('dn.amount')} *</Label>
-              <div className="flex flex-wrap gap-2 mt-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {currency === 'MZN' && ['100', '250', '500', '1000', '2500'].map((v) => (
                   <button key={v} type="button" onClick={() => setForm({ ...form, amount: v })}
-                    className={cn('px-4 py-2 rounded-xl border text-sm font-semibold transition-colors',
-                      form.amount === v ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-secondary')}>
+                    className={cn('rounded-full border px-4 py-2 text-sm font-semibold transition-colors tnum',
+                      form.amount === v ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-secondary')}>
                     {v}
                   </button>
                 ))}
@@ -494,16 +499,16 @@ export function DonatePage() {
                 </Select>
               </div>
               {currency !== 'MZN' && Number(form.amount) > 0 && fxRates && (
-                <p className="text-xs text-muted-foreground mt-1.5" data-testid="donation-approx">
+                <p className="tnum mt-1.5 text-xs text-muted-foreground" data-testid="donation-approx">
                   ≈ {fmtMoney(toMzn(Number(form.amount), currency), 'MZN')} {t('dn.approx')}
                 </p>
               )}
             </div>
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div><Label>{t('dn.name')} *</Label><Input value={form.donor_name} onChange={(e) => setForm({ ...form, donor_name: e.target.value })} disabled={form.anonymous} className="mt-1.5" data-testid="donation-name" /></div>
               <div><Label>{t('dn.email')}</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5" /></div>
             </div>
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label>{t('dn.method')}</Label>
                 <Select value={form.method || (methods[0]?.name || 'none')} onValueChange={(v) => setForm({ ...form, method: v === 'none' ? '' : v })}>
@@ -514,14 +519,14 @@ export function DonatePage() {
                   </SelectContent>
                 </Select>
                 {methods.length > 0 && (methods.find((m) => m.name === (form.method || methods[0]?.name))?.details || methods[0]?.details) && (
-                  <p className="text-xs text-muted-foreground mt-1.5">→ {methods.find((m) => m.name === (form.method || methods[0]?.name))?.details || methods[0]?.details}</p>
+                  <p className="mt-1.5 text-xs text-muted-foreground">→ {methods.find((m) => m.name === (form.method || methods[0]?.name))?.details || methods[0]?.details}</p>
                 )}
               </div>
               <div><Label>{t('dn.reference')}</Label><Input value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} className="mt-1.5" placeholder="123456789" /></div>
             </div>
             <div>
               <Label>{t('dn.proof')}</Label>
-              <div className="flex items-center gap-2 mt-1.5">
+              <div className="mt-1.5 flex items-center gap-2">
                 <label className="flex-1 cursor-pointer">
                   <input type="file" accept="image/*,application/pdf" className="hidden"
                     onChange={async (e) => {
@@ -530,11 +535,11 @@ export function DonatePage() {
                       if (f.size > 4 * 1024 * 1024) return toast.error(t('dn.bigFile'))
                       try { setProof(await fileToBase64(f, 900)); toast.success(t('c.saved')) } catch { toast.error(t('c.error')) }
                     }} />
-                  <span className="flex items-center justify-center gap-2 border border-dashed rounded-xl px-4 py-2.5 text-sm text-muted-foreground hover:bg-secondary">
-                    <Upload className="w-4 h-4" /> {proof ? t('dn.proofOk') : t('dn.proofChoose')}
+                  <span className="flex items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary">
+                    <Upload className="h-4 w-4" /> {proof ? t('dn.proofOk') : t('dn.proofChoose')}
                   </span>
                 </label>
-                {proof && <Button variant="ghost" size="sm" className="text-rose-600" onClick={() => setProof(null)}>{t('c.delete')}</Button>}
+                {proof && <Button variant="ghost" size="sm" className="rounded-full text-rose-600" onClick={() => setProof(null)}>{t('c.delete')}</Button>}
               </div>
             </div>
             <div><Label>{t('dn.message')}</Label><Textarea rows={2} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" placeholder={t('dn.msgPh')} /></div>
@@ -542,42 +547,40 @@ export function DonatePage() {
               <Switch checked={form.anonymous} onCheckedChange={(v) => setForm({ ...form, anonymous: v })} /> {t('dn.anonymous')}
             </label>
             <p className="text-xs text-muted-foreground">{t('dn.confirmNote')}</p>
-            <Button onClick={submit} disabled={busy} className="w-full" size="lg" data-testid="donation-submit">
-              <Heart className="w-4 h-4 mr-2 fill-current" /> {t('dn.donate')}
+            <Button onClick={submit} disabled={busy} className="w-full rounded-full" size="lg" data-testid="donation-submit">
+              <Heart className="mr-2 h-4 w-4 fill-current" /> {t('dn.donate')}
             </Button>
-          </CardContent></Card>
+          </div>
 
           {String(settings.donation_info || '') && (
-            <Card className="py-0 mt-6 carsai-card-glow"><CardContent className="p-6">
-              <h3 className="font-semibold flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-600" /> {t('dn.info')}</h3>
-              <p className="text-sm text-muted-foreground mt-2 leading-relaxed whitespace-pre-wrap">{String(settings.donation_info)}</p>
-            </CardContent></Card>
+            <div className="carsai-surface mt-6 rounded-2xl p-6">
+              <h3 className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" /> {t('dn.info')}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">{String(settings.donation_info)}</p>
+            </div>
           )}
         </div>
 
         {/* Lista lateral */}
         <div className="space-y-8">
           <div>
-            <h3 className="font-semibold flex items-center gap-2"><Trophy className="w-4 h-4 text-amber-500" /> {t('dn.recent')}</h3>
+            <h3 className="eyebrow"><Trophy className="h-3.5 w-3.5" /> {t('dn.recent')}</h3>
             {donations === null ? (
-              <div className="space-y-2 mt-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
+              <div className="mt-3 space-y-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-2xl" />)}</div>
             ) : donations.length === 0 ? (
-              <p className="text-sm text-muted-foreground mt-3">{t('dn.empty')}</p>
+              <p className="mt-3 text-sm text-muted-foreground">{t('dn.empty')}</p>
             ) : (
-              <ul className="space-y-2 mt-3" data-testid="donations-list">
+              <ul className="mt-3 space-y-2" data-testid="donations-list">
                 {donations.slice(0, 8).map((d) => (
-                  <li key={d.id} className="flex items-center gap-3 rounded-xl border p-3">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center text-xs font-bold uppercase shrink-0">
-                      {d.anonymous ? '?' : d.donor_name.charAt(0)}
-                    </div>
+                  <li key={d.id} className="carsai-surface flex items-center gap-3 rounded-2xl p-3">
+                    <span className="seal h-9 w-9 shrink-0 text-xs uppercase">{d.anonymous ? '?' : d.donor_name.charAt(0)}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold truncate">{d.anonymous ? t('dn.anon') : d.donor_name}</p>
+                      <p className="truncate text-sm font-semibold">{d.anonymous ? t('dn.anon') : d.donor_name}</p>
                       <p className="text-[11px] text-muted-foreground">{d.method || '—'} · {fmtDate(d.created_at)}</p>
                     </div>
-                    <span className="text-sm font-bold text-orange-600 whitespace-nowrap">
+                    <span className="stat-num whitespace-nowrap text-sm text-primary">
                       {fmtMoney(Number(d.amount), d.currency)}
                       {(d.currency || 'MZN') !== 'MZN' && (
-                        <span className="block text-[10px] font-normal text-muted-foreground text-right">≈ {fmtMoney(toMzn(Number(d.amount), d.currency || 'MZN'), 'MZN')}</span>
+                        <span className="block text-right text-[10px] font-normal text-muted-foreground">≈ {fmtMoney(toMzn(Number(d.amount), d.currency || 'MZN'), 'MZN')}</span>
                       )}
                     </span>
                   </li>
@@ -588,16 +591,16 @@ export function DonatePage() {
 
           {supporters.length > 0 && (
             <div>
-              <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-orange-600" /> {t('dn.supporters')}</h3>
-              <div className="grid grid-cols-2 gap-2 mt-3">
+              <h3 className="eyebrow"><Users className="h-3.5 w-3.5" /> {t('dn.supporters')}</h3>
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 {supporters.map((p) => (
-                  <div key={p.id} className="flex items-center gap-2 rounded-xl border p-2.5">
+                  <div key={p.id} className="carsai-surface flex items-center gap-2 rounded-2xl p-2.5">
                     {p.logo_base64 ? (
-                      <B64Image src={p.logo_base64} alt={p.name} className="w-8 h-8 rounded-lg object-contain" />
+                      <B64Image src={p.logo_base64} alt={p.name} className="h-8 w-8 shrink-0 rounded-full border border-border object-contain" />
                     ) : (
-                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center text-xs font-bold">{p.name.charAt(0)}</div>
+                      <span className="seal-outline h-8 w-8 shrink-0 text-[10px] uppercase">{p.name.charAt(0)}</span>
                     )}
-                    <span className="text-xs font-medium truncate">{p.name}</span>
+                    <span className="truncate text-xs font-medium">{p.name}</span>
                   </div>
                 ))}
               </div>

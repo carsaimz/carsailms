@@ -10,6 +10,8 @@
 //     dispositivos e exportar os meus dados (JSON);
 //   • Sobre — versão da app e ligações legais (termos/privacidade/FAQ/premium)
 //     + v2.138: «Novidades» — changelog das últimas versões para TODOS.
+// v3.2 «SELO & ARCO»: secções em cartões de papel com eyebrow, pílulas para os
+// resumos e linhas de lista com seta — o painel de controlo pessoal.
 'use client'
 import React, { useEffect, useState } from 'react'
 import {
@@ -19,7 +21,6 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Badge } from '@/components/ui/badge' // v2.161 (DW): badge «activas» no push sempre-on
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -50,7 +51,7 @@ function LinkRow({ icon: Icon, label, hint, onClick, danger, testid }: {
   return (
     <button onClick={onClick} data-testid={testid}
       className={cn('w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors',
-        danger ? 'text-rose-600 hover:bg-rose-500/10' : 'hover:bg-secondary')}>
+        danger ? 'text-destructive hover:bg-destructive/10' : 'hover:bg-secondary')}>
       <Icon className="w-4 h-4 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block font-medium truncate">{label}</span>
@@ -58,6 +59,23 @@ function LinkRow({ icon: Icon, label, hint, onClick, danger, testid }: {
       </span>
       <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />
     </button>
+  )
+}
+
+/** Cabeçalho de secção: ícone em selo + título serif + subtítulo */
+function SectionHead({ icon: Icon, title, hint }: {
+  icon: React.ComponentType<{ className?: string }>
+  title: string
+  hint?: string
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="seal-outline w-9 h-9 shrink-0"><Icon className="w-4 h-4" /></span>
+      <div className="min-w-0">
+        <h2 className="text-base font-semibold leading-tight">{title}</h2>
+        {hint && <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>}
+      </div>
+    </div>
   )
 }
 
@@ -215,70 +233,60 @@ export function SettingsPage({ area }: { area: string }) {
   const fontLabel = FONTS.find((f) => f.key === font)?.label || font
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4" data-testid="settings-page">
+    <div className="carsai-page-in max-w-3xl mx-auto space-y-5" data-testid="settings-page">
       <div>
-        <h1 className="text-2xl font-bold">{t('n.settings')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('st.hint')}</p>
+        <p className="eyebrow">Carsai LMS</p>
+        <h1 className="carsai-h2 mt-2">{t('n.settings')}</h1>
+        <p className="text-sm text-muted-foreground mt-1.5">{t('st.hint')}</p>
       </div>
 
       {/* ── Aparência ── */}
-      <Card className="carsai-card-glow" data-testid="settings-appearance">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Palette className="w-4 h-4 text-primary" /> {t('st.appearance')}</CardTitle>
-          <CardDescription>{t('st.appearanceHint')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <section className="paper-card p-5" data-testid="settings-appearance">
+        <SectionHead icon={Palette} title={t('st.appearance')} hint={t('st.appearanceHint')} />
+        <div className="space-y-4 mt-4">
           {/* modo claro/escuro/sistema — os mesmos três da tela de personalização */}
           <div className="grid grid-cols-3 gap-2">
             {modes.map(({ key, label, Icon }) => (
               <button key={key} onClick={() => setMode(key)} data-testid={`settings-mode-${key}`}
                 className={cn('flex flex-col items-center gap-1.5 rounded-xl border-2 p-3 text-sm font-medium transition-colors',
-                  mode === key ? 'border-primary bg-primary/5' : 'border-border hover:border-muted-foreground/40')}>
+                  mode === key ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/5' : 'border-border hover:border-muted-foreground/40')}>
                 <Icon className="w-5 h-5" /> {label}
               </button>
             ))}
           </div>
-          {/* resumo das escolhas atuais (ambiente, destaque, fonte) */}
+          {/* resumo das escolhas atuais (ambiente, destaque, fonte) — pílulas */}
           <div className="flex flex-wrap gap-1.5 text-xs" data-testid="settings-appearance-summary">
-            <span className="rounded-full border px-2.5 py-1 bg-secondary/60">{t('th.look')}: <b className="font-semibold">{t(`th.look_${look}`)}</b></span>
-            <span className="rounded-full border px-2.5 py-1 bg-secondary/60">{t('th.accent')}: <b className="font-semibold">{accentLabel}</b></span>
-            <span className="rounded-full border px-2.5 py-1 bg-secondary/60">{t('th.font')}: <b className="font-semibold">{fontLabel}</b></span>
+            <span className="carsai-pill">{t('th.look')}: <b className="font-semibold">{t(`th.look_${look}`)}</b></span>
+            <span className="carsai-pill">{t('th.accent')}: <b className="font-semibold">{accentLabel}</b></span>
+            <span className="carsai-pill">{t('th.font')}: <b className="font-semibold">{fontLabel}</b></span>
           </div>
-          <Button onClick={() => setCustomize(true)} data-testid="settings-open-appearance" className="w-full sm:w-auto">
+          <Button onClick={() => setCustomize(true)} data-testid="settings-open-appearance" className="w-full sm:w-auto rounded-full">
             <SlidersHorizontal className="w-4 h-4 mr-2" /> {t('th.customize')}
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* ── Idioma ── */}
-      <Card className="carsai-card-glow" data-testid="settings-language">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Languages className="w-4 h-4 text-primary" /> {t('c.language')}</CardTitle>
-          <CardDescription>{t('st.languageHint')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {LANGS.map((l) => (
-              <button key={l.code} onClick={() => setLang(l.code)} data-testid={`settings-lang-${l.code}`}
-                className={cn('flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-sm transition-colors',
-                  lang === l.code ? 'border-primary bg-primary/5 font-semibold' : 'border-border hover:border-muted-foreground/40')}>
-                {/* v2.109: bandeiras nos idiomas (pedido do produto) */}
-                <LangFlag code={l.code} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
-                <span className="truncate">{l.native}</span>
-                {lang === l.code && <Check className="w-3.5 h-3.5 shrink-0 text-primary" />}
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <section className="paper-card p-5" data-testid="settings-language">
+        <SectionHead icon={Languages} title={t('c.language')} hint={t('st.languageHint')} />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+          {LANGS.map((l) => (
+            <button key={l.code} onClick={() => setLang(l.code)} data-testid={`settings-lang-${l.code}`}
+              className={cn('flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-sm transition-colors',
+                lang === l.code ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/5 font-semibold' : 'border-border hover:border-muted-foreground/40')}>
+              {/* v2.109: bandeiras nos idiomas (pedido do produto) */}
+              <LangFlag code={l.code} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
+              <span className="truncate">{l.native}</span>
+              {lang === l.code && <Check className="w-3.5 h-3.5 shrink-0 text-primary" />}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* ── v2.136 (AE): Notificações — canais externos ligados/desligados ── */}
-      <Card className="carsai-card-glow" data-testid="settings-notifications">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Bell className="w-4 h-4 text-primary" /> {t('n.notifications')}</CardTitle>
-          <CardDescription>{t('st.notifHint')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <section className="paper-card p-5" data-testid="settings-notifications">
+        <SectionHead icon={Bell} title={t('n.notifications')} hint={t('st.notifHint')} />
+        <div className="space-y-3 mt-4">
           <div className="flex items-center justify-between gap-3 rounded-xl border p-3" data-testid="settings-notif-email">
             <div className="min-w-0">
               <p className="text-sm font-medium">{t('st.notifEmail')}</p>
@@ -292,18 +300,15 @@ export function SettingsPage({ area }: { area: string }) {
               {/* v2.161 (DW): push sempre activo — informar, sem interruptor */}
               <p className="text-xs text-muted-foreground mt-0.5">{t('st.notifPushAlways')}</p>
             </div>
-            <Badge className="bg-emerald-600 text-white border-0 shrink-0" data-testid="settings-push-on">{t('push.on')}</Badge>
+            <Badge className="bg-emerald-600 text-white border-0 rounded-full shrink-0" data-testid="settings-push-on">{t('push.on')}</Badge>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* ── Conta ── */}
-      <Card className="carsai-card-glow" data-testid="settings-account">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><User className="w-4 h-4 text-primary" /> {t('st.account')}</CardTitle>
-          <CardDescription>{t('st.accountHint')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-1">
+      <section className="paper-card p-5" data-testid="settings-account">
+        <SectionHead icon={User} title={t('st.account')} hint={t('st.accountHint')} />
+        <div className="space-y-1 mt-4">
           <LinkRow icon={User} label={t('n.profile')} hint={profile?.email} onClick={() => navigate(profilePath)} testid="settings-go-profile" />
           <LinkRow icon={Bell} label={t('n.notifications')} onClick={() => navigate(notifPath)} testid="settings-go-notifications" />
           {/* v2.138 (AJ): alterar palavra-passe sem e-mail e sem sair da conta */}
@@ -313,12 +318,12 @@ export function SettingsPage({ area }: { area: string }) {
           {/* v2.138 (AH): exportar os meus dados em JSON */}
           <LinkRow icon={FileDown} label={t('st.exportData')} hint={t('st.exportDataHint')} onClick={() => void exportData()} testid="settings-export-data" />
           <LinkRow icon={LogOut} label={t('c.logout')} onClick={() => logout()} danger testid="settings-logout" />
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* ── v2.138 (AJ): diálogo alterar palavra-passe ── */}
       <Dialog open={pwdOpen} onOpenChange={setPwdOpen}>
-        <DialogContent className="sm:max-w-sm" data-testid="settings-password-dialog">
+        <DialogContent className="sm:max-w-sm rounded-2xl" data-testid="settings-password-dialog">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><KeyRound className="w-4 h-4 text-primary" /> {t('st.pwdT')}</DialogTitle>
             <DialogDescription>{t('st.pwdHint')}</DialogDescription>
@@ -336,7 +341,7 @@ export function SettingsPage({ area }: { area: string }) {
               <Label htmlFor="pwd-new2">{t('st.pwdNew2')}</Label>
               <Input id="pwd-new2" type="password" autoComplete="new-password" value={pwdNew2} onChange={(e) => setPwdNew2(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void changePassword()} className="mt-1.5" data-testid="settings-password-new2" />
             </div>
-            <Button className="w-full" disabled={pwdBusy || !pwdCur || pwdNew.length < 6} onClick={() => void changePassword()} data-testid="settings-password-save">
+            <Button className="w-full rounded-full" disabled={pwdBusy || !pwdCur || pwdNew.length < 6} onClick={() => void changePassword()} data-testid="settings-password-save">
               {pwdBusy ? t('c.loading') : t('c.save')}
             </Button>
           </div>
@@ -345,22 +350,19 @@ export function SettingsPage({ area }: { area: string }) {
 
       {/* ── v2.104: Atualização (SÓ na app instalada) ── */}
       {APP_BUNDLE && (
-        <Card className="carsai-card-glow" data-testid="settings-update">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base"><RefreshCw className="w-4 h-4 text-primary" /> {t('st.upTitle')}</CardTitle>
-            <CardDescription>{t('st.upHint')}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
+        <section className="paper-card p-5" data-testid="settings-update">
+          <SectionHead icon={RefreshCw} title={t('st.upTitle')} hint={t('st.upHint')} />
+          <div className="space-y-2 mt-4">
             {upState === 'available' && upVersion ? (
               <div className="space-y-2" data-testid="settings-update-available">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-orange-500/10 px-3 py-2.5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--gold)]/40 bg-[color:var(--gold)]/10 px-3 py-2.5 text-sm">
                   <span className="font-medium">{t('st.upAvailable')} — v{upVersion}</span>
                   <span className="flex gap-1.5">
-                    <Button size="sm" onClick={downloadUpdate} data-testid="settings-update-download">
+                    <Button size="sm" className="rounded-full" onClick={downloadUpdate} data-testid="settings-update-download">
                       <Download className="w-4 h-4 mr-1.5" /> {t('st.upDownload')}
                     </Button>
                     {/* v2.117: fallback explícito — abrir na web quando o in-app falhar */}
-                    <Button size="sm" variant="ghost" onClick={() => openWebDownload()} data-testid="settings-update-web">
+                    <Button size="sm" variant="ghost" className="rounded-full" onClick={() => openWebDownload()} data-testid="settings-update-web">
                       <Globe className="w-4 h-4 mr-1.5" /> {t('upd.openWeb')}
                     </Button>
                   </span>
@@ -368,10 +370,10 @@ export function SettingsPage({ area }: { area: string }) {
                 {/* v2.130: changelog da actualização — o que muda nesta versão */}
                 {upLog.length > 0 && (
                   <div className="rounded-xl border bg-muted/30 px-3 py-2.5 max-h-60 overflow-y-auto" data-testid="settings-update-changelog">
-                    <p className="font-semibold text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5">{t('upd.whatsNew')}</p>
+                    <p className="eyebrow text-[10px] mb-1.5">{t('upd.whatsNew')}</p>
                     {upLog.map((e) => (
                       <div key={e.version} className="mb-2 last:mb-0">
-                        <p className="text-xs font-bold">v{e.version}{e.date ? ` — ${e.date}` : ''}{e.title ? ` · ${e.title}` : ''}</p>
+                        <p className="text-xs font-bold tnum">v{e.version}{e.date ? ` — ${e.date}` : ''}{e.title ? ` · ${e.title}` : ''}</p>
                         <p className="text-xs text-muted-foreground whitespace-pre-line mt-0.5">{e.body}</p>
                       </div>
                     ))}
@@ -386,32 +388,30 @@ export function SettingsPage({ area }: { area: string }) {
                 {upState === 'uptodate' && <Check className="w-4 h-4 shrink-0 text-emerald-600" />}
               </button>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
       {/* ── Sobre ── */}
-      <Card className="carsai-card-glow" data-testid="settings-about">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Info className="w-4 h-4 text-primary" /> {t('st.about')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-1">
+      <section className="paper-card p-5" data-testid="settings-about">
+        <SectionHead icon={Info} title={t('st.about')} />
+        <div className="space-y-1 mt-4">
           <div className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm" data-testid="settings-version">
             <Globe className="w-4 h-4 shrink-0 text-muted-foreground" />
             <span className="font-medium">{t('st.version')}</span>
-            <span className="ml-auto text-muted-foreground">Carsai LMS v{APP_VERSION}</span>
+            <span className="ml-auto text-muted-foreground tnum">Carsai LMS v{APP_VERSION}</span>
           </div>
           <LinkRow icon={Info} label={t('n.terms')} onClick={() => navigate('terms')} testid="settings-terms" />
           <LinkRow icon={Info} label={t('n.privacy')} onClick={() => navigate('privacy')} testid="settings-privacy" />
           <LinkRow icon={Info} label={t('n.faq')} onClick={() => navigate('faq')} testid="settings-faq" />
           {/* v2.138 (AK): changelog das últimas versões para TODOS os utilizadores */}
           <LinkRow icon={Sparkles} label={t('st.whatsNew')} hint={t('st.whatsNewHint')} onClick={() => setNewsOpen(true)} testid="settings-whats-new" />
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* ── v2.138 (AK): diálogo «Novidades» — changelog das últimas versões ── */}
       <Dialog open={newsOpen} onOpenChange={setNewsOpen}>
-        <DialogContent className="sm:max-w-lg" data-testid="settings-whats-new-dialog">
+        <DialogContent className="sm:max-w-lg rounded-2xl" data-testid="settings-whats-new-dialog">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /> {t('st.whatsNew')}</DialogTitle>
             <DialogDescription>{t('st.whatsNewHint')}</DialogDescription>
@@ -422,8 +422,8 @@ export function SettingsPage({ area }: { area: string }) {
             ) : news.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('st.whatsNewEmpty')}</p>
             ) : news.map((e) => (
-              <div key={e.version} className="rounded-xl border p-3" data-testid={`whats-new-${e.version}`}>
-                <p className="text-sm font-bold">v{e.version}{e.date ? ` — ${e.date}` : ''}</p>
+              <div key={e.version} className="carsai-surface border p-3" data-testid={`whats-new-${e.version}`}>
+                <p className="text-sm font-bold tnum">v{e.version}{e.date ? ` — ${e.date}` : ''}</p>
                 {e.title ? <p className="text-xs font-semibold text-primary mt-0.5">{e.title}</p> : null}
                 <p className="text-xs text-muted-foreground whitespace-pre-line mt-1.5 leading-relaxed">{e.body}</p>
               </div>

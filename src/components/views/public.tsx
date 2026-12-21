@@ -1,7 +1,10 @@
 // Carsai LMS — Páginas públicas
-// v3.1 (reestruturação): a HomePage e a SponsorsStrip mudaram para o
-// módulo dedicado '@/components/home' (herói 3D + secções modulares).
-// A página Sobre continua a usar a faixa de patrocinadores de lá.
+// v3.3 «SELO & ARCO»: reescrita VISUAL completa das páginas públicas
+// (catálogo, detalhe, perfil, blog, post, sobre/equipa, contacto, legal,
+// formador, auth, reset, premium, ranking, pódios, verificação).
+// A lógica (hooks, api.*, filtros, ordenação, estado, handlers) fica INTACTA —
+// só mudam markup, classes e composição. HomePage/SponsorsStrip continuam em
+// '@/components/home' (herói 3D + secções modulares).
 'use client'
 import { SponsorsStrip } from '@/components/home'
 import React, { useEffect, useRef, useState, useCallback } from 'react'
@@ -11,8 +14,9 @@ import {
   Target, Eye, EyeOff, ArrowBigUpDash, Share2, HeartHandshake, ShieldCheck, Crown, Zap, Loader2, Landmark, Building2,
   Copy, Heart, BadgeCheck, ShieldX, Medal, Hourglass, Globe, Linkedin, Twitter,
   Code2, Palette, Briefcase, UserRound, Radio, Video, CalendarClock,
+  Gift, Flame, Lightbulb,
 } from 'lucide-react'
-import { Reveal } from '@/components/lms/reveal'
+import { Reveal3D } from '@/components/motion'
 import { maintenanceActive } from '@/lib/maintenance'
 // v2.169 (EM): tipos de curso — filtro de formato + detalhe distingue «ao vivo»
 import { courseTypeOf } from '@/lib/live-course'
@@ -124,29 +128,38 @@ export function CoursesPage() {
   const shown = filtered.slice(0, visible * 9)
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
-      <Reveal dir="left"><h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1></Reveal>
-      <Reveal dir="right" delay={120}><p className="text-muted-foreground mt-1">{t('co.browseSub')}</p></Reveal>
+      {/* v3.3: cabeçalho editorial — eyebrow com a contagem + título serif sobre
+          papel quente com arcos (assinatura «Selo & Arco») */}
+      <Reveal3D preset="rise">
+        <header className="relative overflow-hidden rounded-2xl border border-border carsai-hero px-6 py-8 sm:px-10 sm:py-10">
+          <div aria-hidden className="carsai-swoosh absolute -right-10 top-4 h-56 w-[62%]" />
+          <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute -right-2 top-24 h-36 w-[38%]" />
+          <p className="eyebrow relative">{filtered.length} {t('co.results')}</p>
+          <h1 className="carsai-h2 relative mt-3 max-w-2xl">{t('co.browseTitle')}</h1>
+          <p className="relative text-muted-foreground mt-2 max-w-2xl">{t('co.browseSub')}</p>
+        </header>
+      </Reveal3D>
 
       {/* v2.18: anúncio no topo do catálogo (quando existir) — v2.66: segmentado pela categoria do filtro */}
       <AdSlot placement="courses_top" className="mt-6" category={activeCatName} />
       {/* v2.135: rede externa — topo do catálogo de cursos */}
       <ExternalAdSlot placement="courses_top" className="mt-6" />
 
-      {/* Filtros */}
+      {/* Filtros — v3.3: toolbar em pílulas (rounded-full) */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="course-filters">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => { setQ(e.target.value); updF({ q: e.target.value }); setVisible(1) }} placeholder={t('c.searchPlaceholder')} className="pl-9" data-testid="course-search" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+          <Input value={q} onChange={(e) => { setQ(e.target.value); updF({ q: e.target.value }); setVisible(1) }} placeholder={t('c.searchPlaceholder')} className="pl-10 rounded-full" data-testid="course-search" />
         </div>
         <Select value={activeCat} onValueChange={(v) => pickCat(v)}>
-          <SelectTrigger><SelectValue placeholder={t('co.category')} /></SelectTrigger>
+          <SelectTrigger className="rounded-full"><SelectValue placeholder={t('co.category')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('c.all')}</SelectItem>
             {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={level} onValueChange={(v) => { setLevel(v); updF({ level: v }); setVisible(1) }}>
-          <SelectTrigger><SelectValue placeholder={t('co.level')} /></SelectTrigger>
+          <SelectTrigger className="rounded-full"><SelectValue placeholder={t('co.level')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('c.all')}</SelectItem>
             <SelectItem value="beginner">{t('lv.beginner')}</SelectItem>
@@ -156,7 +169,7 @@ export function CoursesPage() {
         </Select>
         {/* v2.169 (EM): FORMATO — padrão (aulas fixas, no seu ritmo) vs. ao vivo (sessões agendadas) */}
         <Select value={ctype} onValueChange={(v) => { setCtype(v); updF({ ctype: v }); setVisible(1) }} data-testid="course-type-filter">
-          <SelectTrigger><SelectValue placeholder={t('cty.filterType')} /></SelectTrigger>
+          <SelectTrigger className="rounded-full"><SelectValue placeholder={t('cty.filterType')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('c.all')}</SelectItem>
             <SelectItem value="standard">{t('cty.standard')}</SelectItem>
@@ -164,7 +177,7 @@ export function CoursesPage() {
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={(v) => { setSort(v); updF({ sort: v }); setVisible(1) }}>
-          <SelectTrigger><SelectValue placeholder={t('co.sortBy')} /></SelectTrigger>
+          <SelectTrigger className="rounded-full"><SelectValue placeholder={t('co.sortBy')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="newest">{t('co.newest')}</SelectItem>
             <SelectItem value="popular">{t('co.popular')}</SelectItem>
@@ -179,6 +192,7 @@ export function CoursesPage() {
           <Button
             variant="ghost"
             size="sm"
+            className="rounded-full"
             data-testid="course-filters-clear"
             onClick={() => {
               setQ(''); updF({ q: '' })
@@ -196,29 +210,26 @@ export function CoursesPage() {
 
       {/* v2.153 (BU): descrição da categoria escolhida, como legenda do catálogo */}
       {activeCatDesc ? (
-        <p className="mt-3 text-sm text-muted-foreground bg-secondary/60 border border-border rounded-xl px-4 py-2.5" data-testid="catalog-cat-desc">{activeCatDesc}</p>
+        <p className="mt-3 text-sm text-muted-foreground bg-secondary/60 border border-border rounded-full px-5 py-2.5" data-testid="catalog-cat-desc">{activeCatDesc}</p>
       ) : null}
 
-      <p className="text-sm text-muted-foreground mt-4">{filtered.length} {t('co.results')}</p>
-
       {!courses ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4">
-          {[...Array(6)].map((_, i) => <Skeleton key={i} className="aspect-[4/3.1] rounded-xl" />)}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+          {[...Array(6)].map((_, i) => <Skeleton key={i} className="aspect-[4/3.1] rounded-2xl" />)}
         </div>
       ) : filtered.length === 0 ? (
         <Empty title={t('c.noData')} />
       ) : (
         <>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4" data-testid="courses-grid">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6" data-testid="courses-grid">
             {/* v2.60: anúncio in-feed após cada 9 cursos (linha inteira da grelha) */}
-            {/* v2.161 (DX): entrada animada com stagger (o mesmo Reveal da home) —
-                os cartões SURGEM suaves ao entrar no ecrã; o «carregar mais»
-                anima os cartões novos que chegam */}
+            {/* v2.161 (DX): entrada animada com stagger — os cartões SURGEM suaves
+                ao entrar no ecrã; o «carregar mais» anima os cartões novos */}
             {shown.map((c, i) => (
               <React.Fragment key={c.id}>
-                <Reveal dir="up" delay={(i % 9) * 60} className="h-full [&>*]:h-full">
+                <Reveal3D preset="rise" delay={(i % 9) * 45} className="h-full [&>*]:h-full">
                   <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
-                </Reveal>
+                </Reveal3D>
                 {(i + 1) % 9 === 0 && i + 1 < shown.length && (
                   <div className="col-span-full sm:col-span-2 lg:col-span-3">
                     <AdSlot placement="courses_between" testid="ad-courses-between" category={activeCatName} />
@@ -229,7 +240,7 @@ export function CoursesPage() {
           </div>
           {shown.length < filtered.length && (
             <div className="mt-8 text-center">
-              <Button variant="outline" size="lg" onClick={() => setVisible((p) => p + 1)} data-testid="load-more">
+              <Button variant="outline" size="lg" className="rounded-full" onClick={() => setVisible((p) => p + 1)} data-testid="load-more">
                 {t('co.loadMore')} ({filtered.length - shown.length})
               </Button>
             </div>
@@ -391,44 +402,50 @@ export function CourseDetailPage({ id }: { id: string }) {
       <ExternalAdSlot placement="course_top" />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8 min-w-0">
-          {/* v2.29: imagem inteira sobre fundo desfocado — já não é cortada */}
-          <div className="relative rounded-2xl overflow-hidden aspect-video bg-secondary">
+          {/* v3.3: imagem em ARCO — a janela-portal da casa sobre papel com grão */}
+          <div className="arch-frame aspect-video bg-secondary carsai-texture-bg">
             <CourseThumb src={course.thumbnail_base64} alt={course.title} seed={course.id} />
           </div>
 
-          <div>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              {course.category_name && <Badge variant="secondary">{course.category_name}</Badge>}
-              <Badge variant="outline">{t(`lv.${course.level}`)}</Badge>
-              <span className="flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" />{course.rating || '—'} ({course.reviews?.length || 0} {t('co.reviewsCount')})</span>
-              <span className="flex items-center gap-1"><Users className="w-4 h-4" />{course.total_students || 0} {t('co.students')}</span>
-            </div>
-            <div className="flex items-start justify-between gap-3 mt-3">
-              <h1 className="text-3xl font-bold carsai-mt">{course.title}</h1>
-              {/* v2.26: favorito (wishlist) */}
-              <button
-                onClick={() => void toggleFav()}
-                aria-label={faved ? t('co.unfaved') : t('co.faved')}
-                className="shrink-0 p-2 rounded-full hover:bg-secondary transition-colors"
-                data-testid="fav-toggle"
-              >
-                <Heart className={`w-5 h-5 transition-colors ${faved ? 'fill-rose-600 text-rose-600' : 'text-muted-foreground'}`} />
-              </button>
-            </div>
-            <p className="text-muted-foreground mt-2">{course.short_description}</p>
-            {/* v2.169 (EM): a separação EXPLICADA no detalhe — curso «ao vivo» tem
-                aulas agendadas (datas/horas marcadas); padrão avança no seu ritmo */}
-            {isLiveDetail && (
-              <div className="mt-3 rounded-xl border border-violet-500/40 bg-violet-500/5 px-4 py-3 space-y-1.5" data-testid="course-live-banner">
-                <p className="text-sm font-semibold text-violet-700 dark:text-violet-400 flex items-center gap-2"><Radio className="w-4 h-4 shrink-0" /> {t('cty.liveBadge')} — {t('cty.detailBanner')}</p>
-                {nextSession
-                  ? <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5 shrink-0" /> {t('cty.nextSession')}: <span className="font-medium text-foreground">{fmtDateTime(new Date(nextSession).toISOString())}</span></p>
-                  : <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5 shrink-0" /> {t('cty.noSessions')}</p>}
+          {/* v3.3: topo editorial do curso — banda carsai-hero com o título */}
+          <div className="relative overflow-hidden rounded-2xl border border-border carsai-hero px-5 py-6 sm:px-7">
+            <div aria-hidden className="carsai-swoosh absolute -right-12 -top-12 h-64 w-[72%]" />
+            <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute right-6 bottom-0 h-40 w-[40%]" />
+            <div className="relative">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                {course.category_name && <Badge variant="secondary">{course.category_name}</Badge>}
+                <Badge variant="outline">{t(`lv.${course.level}`)}</Badge>
+                <span className="flex items-center gap-1 tnum"><Star className="w-4 h-4 fill-amber-400 text-amber-400" />{course.rating || '—'} ({course.reviews?.length || 0} {t('co.reviewsCount')})</span>
+                <span className="flex items-center gap-1 tnum"><Users className="w-4 h-4" />{course.total_students || 0} {t('co.students')}</span>
               </div>
-            )}
+              <div className="flex items-start justify-between gap-3 mt-3">
+                <h1 className="text-3xl font-bold max-w-2xl">{course.title}</h1>
+                {/* v2.26: favorito (wishlist) */}
+                <button
+                  onClick={() => void toggleFav()}
+                  aria-label={faved ? t('co.unfaved') : t('co.faved')}
+                  className="shrink-0 p-2 rounded-full hover:bg-secondary transition-colors"
+                  data-testid="fav-toggle"
+                >
+                  <Heart className={`w-5 h-5 transition-colors ${faved ? 'fill-rose-600 text-rose-600' : 'text-muted-foreground'}`} />
+                </button>
+              </div>
+              <p className="text-muted-foreground mt-2 max-w-2xl">{course.short_description}</p>
+              {/* v2.169 (EM): a separação EXPLICADA no detalhe — curso «ao vivo» tem
+                  aulas agendadas (datas/horas marcadas); padrão avança no seu ritmo */}
+              {isLiveDetail && (
+                <div className="mt-4 rounded-2xl border border-violet-500/40 bg-violet-500/5 px-4 py-3 space-y-1.5" data-testid="course-live-banner">
+                  <p className="text-sm font-semibold text-violet-700 dark:text-violet-400 flex items-center gap-2"><Radio className="w-4 h-4 shrink-0" /> {t('cty.liveBadge')} — {t('cty.detailBanner')}</p>
+                  {nextSession
+                    ? <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5 shrink-0" /> {t('cty.nextSession')}: <span className="font-medium text-foreground">{fmtDateTime(new Date(nextSession).toISOString())}</span></p>
+                    : <p className="text-xs text-muted-foreground flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5 shrink-0" /> {t('cty.noSessions')}</p>}
+                </div>
+              )}
+            </div>
           </div>
 
-          <Card className="py-0 carsai-card-glow">
+          {/* v3.3: currículo em cartão carsai-surface (selo-vermelho no hover) */}
+          <Card className="py-0 carsai-surface">
             <CardContent className="p-6">
               <h2 className="font-semibold text-lg mb-3">{t('co.curriculum')}</h2>
               {/* v2.169 (EM): em cursos «live» o currículo É a agenda — ordenado por
@@ -440,17 +457,17 @@ export function CourseDetailPage({ id }: { id: string }) {
                   const canPreview = !course.enrolled && !isOwner && previewLesson?.id === l.id
                   return (
                     <div key={l.id} onClick={canPreview ? () => setPreview(l) : undefined}
-                      className={`flex flex-wrap items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-secondary/70 text-sm min-w-0 ${canPreview ? 'cursor-pointer' : ''}`}
+                      className={`flex flex-wrap items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary/70 text-sm min-w-0 transition-colors ${canPreview ? 'cursor-pointer' : ''}`}
                       data-testid={canPreview ? 'preview-lesson-row' : undefined}>
-                      <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center font-semibold shrink-0">{i + 1}</span>
+                      <span className="w-7 h-7 rounded-full bg-secondary text-xs flex items-center justify-center shrink-0 stat-num">{i + 1}</span>
                       <span className="text-primary shrink-0">{lessonIcon(l)}</span>
                       <span className="flex-1 min-w-0 truncate">{l.title}</span>
                       {canPreview
-                        ? <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30 shrink-0">{t('ls.freePreview')}</Badge>
+                        ? <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/30 shrink-0">{t('ls.freePreview')}</Badge>
                         : l.is_free
                           ? <Badge variant="outline" className="text-[10px] shrink-0">{t('co.free')}</Badge>
                           : (course.enrolled || isOwner) && <Badge variant="outline" className="text-[10px] shrink-0">{t('c.view')}</Badge>}
-                      {l.duration && <span className="text-xs text-muted-foreground shrink-0">{l.duration} min</span>}
+                      {l.duration && <span className="text-xs text-muted-foreground shrink-0 tnum">{l.duration} min</span>}
                       {isLiveDetail && l.scheduled_at && <span className="text-xs text-violet-600 dark:text-violet-400 shrink-0 flex items-center gap-1"><CalendarClock className="w-3 h-3" />{fmtDateTime(l.scheduled_at)}</span>}
                     </div>
                   )
@@ -460,7 +477,7 @@ export function CourseDetailPage({ id }: { id: string }) {
           </Card>
 
           {course.description && (
-            <Card className="py-0 carsai-card-glow">
+            <Card className="py-0 carsai-surface">
               <CardContent className="p-6">
                 <h2 className="font-semibold text-lg mb-3">{t('in.fullDesc')}</h2>
                 {/* v2.45: descrição manual → tradução instantânea (carsai-mt) */}
@@ -470,7 +487,7 @@ export function CourseDetailPage({ id }: { id: string }) {
           )}
 
           {/* Avaliações */}
-          <Card className="py-0 carsai-card-glow">
+          <Card className="py-0 carsai-surface">
             <CardContent className="p-6">
               <h2 className="font-semibold text-lg mb-3">{t('n.reviews')}</h2>
               {(course.reviews || []).length === 0 && <p className="text-sm text-muted-foreground">{t('co.noReviews')}</p>}
@@ -481,7 +498,7 @@ export function CourseDetailPage({ id }: { id: string }) {
                     <ProfileLink userId={r.user_id} username={r.user_username} className="shrink-0">
                       <UserAvatar src={r.user_avatar || undefined} name={r.user_name || 'A'} className="w-9 h-9 text-sm" />
                     </ProfileLink>
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="font-medium text-sm"><ProfileLink userId={r.user_id} username={r.user_username}>{r.user_name}</ProfileLink></p>
                         <div className="flex">{[...Array(5)].map((_, i) => <Star key={i} className={`w-3.5 h-3.5 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />)}</div>
@@ -501,48 +518,49 @@ export function CourseDetailPage({ id }: { id: string }) {
                   ))}
                 </div>
                 <div className="flex gap-2">
-                  <Input value={myComment} onChange={(e) => setMyComment(e.target.value)} placeholder={t('co.yourComment')} data-testid="review-comment" />
-                  <Button onClick={submitReview} data-testid="review-submit">{t('c.send')}</Button>
+                  <Input value={myComment} onChange={(e) => setMyComment(e.target.value)} placeholder={t('co.yourComment')} className="rounded-xl" data-testid="review-comment" />
+                  <Button onClick={submitReview} className="rounded-full" data-testid="review-submit">{t('c.send')}</Button>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Sidebar */}
+        {/* Sidebar — v3.3: ficha de inscrição em ARCH-CARD com o selo no topo */}
         <div className="space-y-5 min-w-0">
-          <Card className="sticky top-24 py-0 carsai-card-glow">
-            <CardContent className="p-6">
-              <div className="text-center">
-                {shopVip && !course.is_free && !course.enrolled && (
-                  <Badge className="mb-2 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" data-testid="premium-included">
-                    <Crown className="w-3.5 h-3.5 mr-1" /> {t('co.vipIncluded')}
-                  </Badge>
-                )}
-                {hasQuota && !shopVip && !course.is_free && !course.enrolled && (
-                  <Badge className="mb-2 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" data-testid="quota-included">
-                    <Crown className="w-3.5 h-3.5 mr-1" /> {String(t('co.quotaCovered')).replace('{n}', String(quotaLeft))}
-                  </Badge>
-                )}
-                {meritFree && !course.is_free && !course.enrolled && (
-                  <Badge className="mb-2 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30" data-testid="merit-free">
-                    <GraduationCap className="w-3.5 h-3.5 mr-1" /> {t('co.meritFree')}
-                  </Badge>
-                )}
-                <p className="text-4xl font-extrabold text-primary" data-testid="course-price">
-                  {freeAccess ? t('co.free') : fmtMoney(finalPrice, course.currency)}
+          <div className="arch-card sticky top-24">
+            <div className="flex justify-center pt-9">
+              <span className="seal h-12 w-12 shrink-0"><GraduationCap className="w-5 h-5" /></span>
+            </div>
+            <div className="px-6 pb-6 text-center">
+              {shopVip && !course.is_free && !course.enrolled && (
+                <Badge className="mt-3 mb-2 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" data-testid="premium-included">
+                  <Crown className="w-3.5 h-3.5 mr-1" /> {t('co.vipIncluded')}
+                </Badge>
+              )}
+              {hasQuota && !shopVip && !course.is_free && !course.enrolled && (
+                <Badge className="mt-3 mb-2 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" data-testid="quota-included">
+                  <Crown className="w-3.5 h-3.5 mr-1" /> {String(t('co.quotaCovered')).replace('{n}', String(quotaLeft))}
+                </Badge>
+              )}
+              {meritFree && !course.is_free && !course.enrolled && (
+                <Badge className="mt-3 mb-2 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30" data-testid="merit-free">
+                  <GraduationCap className="w-3.5 h-3.5 mr-1" /> {t('co.meritFree')}
+                </Badge>
+              )}
+              <p className="stat-num text-4xl text-primary" data-testid="course-price">
+                {freeAccess ? t('co.free') : fmtMoney(finalPrice, course.currency)}
+              </p>
+              {((course.discount_price && !course.is_free) || meritPct > 0) && (
+                <p className="text-muted-foreground line-through text-sm mt-1" dir="ltr">
+                  {fmtMoney(course.discount_price || course.price, course.currency)}
+                  {meritPct > 0 && !freeAccess ? <span className="no-underline text-emerald-600 ml-1.5">−{meritPct}%</span> : null}
                 </p>
-                {((course.discount_price && !course.is_free) || meritPct > 0) && (
-                  <p className="text-muted-foreground line-through text-sm" dir="ltr">
-                    {fmtMoney(course.discount_price || course.price, course.currency)}
-                    {meritPct > 0 && !freeAccess ? <span className="no-underline text-emerald-600 ml-1.5">−{meritPct}%</span> : null}
-                  </p>
-                )}
-                {meritPct > 0 && !freeAccess && !meritFree && (
-                  <p className="text-xs text-emerald-600 mt-1" data-testid="merit-badge">{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</p>
-                )}
-              </div>
-              <Button className="w-full mt-5 h-12 text-base" onClick={goLearn}
+              )}
+              {meritPct > 0 && !freeAccess && !meritFree && (
+                <p className="text-xs text-emerald-600 mt-1" data-testid="merit-badge">{t('co.meritApplied').replace('{name}', merit?.rule_name || '')}</p>
+              )}
+              <Button className="w-full mt-5 h-12 text-base rounded-full" onClick={goLearn}
                 data-testid={course.enrolled ? 'continue-course' : 'enroll-btn'}>
                 {course.enrolled ? t('co.continueLearning') : course.is_free ? t('co.enrollFree') : t('co.enrollNow')}
                 <ArrowRight className="w-4 h-4 ml-1" />
@@ -550,11 +568,11 @@ export function CourseDetailPage({ id }: { id: string }) {
               {/* v2.156 (CH): partilhar o curso — WhatsApp primeiro (Web Share API),
                   igual ao certificado: telemóvel abre a folha nativa, computador copia
                   e abre o WhatsApp Web com a mensagem pronta */}
-              <Button variant="outline" className="w-full mt-2" onClick={() => void shareCourse()}
+              <Button variant="outline" className="w-full mt-2 rounded-full" onClick={() => void shareCourse()}
                 data-testid="course-share">
                 <Share2 className="w-4 h-4 mr-2" /> {t('co.shareCourse')}
               </Button>
-              <ul className="mt-6 space-y-3 text-sm">
+              <ul className="mt-6 space-y-3 text-sm text-left">
                 {[
                   { icon: BookOpen, label: `${course.lessons?.length || 0} ${t('co.lessonsCount')}` },
                   {
@@ -574,15 +592,15 @@ export function CourseDetailPage({ id }: { id: string }) {
                   { icon: Smartphone, label: t('co.mobile') },
                 ].map((f, i) => (
                   <li key={i} className="flex items-center gap-3 text-muted-foreground">
-                    <f.icon className="w-4 h-4 text-orange-600" /> {f.label}
+                    <f.icon className="w-4 h-4 text-primary shrink-0" /> {f.label}
                   </li>
                 ))}
               </ul>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {course.instructor && (
-            <Card className="py-0 carsai-card-glow">
+            <Card className="py-0 carsai-surface">
               <CardContent className="p-6">
                 <h3 className="font-semibold mb-3">{t('co.aboutInstructor')}</h3>
                 {/* v2.25: clicar no formador abre o perfil público */}
@@ -605,7 +623,7 @@ export function CourseDetailPage({ id }: { id: string }) {
       {/* v2.40: cursos relacionados — partilham categoria ou trilha com o curso actual */}
       {(course.related || []).length > 0 && (
         <section className="mt-12" data-testid="related-courses">
-          <h2 className="text-2xl font-bold mb-6">{t('co.related')}</h2>
+          <h2 className="carsai-h2 mb-6">{t('co.related')}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {(course.related || []).map((rc) => <CourseCard key={rc.id} course={rc} onOpen={(id) => navigate(`course/${id}`)} />)}
           </div>
@@ -618,7 +636,7 @@ export function CourseDetailPage({ id }: { id: string }) {
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pr-6">
               <span>{preview?.title}</span>
-              <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-600 border-orange-500/30">{t('ls.freePreview')}</Badge>
+              <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/30">{t('ls.freePreview')}</Badge>
             </DialogTitle>
             <DialogDescription className="text-xs">
               {preview?.duration ? `${preview.duration} min · ` : ''}{course.title}
@@ -645,10 +663,10 @@ export function CourseDetailPage({ id }: { id: string }) {
               )}
               {preview.description && <p className="text-sm text-muted-foreground">{preview.description}</p>}
               <div className="flex flex-col sm:flex-row gap-2">
-                <Button className="flex-1" onClick={() => { setPreview(null); goLearn() }} data-testid="preview-enroll">
+                <Button className="flex-1 rounded-full" onClick={() => { setPreview(null); goLearn() }} data-testid="preview-enroll">
                   {course.enrolled ? t('co.continueLearning') : course.is_free ? t('co.enrollFree') : t('co.enrollNow')} <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
-                {!profile && <Button variant="outline" className="flex-1" onClick={() => { setPreview(null); navigate('auth', { tab: 'register' }) }}>{t('h.cta2')}</Button>}
+                {!profile && <Button variant="outline" className="flex-1 rounded-full" onClick={() => { setPreview(null); navigate('auth', { tab: 'register' }) }}>{t('h.cta2')}</Button>}
               </div>
             </div>
           )}
@@ -682,15 +700,16 @@ export function InstructorProfilePage({ id }: { id: string }) {
   const ins = data.instructor
   return (
     <div className="max-w-7xl mx-auto px-4 py-8" data-testid="instructor-profile">
-      {/* cabeçalho do perfil */}
-      <Card className="py-0 overflow-hidden mb-8 carsai-card-glow">
-        <div className="h-28 bg-gradient-to-r from-orange-500 via-rose-500 to-rose-600" />
-        <CardContent className="p-6">
-          <div className="flex flex-col items-start sm:flex-row sm:items-end gap-4 -mt-14">
-            <UserAvatar src={ins.avatar_base64} name={ins.full_name} rounded="rounded-2xl" className="w-24 h-24 text-3xl ring-4 ring-background" frame={(ins as unknown as { frame?: AvatarFrame | null }).frame || null} />
-            <div className="flex-1 min-w-0 sm:pb-1">
+      {/* cabeçalho do perfil — v3.3: banda de TINTA com arcos, texto creme */}
+      <div className="relative overflow-hidden rounded-2xl carsai-panel-ink mb-8">
+        <div aria-hidden className="carsai-swoosh absolute -right-14 -top-16 h-72 w-[58%]" />
+        <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute right-8 -bottom-24 h-64 w-[46%]" />
+        <div className="relative px-6 py-6">
+          <div className="flex flex-col items-start sm:flex-row sm:items-center gap-4">
+            <UserAvatar src={ins.avatar_base64} name={ins.full_name} rounded="rounded-2xl" className="w-24 h-24 text-3xl ring-4 ring-[color:var(--ink)]" frame={(ins as unknown as { frame?: AvatarFrame | null }).frame || null} />
+            <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold" data-testid="instructor-name">{ins.full_name}</h1>
+                <h1 className="carsai-h2 text-[color:var(--ink-text)]" data-testid="instructor-name">{ins.full_name}</h1>
                 <Badge variant="secondary" className="gap-1"><GraduationCap className="w-3.5 h-3.5" /> {t('r.instructor')}</Badge>
                 {/* v2.31: selo de verificação + instituição */}
                 <VerifiedBadge verified={ins.verified} />
@@ -698,10 +717,11 @@ export function InstructorProfilePage({ id }: { id: string }) {
                   <Badge variant="secondary" className="gap-1 max-w-56"><Building2 className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{ins.institution.name}</span>{ins.institution.verified && <BadgeCheck className="w-3.5 h-3.5 text-sky-500 shrink-0" />}</Badge>
                 )}
               </div>
-              {ins.created_at && <p className="text-xs text-muted-foreground mt-0.5">{t('ip.joinedOn')} {fmtDate(ins.created_at)}</p>}
+              {ins.created_at && <p className="text-xs text-[color:var(--ink-muted)] mt-1">{t('ip.joinedOn')} {fmtDate(ins.created_at)}</p>}
             </div>
           </div>
-          {ins.bio && <p className="text-muted-foreground mt-4 leading-relaxed max-w-3xl">{ins.bio}</p>}
+          {ins.bio && <p className="text-sm text-[color:var(--ink-muted)] mt-4 leading-relaxed max-w-3xl">{ins.bio}</p>}
+          {/* números-herói da casa: serif tabular em selos de papel escuro */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
             {[
               { icon: BookOpen, label: t('ip.courses'), value: data.total_courses },
@@ -709,17 +729,17 @@ export function InstructorProfilePage({ id }: { id: string }) {
               { icon: PlayCircle, label: t('ip.lessons'), value: data.total_lessons },
               { icon: Star, label: t('ip.rating'), value: data.rating || '—' },
             ].map((s, i) => (
-              <div key={i} className="rounded-xl border p-4 flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><s.icon className="w-5 h-5" /></div>
-                <div className="min-w-0"><p className="text-lg font-bold leading-tight">{s.value}</p><p className="text-xs text-muted-foreground truncate">{s.label}</p></div>
+              <div key={i} className="rounded-xl border border-[oklch(1_0_0/0.12)] bg-[oklch(1_0_0/0.06)] p-4 flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-[oklch(1_0_0/0.1)] text-primary flex items-center justify-center shrink-0"><s.icon className="w-5 h-5" /></div>
+                <div className="min-w-0"><p className="stat-num text-lg leading-tight text-[color:var(--ink-text)]">{s.value}</p><p className="text-xs text-[color:var(--ink-muted)] truncate">{s.label}</p></div>
               </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* cursos do formador */}
-      <h2 className="text-xl font-bold mb-4">{t('ip.coursesBy').replace('{name}', ins.full_name)}</h2>
+      <h2 className="carsai-h2 mb-4">{t('ip.coursesBy').replace('{name}', ins.full_name)}</h2>
       {data.courses.length === 0 ? (
         <Empty title={t('ip.noCourses')} />
       ) : (
@@ -747,23 +767,31 @@ export function BlogPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
-      <Reveal dir="left"><h1 className="text-3xl font-bold">{t('bl.title')}</h1></Reveal>
-      <Reveal dir="right" delay={120}><p className="text-muted-foreground mt-1">{t('bl.sub')}</p></Reveal>
+      {/* v3.3: cabeçalho editorial */}
+      <Reveal3D preset="rise">
+        <header className="relative overflow-hidden rounded-2xl border border-border carsai-hero px-6 py-8 sm:px-10 sm:py-10">
+          <div aria-hidden className="carsai-swoosh absolute -right-10 top-4 h-56 w-[62%]" />
+          <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute -right-2 top-24 h-36 w-[38%]" />
+          <p className="eyebrow relative">{t('n.blog')}</p>
+          <h1 className="carsai-h2 relative mt-3">{t('bl.title')}</h1>
+          <p className="relative text-muted-foreground mt-2">{t('bl.sub')}</p>
+        </header>
+      </Reveal3D>
       {/* v2.18: anúncio no topo do blog (quando existir) — v2.66: segmentado pela categoria */}
       <AdSlot placement="blog_top" className="mt-6" category={cat === 'all' ? '' : cat} />
-      {/* v2.43: chips de categoria */}
+      {/* v2.43: chips de categoria — pílulas da casa (activa = carimbo vermelho) */}
       {cats.length > 0 && (
         <div className="flex flex-wrap gap-2 mt-5" data-testid="blog-cats">
           <button
             onClick={() => setCat('all')}
-            className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${cat === 'all' ? 'border-orange-500 bg-orange-500/10 text-orange-600 font-semibold' : 'text-muted-foreground hover:bg-secondary'}`}
+            className={`text-xs px-3.5 py-1.5 rounded-full border transition-colors ${cat === 'all' ? 'border-primary bg-primary text-primary-foreground font-semibold' : 'text-muted-foreground hover:bg-secondary'}`}
           >
             {t('shop.all')}
           </button>
           {cats.map((c) => (
             <button key={c}
               onClick={() => setCat(c)}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${cat === c ? 'border-orange-500 bg-orange-500/10 text-orange-600 font-semibold' : 'text-muted-foreground hover:bg-secondary'}`}
+              className={`text-xs px-3.5 py-1.5 rounded-full border transition-colors ${cat === c ? 'border-primary bg-primary text-primary-foreground font-semibold' : 'text-muted-foreground hover:bg-secondary'}`}
             >
               {c}
             </button>
@@ -775,13 +803,13 @@ export function BlogPage() {
           {/* v2.60: anúncio in-feed após cada 4 posts (placement blog_between_posts) */}
           {shown.map((p, i) => (
             <React.Fragment key={p.id}>
-              {/* v3.0.0 fusão: elevação do redesign nos cartões do blog (clicáveis) */}
-              <Card className="cursor-pointer overflow-hidden py-0 carsai-card-lift hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
-                <div className="aspect-video overflow-hidden relative">
-                  {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre — v2.157 (CU): lazy */}
+              {/* v3.0.0 fusão: cartões do blog em carsai-surface + elevação (clicáveis) */}
+              <Card className="cursor-pointer overflow-hidden py-0 carsai-surface carsai-card-lift" onClick={() => navigate(`post/${p.slug || p.id}`)}>
+                <div className="aspect-video overflow-hidden relative bg-secondary">
+                  {/* v2.43: thumbnail própria do post; fallback: capa de sempre — v2.157 (CU): lazy */}
                   <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} loading="lazy" className="w-full h-full object-cover" />
                   {(p as unknown as { category?: string | null }).category && (
-                    <Badge className="absolute top-3 left-3 bg-stone-950/80 text-white border-0" data-testid="blog-cat-badge">{(p as unknown as { category?: string | null }).category}</Badge>
+                    <Badge className="absolute top-3 left-3 bg-[color:var(--ink)] text-[color:var(--ink-text)] border-0" data-testid="blog-cat-badge">{(p as unknown as { category?: string | null }).category}</Badge>
                   )}
                 </div>
                 <CardContent className="p-5">
@@ -790,7 +818,7 @@ export function BlogPage() {
                   <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
                   <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
                   {/* v2.157 (CQ): tempo de leitura estimado junto dos comentários */}
-                  <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}{readMins(p.content) > 0 && <> · {t('bl.minRead').replace('{n}', String(readMins(p.content)))}</>}</p>
+                  <p className="text-xs text-muted-foreground mt-3 tnum">{p.comments_count || 0} {t('bl.comments').toLowerCase()}{readMins(p.content) > 0 && <> · {t('bl.minRead').replace('{n}', String(readMins(p.content)))}</>}</p>
                 </CardContent>
               </Card>
               {(i + 1) % 4 === 0 && i + 1 < shown.length && (
@@ -962,19 +990,21 @@ export function PostDetailPage({ id }: { id: string }) {
   const mins = readMins(post.content)
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold carsai-mt">{post.title}</h1>
+      {/* v3.3: artigo editorial — eyebrow + título serif + capa em ARCO */}
+      <p className="eyebrow">{t('n.blog')}</p>
+      <h1 className="text-3xl font-bold mt-3">{post.title}</h1>
       {/* v2.157 (CW+CQ): data relativa + tempo de leitura; (CR): partilhar EMPILHADO abaixo */}
       <p className="text-sm text-muted-foreground mt-2" data-testid="post-meta">
         {post.author_name} · <RelTime date={post.created_at} testid="post-date" />
         {mins > 0 && <> · {t('bl.minRead').replace('{n}', String(mins))}</>}
       </p>
       <div className="mt-3">
-        <Button variant="outline" size="sm" onClick={() => void sharePost()} data-testid="post-share" className="gap-1.5">
+        <Button variant="outline" size="sm" onClick={() => void sharePost()} data-testid="post-share" className="gap-1.5 rounded-full">
           <Share2 className="w-4 h-4" /> {t('bl.share')}
         </Button>
       </div>
       {/* v2.86.1: miniatura/capa do post na própria postagem (thumbnail_base64 || cover_base64) */}
-      <div className="aspect-video rounded-2xl overflow-hidden mt-6">
+      <div className="arch-frame aspect-video mt-6 bg-secondary">
         <B64Image src={post.thumbnail_base64 || post.cover_base64} alt={post.title} seed={post.id} className="w-full h-full object-cover" />
       </div>
       {/* v2.45: conteúdo manual do post → tradução instantânea (carsai-mt); v2.60: com anúncios in-feed */}
@@ -989,7 +1019,7 @@ export function PostDetailPage({ id }: { id: string }) {
               <ProfileLink userId={c.user_id} username={c.user_username} className="shrink-0">
                 <UserAvatar src={c.user_avatar || undefined} name={c.user_name || 'A'} className="w-9 h-9 text-sm" />
               </ProfileLink>
-              <div className="flex-1 bg-secondary/50 rounded-xl px-4 py-3">
+              <div className="flex-1 bg-secondary/50 rounded-2xl px-4 py-3">
                 <p className="text-sm font-medium"><ProfileLink userId={c.user_id} username={c.user_username}>{c.user_name}</ProfileLink> · <RelTime date={c.created_at} className="text-xs font-normal text-muted-foreground" /></p>
                 <p className="text-sm text-muted-foreground">{c.body}</p>
               </div>
@@ -999,8 +1029,8 @@ export function PostDetailPage({ id }: { id: string }) {
         <div className="mt-6 flex gap-2">
           {profile ? (
             <>
-              <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('bl.writeComment')} data-testid="comment-input" />
-              <Button onClick={submit} data-testid="comment-submit">{t('bl.postComment')}</Button>
+              <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('bl.writeComment')} className="rounded-xl" data-testid="comment-input" />
+              <Button onClick={submit} className="rounded-full" data-testid="comment-submit">{t('bl.postComment')}</Button>
             </>
           ) : <p className="text-sm text-muted-foreground">{t('bl.loginToComment')}</p>}
         </div>
@@ -1058,18 +1088,18 @@ export function TeamSection() {
   ].filter((s) => s.on)
   return (
     <div className="mt-12" data-testid="about-team">
-      <h2 className="text-xl font-semibold mb-1.5">{t('team.title')}</h2>
+      <h2 className="carsai-h2 mb-1.5">{t('team.title')}</h2>
       <p className="text-sm text-muted-foreground mb-5">{t('team.sub')}</p>
       <div className="grid sm:grid-cols-2 gap-3">
         {team.map((m) => (
-          <Card key={m.id} className="py-0 carsai-card-glow"><CardContent className="p-4">
+          <Card key={m.id} className="py-0 carsai-surface"><CardContent className="p-4">
             <div className="flex items-start gap-3">
               {m.photo_base64
                 ? <img src={m.photo_base64} alt={m.name} className="w-14 h-14 rounded-full object-cover shrink-0" />
-                : <span className="w-14 h-14 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white font-bold flex items-center justify-center shrink-0">{initials(m.name)}</span>}
+                : <span className="w-14 h-14 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center shrink-0">{initials(m.name)}</span>}
               <div className="min-w-0">
                 <p className="font-semibold text-sm">{m.name}</p>
-                <p className="text-xs text-orange-600 font-medium">{m.role_title || t('team.member')}</p>
+                <p className="text-xs text-primary font-medium">{m.role_title || t('team.member')}</p>
                 {m.bio && <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{m.bio}</p>}
               </div>
             </div>
@@ -1078,13 +1108,13 @@ export function TeamSection() {
               {m.user_id && usernames[String(m.user_id)] && (
                 <button type="button" onClick={() => navigate(`/u/${usernames[String(m.user_id)]}`)}
                   aria-label={`${t('mc.qrTitle')} · ${m.name}`} title={`${t('mc.qrTitle')} · ${m.name}`}
-                  className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground hover:bg-orange-500/15 hover:text-orange-600 transition-colors">
+                  className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors">
                   <UserRound className="w-3.5 h-3.5" />
                 </button>
               )}
               {social(m).map(({ href, Icon: I, label }, i) => (
                 <a key={i} href={href} target="_blank" rel="noreferrer" aria-label={`${label} · ${m.name}`} title={label}
-                  className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground hover:bg-orange-500/15 hover:text-orange-600 transition-colors">
+                  className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors">
                   <I className="w-3.5 h-3.5" />
                 </a>
               ))}
@@ -1106,81 +1136,89 @@ export function AboutPage() {
   }, [])
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
-      {/* Hero */}
-      <div className="text-center max-w-2xl mx-auto">
-        <Reveal dir="zoom"><BrandMark variant="black" className="h-16 w-auto mx-auto" /></Reveal>
-        <Reveal dir="down" delay={100}><Badge variant="secondary" className="mt-5">{t('ab.heroTag')}</Badge></Reveal>
-        <Reveal dir="left" delay={180}><h1 className="text-3xl font-bold mt-4">{t('ab.title')}</h1></Reveal>
-        <Reveal dir="right" delay={260}><p className="text-muted-foreground mt-4 leading-relaxed">{t('ab.p1')}</p></Reveal>
-      </div>
+      {/* v3.3: herói editorial — marca, sobretítulo e título serif */}
+      <Reveal3D preset="rise">
+        <div className="text-center max-w-2xl mx-auto">
+          <BrandMark variant="black" className="h-16 w-auto mx-auto" />
+          <div className="flex justify-center mt-5">
+            <p className="eyebrow">{t('ab.heroTag')}</p>
+          </div>
+          <h1 className="carsai-h2 mt-4">{t('ab.title')}</h1>
+          <p className="text-muted-foreground mt-4 leading-relaxed">{t('ab.p1')}</p>
+        </div>
+      </Reveal3D>
       {/* História */}
       <div className="space-y-4 mt-8 leading-relaxed">
         <p>{t('ab.p2')}</p>
         <p>{t('ab.p3')}</p>
       </div>
-      {/* Missão / Visão / Valores */}
+      {/* Missão / Visão / Valores — cartões carsai-surface com ícones em selo contornado */}
       <div className="grid sm:grid-cols-3 gap-4 mt-10">
         {[
           { icon: Target, ti: t('ab.missionT'), de: t('ab.mission') },
           { icon: Eye, ti: t('ab.visionT'), de: t('ab.vision') },
           { icon: HeartHandshake, ti: t('ab.valuesT'), de: t('ab.values') },
         ].map((s, i) => (
-          <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 110} className="h-full [&>*]:h-full">
-            <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
-              <s.icon className="w-7 h-7 text-orange-600" />
+          <Reveal3D key={i} preset={(['left', 'rise', 'right'] as const)[i]} delay={i * 110} className="h-full [&>*]:h-full">
+            <Card className="py-0 h-full carsai-surface"><CardContent className="p-6">
+              <span className="seal-outline w-10 h-10"><s.icon className="w-5 h-5" /></span>
               <h3 className="font-semibold mt-3">{s.ti}</h3>
               <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
             </CardContent></Card>
-          </Reveal>
+          </Reveal3D>
         ))}
       </div>
-      {/* Estatísticas reais do banco de dados */}
-      <div className="grid sm:grid-cols-3 gap-4 mt-6">
-        {[
-          { icon: GraduationCap, ti: 'h.statsCourses', v: stats ? String(stats.published_courses) : '…' },
-          { icon: Users, ti: 'h.statsStudents', v: stats ? String(stats.students) : '…' },
-          { icon: Award, ti: 'h.statsCert', v: stats ? String(stats.certificates) : '…' },
-        ].map((s, i) => (
-          <Reveal key={i} dir="up" delay={i * 100} className="h-full [&>*]:h-full">
-            <Card className="py-0 bg-secondary/40 border-dashed carsai-card-glow"><CardContent className="p-6 text-center">
-              <s.icon className="w-7 h-7 mx-auto text-orange-600" />
-              <p className="text-2xl font-bold mt-2" data-testid={`stat-${i}`}>{s.v}</p>
-              <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
-            </CardContent></Card>
-          </Reveal>
-        ))}
-      </div>
+      {/* Estatísticas reais do banco de dados — v3.3: banda de TINTA com números serif */}
+      <Reveal3D preset="rise" className="mt-6">
+        <div className="ink-band rounded-2xl p-6 sm:p-8">
+          <div className="grid sm:grid-cols-3 gap-6">
+            {[
+              { icon: GraduationCap, ti: 'h.statsCourses', v: stats ? String(stats.published_courses) : '…' },
+              { icon: Users, ti: 'h.statsStudents', v: stats ? String(stats.students) : '…' },
+              { icon: Award, ti: 'h.statsCert', v: stats ? String(stats.certificates) : '…' },
+            ].map((s, i) => (
+              <div key={i} className="flex flex-col items-center text-center gap-1.5">
+                <s.icon className="w-6 h-6 text-primary" />
+                <p className="stat-num text-3xl" data-testid={`stat-${i}`}>{s.v}</p>
+                <p className="text-xs text-[color:var(--ink-muted)]">{t(s.ti)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Reveal3D>
       {/* Porquê escolher-nos */}
-      <h2 className="text-xl font-semibold mt-12 mb-4">{t('ab.whyT')}</h2>
+      <h2 className="carsai-h2 mt-12 mb-4">{t('ab.whyT')}</h2>
       <div className="grid sm:grid-cols-2 gap-3">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <Reveal key={i} dir="up" delay={(i % 2) * 90} className="flex items-start gap-3 rounded-xl border p-4">
-            <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+          <Reveal3D key={i} preset="rise" delay={(i % 2) * 90} className="carsai-surface rounded-xl flex items-start gap-3 p-4">
+            <CheckCircle2 className="w-5 h-5 text-[color:var(--forest)] shrink-0 mt-0.5" />
             <div>
               <h3 className="font-semibold text-sm">{t(`ab.why${i}t`)}</h3>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t(`ab.why${i}d`)}</p>
             </div>
-          </Reveal>
+          </Reveal3D>
         ))}
       </div>
       {/* v2.68 (W-2): Equipa do projecto — cargos, bio e redes sociais */}
       <TeamSection />
       {/* Pagamentos */}
-      <h2 className="text-xl font-semibold mt-12 mb-4">{t('ad.paymentMethods')}</h2>
+      <h2 className="carsai-h2 mt-12 mb-4">{t('ad.paymentMethods')}</h2>
       <div className="flex flex-wrap gap-2">
-        {payments.map((p) => <Badge key={p.name} variant="secondary" className="text-sm px-3 py-1.5">{p.name}</Badge>)}
+        {payments.map((p) => <Badge key={p.name} variant="secondary" className="text-sm px-3.5 py-1.5 rounded-full">{p.name}</Badge>)}
       </div>
-      {/* CTA */}
-      <Reveal dir="zoom" className="mt-12">
-        <div className="rounded-2xl bg-gradient-to-r from-orange-500 to-rose-600 p-8 text-center text-white">
-          <h2 className="text-xl font-bold">{t('ab.ctaT')}</h2>
-          <p className="text-white/85 mt-2 text-sm">{t('ab.ctaB')}</p>
-          <div className="flex flex-wrap justify-center gap-3 mt-5">
+      {/* CTA — v3.3: banda de TINTA (texto creme), sem degradê */}
+      <Reveal3D preset="zoom" className="mt-12">
+        <div className="relative overflow-hidden rounded-2xl ink-band p-8 text-center">
+          <div aria-hidden className="carsai-swoosh absolute -left-16 -top-14 h-64 w-[55%]" />
+          <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute -right-12 bottom-0 h-56 w-[45%]" />
+          <h2 className="relative text-2xl font-bold">{t('ab.ctaT')}</h2>
+          <p className="relative text-[color:var(--ink-muted)] mt-2 text-sm">{t('ab.ctaB')}</p>
+          <div className="relative flex flex-wrap justify-center gap-3 mt-5">
             <Button variant="secondary" onClick={() => navigate('courses')}>{t('n.explore')}</Button>
-            <Button variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
+            <Button variant="outline" className="border-[oklch(1_0_0/0.35)] bg-transparent text-[color:var(--ink-text)] hover:bg-[oklch(1_0_0/0.1)] hover:text-[color:var(--ink-text)] hover:border-[oklch(1_0_0/0.5)]" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
           </div>
         </div>
-      </Reveal>
+      </Reveal3D>
       {/* v2.38: slider de patrocinadores no fundo da página */}
       <SponsorsStrip />
     </div>
@@ -1215,7 +1253,9 @@ export function ContactPage() {
     <div className="max-w-4xl mx-auto px-4 py-12 space-y-12">
       <div className="grid md:grid-cols-2 gap-10">
         <div>
-          <h1 className="text-3xl font-bold">{t('ct.title')}</h1>
+          {/* v3.3: cabeçalho editorial */}
+          <p className="eyebrow">{t('n.contact')}</p>
+          <h1 className="carsai-h2 mt-3">{t('ct.title')}</h1>
           <p className="text-muted-foreground mt-2">{t('ct.sub')}</p>
           <div className="space-y-4 mt-8">
             {[
@@ -1224,14 +1264,14 @@ export function ContactPage() {
               { icon: MapPin, v: String(settings.address || 'Maputo, Moçambique') },
             ].map((c, i) => (
               <div key={i} className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center"><c.icon className="w-5 h-5" /></div>
+                <div className="seal-outline w-10 h-10 shrink-0"><c.icon className="w-5 h-5" /></div>
                 <span className="text-sm">{c.v}</span>
               </div>
             ))}
           </div>
           {/* Horário de atendimento */}
-          <div className="rounded-2xl border p-5 mt-8">
-            <h2 className="font-semibold text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-orange-600" /> {t('ct.hoursT')}</h2>
+          <div className="carsai-panel rounded-2xl p-5 mt-8">
+            <h2 className="font-semibold text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> {t('ct.hoursT')}</h2>
             <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
               <li>{t('ct.hours1')}</li>
               <li>{t('ct.hours2')}</li>
@@ -1240,24 +1280,24 @@ export function ContactPage() {
             <p className="text-xs text-muted-foreground mt-3 leading-relaxed">{t('ct.respNote')}</p>
           </div>
           <div className="flex gap-3 mt-8">
-            {settings.facebook ? <a href={String(settings.facebook)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Facebook className="w-5 h-5" /></a> : null}
-            {settings.instagram ? <a href={String(settings.instagram)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Instagram className="w-5 h-5" /></a> : null}
-            {settings.youtube ? <a href={String(settings.youtube)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Youtube className="w-5 h-5" /></a> : null}
+            {settings.facebook ? <a href={String(settings.facebook)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 hover:text-primary transition-colors"><Facebook className="w-5 h-5" /></a> : null}
+            {settings.instagram ? <a href={String(settings.instagram)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 hover:text-primary transition-colors"><Instagram className="w-5 h-5" /></a> : null}
+            {settings.youtube ? <a href={String(settings.youtube)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 hover:text-primary transition-colors"><Youtube className="w-5 h-5" /></a> : null}
           </div>
         </div>
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
+        <Card className="py-0 carsai-surface"><CardContent className="p-6 space-y-4">
           <div><Label>{t('ct.subject')}</Label>
-            <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5" data-testid="contact-subject" /></div>
+            <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5 rounded-xl" data-testid="contact-subject" /></div>
           <div><Label>{t('ct.message')}</Label>
             <Textarea rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" data-testid="contact-message" /></div>
-          <Button className="w-full" onClick={submit} disabled={busy} data-testid="contact-send">
+          <Button className="w-full rounded-full" onClick={submit} disabled={busy} data-testid="contact-send">
             <Send className="w-4 h-4 mr-2" /> {t('ct.sendMsg')}
           </Button>
         </CardContent></Card>
       </div>
       {/* FAQ */}
       <div>
-        <h2 className="text-2xl font-bold flex items-center gap-2.5"><HelpCircle className="w-6 h-6 text-orange-600" /> {t('ct.faqT')}</h2>
+        <h2 className="carsai-h2 flex items-center gap-2.5"><span className="seal-outline w-10 h-10 shrink-0"><HelpCircle className="w-5 h-5" /></span> {t('ct.faqT')}</h2>
         <Accordion type="single" collapsible className="mt-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <AccordionItem key={i} value={`faq-${i}`}>
@@ -1280,7 +1320,8 @@ function LegalSections({ prefix, count }: { prefix: 'lt' | 'pv' | 'dm' | 'ck'; c
       {Array.from({ length: count }, (_, i) => i + 1).map((n) => (
         <section key={n}>
           <h2 className="text-lg font-semibold flex items-start gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{n}</span>
+            {/* v3.3: cláusulas numeradas com numerais serif em selo contornado */}
+            <span className="seal-outline w-7 h-7 text-xs shrink-0 mt-0.5 stat-num">{n}</span>
             <span className="pt-0.5">{t(`${prefix}.t${n}`)}</span>
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground mt-2.5">{t(`${prefix}.b${n}`)}</p>
@@ -1309,11 +1350,12 @@ export function StaticPage({ kind }: { kind: StaticPageKind }) {
   const custom = (settings as Record<string, unknown>)[spec.customKey] as string | undefined
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
+      {/* v3.3: cabeçalho editorial com selo contornado */}
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+        <div className="seal-outline w-11 h-11 shrink-0">
           <ShieldCheck className="w-6 h-6" />
         </div>
-        <h1 className="text-3xl font-bold">{t(spec.titleKey)}</h1>
+        <h1 className="carsai-h2">{t(spec.titleKey)}</h1>
       </div>
       <p className="text-xs text-muted-foreground mt-3">{t(spec.updatedKey)}</p>
       {custom ? (
@@ -1323,10 +1365,10 @@ export function StaticPage({ kind }: { kind: StaticPageKind }) {
           <LegalSections prefix={spec.prefix} count={spec.count} />
         </div>
       )}
-      <div className="mt-10 rounded-2xl border bg-secondary/40 p-5">
+      <div className="mt-10 carsai-panel rounded-2xl p-5">
         <p className="font-semibold text-sm">{t('lg.helpT')}</p>
         <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{t('lg.helpB')}</p>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => navigate('contact')}>{t('n.contact')}</Button>
+        <Button variant="outline" size="sm" className="mt-4 rounded-full" onClick={() => navigate('contact')}>{t('n.contact')}</Button>
       </div>
     </div>
   )
@@ -1344,57 +1386,59 @@ export function BecomeInstructorPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
       <div className="text-center max-w-2xl mx-auto">
-        <div className="w-20 h-20 rounded-3xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-4">
-          <BrandMark variant="red" className="h-full w-auto" />
+        {/* v3.3: marca sobre TINTA (sem degradê), com arco decorativo */}
+        <div className="relative w-20 h-20 rounded-2xl bg-[color:var(--ink)] flex items-center justify-center mx-auto shadow-xl shadow-primary/10 p-4 overflow-hidden">
+          <div aria-hidden className="carsai-swoosh absolute -right-6 -top-8 h-24 w-24" />
+          <BrandMark variant="red" className="relative h-full w-auto" />
         </div>
-        <h1 className="text-3xl font-bold mt-6">{t('n.becomeInstructor')}</h1>
+        <h1 className="carsai-h2 mt-6">{t('n.becomeInstructor')}</h1>
         <p className="text-muted-foreground mt-4 leading-relaxed">{t('bi.sub')}</p>
       </div>
-      {/* Passos */}
-      <h2 className="text-xl font-semibold mt-12 mb-6">{t('bi.howT')}</h2>
-      <ol className="relative border-l-2 border-orange-500/30 ml-4 space-y-8">
+      {/* Passos — v3.3: carimbos vermelhos numerados (serif) na régua da casa */}
+      <h2 className="carsai-h2 mt-12 mb-6">{t('bi.howT')}</h2>
+      <ol className="relative border-l-2 border-primary/30 ml-4 space-y-8">
         {[1, 2, 3, 4, 5].map((i) => (
           <li key={i} className="relative pl-8">
-            <span className="absolute -left-[17px] w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white text-xs font-bold flex items-center justify-center shadow-md">{i}</span>
+            <span className="absolute -left-[17px] seal w-8 h-8 text-xs">{i}</span>
             <h3 className="font-semibold">{t(`bi.s${i}t`)}</h3>
             <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t(`bi.s${i}d`)}</p>
           </li>
         ))}
       </ol>
       {/* Benefícios */}
-      <h2 className="text-xl font-semibold mt-12 mb-4">{t('bi.benT')}</h2>
+      <h2 className="carsai-h2 mt-12 mb-4">{t('bi.benT')}</h2>
       <div className="grid sm:grid-cols-3 gap-4">
         {[
           { icon: BookOpen, ti: t('bi.b1t'), de: t('bi.b1d') },
           { icon: Users, ti: t('bi.b2t'), de: t('bi.b2d') },
           { icon: Wallet, ti: t('bi.b3t'), de: t('bi.b3d') },
         ].map((s, i) => (
-          <Card key={i} className="py-0 carsai-card-glow"><CardContent className="p-6">
-            <s.icon className="w-8 h-8 text-orange-600" />
+          <Card key={i} className="py-0 carsai-surface"><CardContent className="p-6">
+            <span className="seal-outline w-11 h-11"><s.icon className="w-5 h-5" /></span>
             <h3 className="font-semibold mt-3">{s.ti}</h3>
             <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
           </CardContent></Card>
         ))}
       </div>
       {/* Requisitos */}
-      <h2 className="text-xl font-semibold mt-12 mb-4">{t('bi.reqT')}</h2>
+      <h2 className="carsai-h2 mt-12 mb-4">{t('bi.reqT')}</h2>
       <ul className="space-y-2.5">
         {[1, 2, 3, 4].map((i) => (
           <li key={i} className="flex items-start gap-2.5 text-sm">
-            <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-[color:var(--forest)] shrink-0" />
             <span>{t(`bi.req${i}`)}</span>
           </li>
         ))}
       </ul>
       {/* Comissão */}
-      <div className="mt-10 rounded-2xl border bg-secondary/40 p-5">
+      <div className="mt-10 carsai-panel rounded-2xl p-5">
         <p className="font-semibold text-sm">{t('bi.comT')}</p>
         <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{t('bi.comB')}</p>
       </div>
       {/* CTA */}
       <div className="flex flex-wrap gap-3 justify-center mt-10">
-        <Button size="lg" onClick={biCta.to}>{biCta.label}</Button>
-        <Button size="lg" variant="outline" onClick={() => navigate('contact')}>{t('bi.cta2')}</Button>
+        <Button size="lg" className="rounded-full" onClick={biCta.to}>{biCta.label}</Button>
+        <Button size="lg" variant="outline" className="rounded-full" onClick={() => navigate('contact')}>{t('bi.cta2')}</Button>
       </div>
     </div>
   )
@@ -1566,7 +1610,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }, [sessionLoaded, profile])
 
   // v2.155 (CA): valida o código de referência em tempo real (debounce 600 ms)
-  // — confirma que o convite existe e mostra o primeiro nome de quem partilhou
+  // — confirma que o convite existe e mostra o primeiro nome de quem convidou
   useEffect(() => {
     if (tab !== 'register') return
     const code = refCode.trim().toUpperCase()
@@ -1676,17 +1720,18 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }
 
   return (
-    // v3.2 — AUTH (sistema editorial): split-screen calmo. No desktop, a
-    // metade esquerda é um painel profundo com a marca e a proposta — sem
-    // grelha, sem pseudo-terminal, sem chips mono (correção do dono: nada
-    // de símbolos de código). A direita mantém o formulário sobre fundo
-    // claro. No telemóvel: só o formulário, leve.
+    // v3.3 — AUTH «Selo & Arco»: split-screen calmo. No desktop, a metade
+    // esquerda é um painel de TINTA (texto creme, arcos decorativos — nada de
+    // grelha, glow ou símbolos de código). A direita mantém o formulário sobre
+    // papel com grão, dentro de um ARCH-CARD com o selo da casa no topo.
+    // No telemóvel: só o formulário, leve.
     <div className="carsai-ease grid min-h-[85vh] lg:grid-cols-[1fr_1.15fr]">
       {/* painel de marca (só desktop — telemóvel fica leve, regra do dono) */}
-      <aside className="carsai-panel relative hidden lg:flex flex-col justify-between overflow-hidden p-10 xl:p-12 text-stone-300">
-        <div aria-hidden className="pointer-events-none absolute inset-x-10 top-1/3 h-64 rounded-full bg-primary/15 blur-3xl" />
+      <aside className="carsai-panel-ink relative hidden lg:flex flex-col justify-between overflow-hidden p-10 xl:p-12">
+        <div aria-hidden className="carsai-swoosh absolute -right-16 top-14 h-72 w-72" />
+        <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute -left-24 bottom-8 h-96 w-96" />
         <div className="relative flex items-center justify-between">
-          <div className="grid h-12 w-12 place-items-center rounded-xl bg-white/5 p-2 ring-1 ring-white/15">
+          <div className="grid h-12 w-12 place-items-center rounded-2xl p-2 bg-[oklch(1_0_0/0.07)] ring-1 ring-[oklch(1_0_0/0.15)]">
             <BrandMark variant="red" className="h-full w-auto" />
           </div>
           <span className="carsai-pill carsai-pill--dark text-xs">
@@ -1695,11 +1740,11 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
           </span>
         </div>
         <div className="relative max-w-md">
-          <p className="text-[clamp(1.7rem,2.6vw,2.3rem)] font-bold leading-tight tracking-[-.03em] text-white">
+          <p className="text-[clamp(1.7rem,2.6vw,2.3rem)] font-display font-bold leading-tight tracking-[-.03em] text-[color:var(--ink-text)]">
             {t('h.title')}
           </p>
-          <p className="mt-4 text-sm leading-7 text-white/60">{t('h.eyebrow')} — {t('h.ctaTitle')}</p>
-          <ul className="mt-6 space-y-2.5 text-sm text-white/70">
+          <p className="mt-4 text-sm leading-7 text-[color:var(--ink-muted)]">{t('h.eyebrow')} — {t('h.ctaTitle')}</p>
+          <ul className="mt-6 space-y-2.5 text-sm text-[color:var(--ink-muted)]">
             {[t('h.featured'), t('h.whyTitle'), t('h.posts')].map((m) => (
               <li key={m} className="flex items-center gap-2.5">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />
@@ -1708,33 +1753,37 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-white/45">© {new Date().getFullYear()} Carsai LMS</p>
+        <p className="relative text-xs text-[color:var(--ink-muted)]">© {new Date().getFullYear()} Carsai LMS</p>
       </aside>
 
       {/* formulário */}
-      <div className="relative flex items-center justify-center px-4 py-10 md:py-16 bg-background">
+      <div className="relative flex items-center justify-center px-4 py-10 md:py-16 bg-background carsai-texture-bg">
         <div className="relative w-full max-w-md">
           {/* marca no telemóvel (o painel de marca cobre o desktop) */}
           <div className="mb-8 flex justify-center lg:hidden">
-            <div className="grid h-14 w-14 place-items-center rounded-xl bg-stone-950 p-2.5 shadow-lg shadow-primary/15">
+            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[color:var(--ink)] p-2.5 shadow-lg shadow-primary/15">
               <BrandMark variant="red" className="h-full w-auto" />
             </div>
           </div>
         {loggedIn ? (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300" data-testid="auth-logged-in">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300" data-testid="auth-logged-in">
             <span>{t('au.alreadyIn')}</span>
-            <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigateToArea(profile!.role, redirectTarget)}>
+            <Button size="sm" variant="outline" className="shrink-0 rounded-full" onClick={() => navigateToArea(profile!.role, redirectTarget)}>
               {t('au.goNow')}
             </Button>
           </div>
         ) : null}
-        <Card className="py-0 carsai-surface" data-testid="auth-card">
+        {/* v3.3: cartão ARCH com o selo da escola no topo do arco */}
+        <Card className="py-0 arch-card" data-testid="auth-card">
           <CardContent className="p-6 sm:p-8">
+            <div className="flex justify-center pt-6 pb-6">
+              <span className="seal h-14 w-14 shrink-0"><GraduationCap className="w-6 h-6" /></span>
+            </div>
             {mode === 'verifyEmail' ? (
               <div className="space-y-4 text-center" data-testid="verify-email">
                 <h2 className="text-lg font-bold">{t('au.verifyEmailTitle')}</h2>
                 <p className="text-sm text-muted-foreground">{t('au.verifyEmailSub')}</p>
-                <Button variant="outline" className="w-full h-11" onClick={() => { setMode('form'); setTab('login') }}>
+                <Button variant="outline" className="w-full h-11 rounded-full" onClick={() => { setMode('form'); setTab('login') }}>
                   {t('au.backToLogin')}
                 </Button>
               </div>
@@ -1748,10 +1797,10 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                   {tab === 'register' && (
                     <div>
                       <Label>{t('c.name')}</Label>
-                      <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder={t('au.fullName')} data-testid="register-name" />
+                      <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5 rounded-xl" placeholder={t('au.fullName')} data-testid="register-name" />
                     </div>
                   )}
-{mfaStep ? (
+                  {mfaStep ? (
                     <div className="space-y-3" data-testid="mfa-step">
                       <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 text-center">
                         <p className="font-semibold">{t('au.mfaTitle')}</p>
@@ -1764,8 +1813,8 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                           onKeyDown={(e) => e.key === 'Enter' && verifyMfa()}
                           className="mt-1.5 text-center text-2xl tracking-[0.3em] font-mono" placeholder={mfaRec ? 'XXXX-XXXX' : '000000'} data-testid="auth-mfa-code" />
                       </div>
-                      {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-mfa-error">{error}</p> : null}
-                      <Button className="w-full h-11" onClick={verifyMfa} disabled={busy || (mfaRec ? mfaCode.trim().length < 6 : mfaCode.length !== 6)} data-testid="auth-mfa-verify">
+                      {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-xl px-3 py-2" data-testid="auth-mfa-error">{error}</p> : null}
+                      <Button className="w-full h-11 rounded-full" onClick={verifyMfa} disabled={busy || (mfaRec ? mfaCode.trim().length < 6 : mfaCode.length !== 6)} data-testid="auth-mfa-verify">
                         {busy ? t('c.loading') : t('au.mfaVerify')}
                       </Button>
                       {/* v2.138 (AG): alternar entre o código da app e o código de recuperação */}
@@ -1779,12 +1828,12 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                   ) : (<>
                   <div>
                     <Label>{t('c.email')}</Label>
-                    <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5" placeholder="voce@exemplo.co.mz" data-testid="auth-email" />
+                    <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5 rounded-xl" placeholder="voce@exemplo.co.mz" data-testid="auth-email" />
                   </div>
                   <div>
                     <Label>{t('c.password')}</Label>
                     <div className="relative">
-                      <Input type={pwdShow ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5 pr-11"
+                      <Input type={pwdShow ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5 pr-11 rounded-xl"
                         onKeyDown={(e) => { setCapsOn(e.getModifierState?.('CapsLock') || false); if (e.key === 'Enter') submit() }}
                         onKeyUp={(e) => setCapsOn(e.getModifierState?.('CapsLock') || false)}
                         onBlur={() => setCapsOn(false)}
@@ -1827,32 +1876,32 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                       <Label>{t('au.refField')} <span className="font-normal text-muted-foreground">({t('c.optional')})</span></Label>
                       <Input dir="ltr" value={refCode} autoComplete="off"
                         onChange={(e) => setRefCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12))}
-                        className="mt-1.5 font-mono" placeholder="CRS-XXXXXX" data-testid="register-ref" />
+                        className="mt-1.5 font-mono rounded-xl" placeholder="CRS-XXXXXX" data-testid="register-ref" />
                       {refState === 'checking' ? (
                         <p className="mt-1 text-xs text-muted-foreground" data-testid="register-ref-checking">{t('au.refChecking')}</p>
                       ) : refState === 'ok' ? (
-                        <p className="mt-1 text-xs rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3 py-2" data-testid="register-ref-ok">
-                          🎁 {t('au.refApplied')}{refName ? ` ${refName}` : ''}
+                        <p className="mt-1 text-xs rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3 py-2 flex items-center gap-1.5" data-testid="register-ref-ok">
+                          <Gift className="w-3.5 h-3.5 shrink-0" /> {t('au.refApplied')}{refName ? ` ${refName}` : ''}
                         </p>
                       ) : refState === 'bad' ? (
-                        <p className="mt-1 text-xs rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 px-3 py-2" data-testid="register-ref-bad">{t('au.refBad')}</p>
+                        <p className="mt-1 text-xs rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 px-3 py-2" data-testid="register-ref-bad">{t('au.refBad')}</p>
                       ) : (
                         <p className="mt-1 text-xs text-muted-foreground">{t('au.refHint')}</p>
                       )}
                     </div>
                   )}
-                  {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-error">{error}</p> : null}
-                  <Button className="w-full h-11" onClick={submit} disabled={busy} data-testid="auth-submit">
+                  {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-xl px-3 py-2" data-testid="auth-error">{error}</p> : null}
+                  <Button className="w-full h-11 rounded-full" onClick={submit} disabled={busy} data-testid="auth-submit">
                     {busy ? t('c.loading') : tab === 'login' ? t('c.login') : t('c.register')}
                   </Button>
                   {tab === 'login' && (
                     <p className="text-center">
-                      <button className="text-sm text-primary font-medium hover:underline" onClick={() => { setMode('forgot'); setError('') }} data-testid="auth-forgot">
+                      <button className="text-sm text-primary font-medium carsai-underline" onClick={() => { setMode('forgot'); setError('') }} data-testid="auth-forgot">
                         {t('au.forgot')}
                       </button>
                     </p>
                   )}
-                  {oauthError ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="auth-oauth-error">{oauthError}</p> : null}
+                  {oauthError ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-xl px-3 py-2" data-testid="auth-oauth-error">{oauthError}</p> : null}
                   {oauth && oauthProviders(oauth.providers, t).length > 0 ? (
                     <>
                       <div className="flex items-center gap-3 text-[11px] text-muted-foreground" aria-hidden="true">
@@ -1862,7 +1911,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                       </div>
                       <div className="grid gap-2">
                         {oauthProviders(oauth.providers, t).map((p) => (
-                          <Button key={p.key} type="button" variant="outline" className="w-full h-11" onClick={() => startOAuth(p.key)}
+                          <Button key={p.key} type="button" variant="outline" className="w-full h-11 rounded-full" onClick={() => startOAuth(p.key)}
                             data-testid={p.key === 'google' ? 'auth-google' : p.key === 'github' ? 'auth-github' : `auth-oauth-${p.key}`}>
                             <p.Icon className="w-4 h-4 mr-2" /> {p.label}
                           </Button>
@@ -1873,7 +1922,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                   </>)}
                   <p className="text-center text-sm text-muted-foreground">
                     {tab === 'login' ? t('au.noAccount') : t('au.haveAccount')}{' '}
-                    <button className="text-primary font-medium hover:underline" onClick={() => setTab(tab === 'login' ? 'register' : 'login')}>
+                    <button className="text-primary font-medium carsai-underline" onClick={() => setTab(tab === 'login' ? 'register' : 'login')}>
                       {tab === 'login' ? t('c.register') : t('c.login')}
                     </button>
                   </p>
@@ -1887,23 +1936,23 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
                     <p className="text-sm text-muted-foreground text-center">{t('au.forgotSub')}</p>
                     <div>
                       <Label>{t('c.email')}</Label>
-                      <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5"
+                      <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5 rounded-xl"
                         onKeyDown={(e) => e.key === 'Enter' && submitForgot()} placeholder="voce@exemplo.co.mz" data-testid="forgot-email" />
                     </div>
-                    {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2">{error}</p> : null}
-                    <Button className="w-full h-11" onClick={submitForgot} disabled={busy} data-testid="forgot-submit">
+                    {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-xl px-3 py-2">{error}</p> : null}
+                    <Button className="w-full h-11 rounded-full" onClick={submitForgot} disabled={busy} data-testid="forgot-submit">
                       {busy ? t('c.loading') : t('au.forgotSend')}
                     </Button>
                     <p className="text-center">
-                      <button className="text-sm text-primary font-medium hover:underline" onClick={() => { setMode('form'); setError('') }}>
+                      <button className="text-sm text-primary font-medium carsai-underline" onClick={() => { setMode('form'); setError('') }}>
                         ← {t('au.backToLogin')}
                       </button>
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-lg px-3 py-2" data-testid="forgot-sent">{t('au.forgotSent')}</p>
-                    <Button className="w-full h-11" onClick={() => { setMode('form'); setError('') }}>
+                    <p className="text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-xl px-3 py-2" data-testid="forgot-sent">{t('au.forgotSent')}</p>
+                    <Button className="w-full h-11 rounded-full" onClick={() => { setMode('form'); setError('') }}>
                       ← {t('au.backToLogin')}
                     </Button>
                   </>
@@ -1933,11 +1982,11 @@ export function ResetPasswordPage({ token }: { token?: string }) {
   if (!token) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-        <Card className="py-0 border-border/60 shadow-xl max-w-md w-full carsai-card-glow" data-testid="reset-invalid">
+        <Card className="py-0 carsai-panel max-w-md w-full" data-testid="reset-invalid">
           <CardContent className="p-6 sm:p-8 text-center space-y-4">
             <h2 className="text-lg font-bold">{t('au.resetTitle')}</h2>
             <p className="text-sm text-muted-foreground">{t('au.resetNoToken')}</p>
-            <Button className="w-full h-11" onClick={() => navigate('auth', { tab: 'login' })}>{t('c.login')}</Button>
+            <Button className="w-full h-11 rounded-full" onClick={() => navigate('auth', { tab: 'login' })}>{t('c.login')}</Button>
           </CardContent>
         </Card>
       </div>
@@ -1958,40 +2007,46 @@ export function ResetPasswordPage({ token }: { token?: string }) {
   }
 
   return (
-    // v3.2: reset no mesmo idioma editorial (painel profundo, cartão calmo)
-    <div className="carsai-panel relative flex min-h-[80vh] items-center justify-center overflow-hidden px-4 py-12 text-stone-300">
+    // v3.3: reset no idioma «Selo & Arco» — painel de TINTA com arcos, cartão ARCH
+    // com o selo da casa; texto creme explícito sobre tinta.
+    <div className="carsai-panel-ink relative flex min-h-[80vh] items-center justify-center overflow-hidden px-4 py-12">
+      <div aria-hidden className="carsai-swoosh absolute -right-20 top-10 h-80 w-80" />
+      <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute -left-24 bottom-0 h-96 w-96" />
       <div className="relative w-full max-w-md">
         <div className="mb-8 flex flex-col items-center gap-3">
-          <div className="grid h-14 w-14 place-items-center rounded-xl bg-white/5 p-2.5 ring-1 ring-white/15">
+          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[oklch(1_0_0/0.07)] p-2.5 ring-1 ring-[oklch(1_0_0/0.15)]">
             <BrandMark variant="red" className="h-full w-auto" />
           </div>
           <span className="carsai-pill carsai-pill--dark text-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
+            <ShieldCheck className="w-3.5 h-3.5 text-primary" aria-hidden />
             {t('au.resetTitle')}
           </span>
         </div>
-        <Card className="py-0 carsai-surface" data-testid="reset-card">
+        <Card className="py-0 arch-card" data-testid="reset-card">
           <CardContent className="p-6 sm:p-8">
+            <div className="flex justify-center pt-6 pb-5">
+              <span className="seal h-12 w-12 shrink-0"><ShieldCheck className="w-5 h-5" /></span>
+            </div>
             {done ? (
               <div className="space-y-4 text-center">
                 <h2 className="text-lg font-bold">{t('au.resetTitle')}</h2>
-                <p className="text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-lg px-3 py-2" data-testid="reset-ok">{t('au.resetOk')}</p>
-                <Button className="w-full h-11" onClick={() => navigate('auth', { tab: 'login' })}>{t('c.login')}</Button>
+                <p className="text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-xl px-3 py-2" data-testid="reset-ok">{t('au.resetOk')}</p>
+                <Button className="w-full h-11 rounded-full" onClick={() => navigate('auth', { tab: 'login' })}>{t('c.login')}</Button>
               </div>
             ) : (
               <div className="space-y-4">
                 <h2 className="text-lg font-bold text-center">{t('au.resetTitle')}</h2>
                 <div>
                   <Label>{t('au.resetNew')}</Label>
-                  <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5" placeholder="••••••••" data-testid="reset-password" />
+                  <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 rounded-xl" placeholder="••••••••" data-testid="reset-password" />
                 </div>
                 <div>
                   <Label>{t('au.resetConfirm')}</Label>
-                  <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="mt-1.5"
+                  <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="mt-1.5 rounded-xl"
                     onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="••••••••" data-testid="reset-confirm" />
                 </div>
-                {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-lg px-3 py-2" data-testid="reset-error">{error}</p> : null}
-                <Button className="w-full h-11" onClick={submit} disabled={busy} data-testid="reset-submit">
+                {error ? <p className="text-sm text-rose-600 bg-rose-500/10 rounded-xl px-3 py-2" data-testid="reset-error">{error}</p> : null}
+                <Button className="w-full h-11 rounded-full" onClick={submit} disabled={busy} data-testid="reset-submit">
                   {busy ? t('c.loading') : t('au.resetSave')}
                 </Button>
               </div>
@@ -2112,15 +2167,23 @@ export function PremiumPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-12" data-testid="premium-page">
-      <div className="text-center max-w-2xl mx-auto">
-        <Badge variant="secondary" className="gap-1.5"><Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {t('n.premium')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('prem.title')}</h1>
-        <p className="text-muted-foreground mt-3 leading-relaxed">{t('prem.sub')}</p>
-      </div>
+      {/* v3.3: cabeçalho editorial com selo da coroa */}
+      <Reveal3D preset="rise">
+        <div className="relative overflow-hidden rounded-2xl border border-border carsai-hero px-6 py-8 sm:px-10 text-center">
+          <div aria-hidden className="carsai-swoosh absolute -right-14 top-0 h-64 w-[55%]" />
+          <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute -left-14 bottom-0 h-56 w-[45%]" />
+          <div className="relative flex flex-col items-center">
+            <span className="seal h-14 w-14"><Crown className="w-6 h-6" /></span>
+            <p className="eyebrow mt-4">{t('n.premium')}</p>
+            <h1 className="carsai-h2 mt-3">{t('prem.title')}</h1>
+            <p className="text-muted-foreground mt-3 leading-relaxed max-w-2xl">{t('prem.sub')}</p>
+          </div>
+        </div>
+      </Reveal3D>
 
       {/* v2.26: estado dos benefícios — quota + cupão gerado */}
       {(isVip || grant) && (
-        <Card className="py-0 mt-8 border-emerald-500/30 bg-emerald-500/5 carsai-card-glow" data-testid="premium-active">
+        <Card className="py-0 mt-8 border-emerald-500/30 bg-emerald-500/5" data-testid="premium-active">
           <CardContent className="p-5 space-y-4">
             <div className="text-center">
               <p className="font-semibold text-emerald-700 dark:text-emerald-400">{t('prem.activeTitle')}</p>
@@ -2128,21 +2191,21 @@ export function PremiumPage() {
             </div>
             {grant ? (
               <div className="grid sm:grid-cols-2 gap-3" data-testid="prem-grant">
-                <div className="rounded-xl border bg-background p-4 text-center">
+                <div className="rounded-2xl border bg-background p-4 text-center">
                   <p className="text-xs text-muted-foreground">{t('prem.quotaTitle')}</p>
-                  <p className="text-2xl font-bold text-primary mt-1" dir="ltr">{quotaLeft} / {grant.course_quota}</p>
+                  <p className="stat-num text-2xl text-primary mt-1" dir="ltr">{quotaLeft} / {grant.course_quota}</p>
                   <p className="text-[11px] text-muted-foreground mt-1">{t('prem.quotaLeft')}</p>
-                  <Button size="sm" variant="outline" className="mt-2.5" onClick={() => navigate('courses')}>
+                  <Button size="sm" variant="outline" className="mt-2.5 rounded-full" onClick={() => navigate('courses')}>
                     {t('prem.chooseCourses')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
                   </Button>
                 </div>
-                <div className="rounded-xl border bg-background p-4 text-center">
+                <div className="rounded-2xl border bg-background p-4 text-center">
                   <p className="text-xs text-muted-foreground">{t('prem.couponTitle')}</p>
                   {grant.coupon_code ? (
                     <>
                       <p className="font-mono text-lg font-bold tracking-wider mt-1" dir="ltr" data-testid="prem-coupon-code">{grant.coupon_code}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{String(t('prem.couponUses')).replace('{n}', String(grant.coupon_uses_left))}</p>
-                      <Button size="sm" variant="outline" className="mt-2.5" onClick={() => void copyCoupon()} data-testid="prem-copy-coupon">
+                      <p className="text-[11px] text-muted-foreground mt-0.5 tnum">{String(t('prem.couponUses')).replace('{n}', String(grant.coupon_uses_left))}</p>
+                      <Button size="sm" variant="outline" className="mt-2.5 rounded-full" onClick={() => void copyCoupon()} data-testid="prem-copy-coupon">
                         {copied ? <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-1" />} {copied ? t('prem.copied') : t('prem.copyCode')}
                       </Button>
                     </>
@@ -2156,31 +2219,38 @@ export function PremiumPage() {
         </Card>
       )}
 
-      {/* benefícios */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-10">
-        {benefits.map((b, i) => (
-          <div key={i} className="rounded-xl border bg-card p-4 flex items-start gap-2.5">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-            <p className="text-sm">{b}</p>
-          </div>
-        ))}
+      {/* benefícios — v3.3: banda comparativa em TINTA com texto creme */}
+      <div className="carsai-panel-ink mt-10 rounded-2xl p-6 sm:p-8">
+        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {benefits.map((b, i) => (
+            <div key={i} className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <p className="text-sm text-[color:var(--ink-text)]">{b}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* planos */}
+      {/* planos — v3.3: o plano seleccionado ganha o SELO da coroa */}
       <div className="grid sm:grid-cols-2 gap-5 mt-10 max-w-2xl mx-auto">
         {(['monthly', 'yearly'] as const).map((pl) => {
           const price = pl === 'monthly' ? pMonthly : pYearly
           const selected = plan === pl
           return (
             <button key={pl} onClick={() => setPlan(pl)}
-              className={`rounded-2xl border p-6 text-left transition-all ${selected ? 'border-primary ring-2 ring-primary/30 bg-primary/5' : 'bg-card hover:border-primary/40'}`}
+              className={`relative rounded-2xl border p-6 text-left transition-all ${selected ? 'border-primary ring-2 ring-primary/30 bg-primary/5' : 'bg-card carsai-surface-hover'}`}
               data-testid={`prem-plan-${pl}`}>
+              {selected && (
+                <span className="seal absolute -top-4 end-5 h-10 w-10" aria-hidden>
+                  <Crown className="w-4 h-4" />
+                </span>
+              )}
               <p className="font-semibold">{pl === 'monthly' ? t('prem.planMonthly') : t('prem.planYearly')}</p>
-              <p className="text-3xl font-extrabold text-primary mt-2" dir="ltr">{fmtMoney(price, currency)}</p>
+              <p className="stat-num text-3xl text-primary mt-2" dir="ltr">{fmtMoney(price, currency)}</p>
               <p className="text-xs text-muted-foreground mt-1">{pl === 'monthly' ? t('prem.perMonth') : t('prem.perYear')}</p>
               {/* v2.33: equivalente em USD quando existem provedores internacionais activos */}
               {(settings.pm_stripe_enabled === true || settings.pm_paypal_enabled === true) && (
-                <p className="text-[11px] text-muted-foreground mt-0.5" dir="ltr">≈ {fmtUsd(toUsd(price, usdRate))} USD ({usdRate} MT/USD)</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5 tnum" dir="ltr">≈ {fmtUsd(toUsd(price, usdRate))} USD ({usdRate} MT/USD)</p>
               )}
             </button>
           )
@@ -2188,15 +2258,15 @@ export function PremiumPage() {
       </div>
 
       {!enabled ? (
-        <Card className="py-0 mt-10 carsai-card-glow"><CardContent className="p-6 text-center text-sm text-muted-foreground">{t('prem.disabled')}</CardContent></Card>
+        <Card className="py-0 mt-10 carsai-surface"><CardContent className="p-6 text-center text-sm text-muted-foreground">{t('prem.disabled')}</CardContent></Card>
       ) : (
         <div className="mt-10 grid md:grid-cols-2 gap-6">
           {/* métodos automáticos */}
           {autoMethods.length > 0 && (
-            <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-3">
+            <Card className="py-0 carsai-surface"><CardContent className="p-6 space-y-3">
               <p className="font-semibold flex items-center gap-2"><Zap className="w-4 h-4 text-amber-500" /> {t('prem.payAuto')}</p>
               {autoMethods.map((m) => (
-                <Button key={m.id} variant="outline" className="w-full justify-between" disabled={!!autoBusy}
+                <Button key={m.id} variant="outline" className="w-full justify-between rounded-full" disabled={!!autoBusy}
                   onClick={() => (profile ? payAuto(m.id) : navigate('auth', { tab: 'login', redirect: 'premium' }))}>
                   <span>{m.name}</span>
                   {autoBusy === m.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
@@ -2205,14 +2275,14 @@ export function PremiumPage() {
             </CardContent></Card>
           )}
           {/* transferência manual */}
-          <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-3">
-            <p className="font-semibold flex items-center gap-2"><Landmark className="w-4 h-4" /> {t('prem.payManual')}</p>
+          <Card className="py-0 carsai-surface"><CardContent className="p-6 space-y-3">
+            <p className="font-semibold flex items-center gap-2"><Landmark className="w-4 h-4 text-primary" /> {t('prem.payManual')}</p>
             <p className="text-xs text-muted-foreground">{t('prem.manualHint')}</p>
             {methods.length > 0 && (
               <div className="min-w-0">
                 <Label>{t('prem.method')}</Label>
                 <Select value={method || methods[0]?.name} onValueChange={setMethod}>
-                  <SelectTrigger className="mt-1.5 w-full"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="mt-1.5 w-full rounded-xl"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {/* v2.33: só o NOME no item — detalhes/nº de conta vão para a dica
                         abaixo (nomes longos não esticam mais a página lateralmente) */}
@@ -2220,12 +2290,13 @@ export function PremiumPage() {
                   </SelectContent>
                 </Select>
                 {selMethod?.details && (
-                  <p className="mt-2 text-xs bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-lg px-3 py-2 break-words whitespace-normal" data-testid="prem-method-details">
-                    💡 {selMethod.details}
+                  <p className="mt-2 text-xs bg-primary/10 text-foreground rounded-xl px-3 py-2 break-words whitespace-normal flex gap-2" data-testid="prem-method-details">
+                    <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" aria-hidden />
+                    <span>{selMethod.details}</span>
                   </p>
                 )}
                 {selMethod?.currency === 'USD' && (
-                  <p className="mt-2 text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-lg px-3 py-2">
+                  <p className="mt-2 text-xs bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-xl px-3 py-2 tnum">
                     {t('ck.usdManual').replace('{usd}', fmtUsd(toUsd(plan === 'monthly' ? pMonthly : pYearly, usdRate))).replace('{rate}', String(usdRate))}
                   </p>
                 )}
@@ -2233,15 +2304,15 @@ export function PremiumPage() {
             )}
             <div>
               <Label>{t('st.reference')}</Label>
-              <Input value={reference} onChange={(e) => setReference(e.target.value)} className="mt-1.5" placeholder={t('prem.refPlaceholder')} />
+              <Input value={reference} onChange={(e) => setReference(e.target.value)} className="mt-1.5 rounded-xl" placeholder={t('prem.refPlaceholder')} />
             </div>
             <div>
               <Label>{t('prem.proof')}</Label>
               <Input type="file" accept="image/*,application/pdf" className="mt-1.5"
                 onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await fileToBase64(f)) }} />
-              {proof && <Button variant="ghost" size="sm" className="mt-1 text-rose-600" onClick={() => setProof(null)}>{t('c.remove')}</Button>}
+              {proof && <Button variant="ghost" size="sm" className="mt-1 text-rose-600 rounded-full" onClick={() => setProof(null)}>{t('c.remove')}</Button>}
             </div>
-            <Button className="w-full" onClick={submitManual} disabled={busy} data-testid="prem-submit">
+            <Button className="w-full rounded-full" onClick={submitManual} disabled={busy} data-testid="prem-submit">
               {busy ? t('c.loading') : t('prem.submit')}
             </Button>
           </CardContent></Card>
@@ -2268,7 +2339,12 @@ interface RankRow {
   badges: { name: string; icon: string }[] | null
 }
 
-const MEDALS = ['🥇', '🥈', '🥉']
+// v3.3: medalhas em ícones da casa (nada de emojis) — ouro, prata, bronze
+const MEDALS: { Icon: React.ComponentType<{ className?: string }>; cls: string }[] = [
+  { Icon: Medal, cls: 'text-amber-500' },
+  { Icon: Medal, cls: 'text-stone-400' },
+  { Icon: Medal, cls: 'text-amber-700' },
+]
 
 export function RankingPage() {
   const { t } = useI18n()
@@ -2307,28 +2383,36 @@ export function RankingPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-12" data-testid="ranking-page">
-      <div className="text-center">
-        <Badge variant="secondary" className="gap-1.5"><Trophy className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {t('n.ranking')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('rank.title')}</h1>
-        <p className="text-muted-foreground mt-2">{t('rank.sub')}</p>
-      </div>
+      {/* v3.3: cabeçalho editorial com o troféu em selo */}
+      <Reveal3D preset="rise">
+        <div className="relative overflow-hidden rounded-2xl border border-border carsai-hero px-6 py-8 text-center">
+          <div aria-hidden className="carsai-swoosh absolute -right-12 top-0 h-56 w-[55%]" />
+          <div aria-hidden className="carsai-swoosh carsai-swoosh-2 absolute -left-12 bottom-0 h-48 w-[45%]" />
+          <div className="relative flex flex-col items-center">
+            <span className="seal h-14 w-14"><Trophy className="w-6 h-6" /></span>
+            <p className="eyebrow mt-4">{t('n.ranking')}</p>
+            <h1 className="carsai-h2 mt-3">{t('rank.title')}</h1>
+            <p className="text-muted-foreground mt-2">{t('rank.sub')}</p>
+          </div>
+        </div>
+      </Reveal3D>
 
       {rows.length === 0 ? (
         <Empty icon={Trophy} title={t('rank.empty')} />
       ) : (
         <>
-          {/* pódio */}
+          {/* pódio — v3.3: três painéis ARCH-TOP (topo em portal) */}
           <div className="grid grid-cols-3 gap-3 mt-8" data-testid="ranking-podium">
             {top3.map((r, i) => (
-              <div key={r.user_id} className={`rounded-2xl border p-4 text-center ${i === 0 ? 'border-amber-400/60 bg-amber-500/5 sm:order-2' : i === 1 ? 'bg-card sm:order-1' : 'bg-card sm:order-3'}`}>
-                <p className="text-2xl" aria-hidden>{MEDALS[i]}</p>
+              <div key={r.user_id} className={`arch-top border p-4 text-center ${i === 0 ? 'border-amber-400/60 bg-amber-500/5 sm:order-2' : i === 1 ? 'bg-card sm:order-1' : 'bg-card sm:order-3'}`}>
+                <p className="flex justify-center mt-1" aria-hidden>{(() => { const M = MEDALS[i]; return M ? <M.Icon className={`w-8 h-8 ${M.cls}`} /> : null })()}</p>
                 <div className="flex justify-center mt-2">
                   <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-14 h-14 text-lg" frame={r.frame} />
                 </div>
                 <p className="font-semibold truncate mt-2 text-sm">{r.full_name}</p>
                 {r.tag && <div className="flex justify-center mt-1.5"><TagChip tag={r.tag} /></div>}
-                <p className="text-lg font-bold text-primary mt-1.5" dir="ltr">{r.points}</p>
-                {r.streak > 1 && <p className="text-xs text-orange-600 mt-0.5">🔥 {r.streak}</p>}
+                <p className="stat-num text-lg text-primary mt-1.5" dir="ltr">{r.points}</p>
+                {r.streak > 1 && <p className="text-xs text-primary mt-0.5 flex items-center justify-center gap-1" dir="ltr"><Flame className="w-3.5 h-3.5" aria-hidden /> {r.streak}</p>}
               </div>
             ))}
           </div>
@@ -2337,7 +2421,7 @@ export function RankingPage() {
           <div className="mt-6 rounded-2xl border divide-y overflow-hidden bg-card" data-testid="ranking-list">
             {rest.map((r, i) => (
               <div key={r.user_id} className={`flex items-center gap-3 px-4 py-3 ${profile?.id === r.user_id ? 'bg-primary/5' : ''}`}>
-                <span className="w-7 text-center font-bold text-muted-foreground text-sm shrink-0">{i + 4}</span>
+                <span className="w-7 text-center stat-num text-muted-foreground text-sm shrink-0">{i + 4}</span>
                 <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-9 h-9 text-sm" frame={r.frame} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate flex items-center gap-2">
@@ -2346,8 +2430,8 @@ export function RankingPage() {
                     {r.is_vip && <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />}
                   </p>
                 </div>
-                {r.streak > 1 && <span className="text-xs text-orange-600 shrink-0" dir="ltr">🔥 {r.streak}</span>}
-                <span className="font-bold text-primary text-sm shrink-0" dir="ltr">{r.points} pts</span>
+                {r.streak > 1 && <span className="text-xs text-primary shrink-0 flex items-center gap-0.5" dir="ltr"><Flame className="w-3.5 h-3.5" aria-hidden /> {r.streak}</span>}
+                <span className="stat-num text-primary text-sm shrink-0 tnum" dir="ltr">{r.points} pts</span>
               </div>
             ))}
           </div>
@@ -2361,7 +2445,7 @@ export function RankingPage() {
         <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
           <h2 className="font-semibold">{t('rank.byCategory')}</h2>
           <Select value={catId} onValueChange={setCatId}>
-            <SelectTrigger className="w-full sm:w-64" data-testid="ranking-cat-select"><SelectValue placeholder={t('rank.pickCategory')} /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-64 rounded-full" data-testid="ranking-cat-select"><SelectValue placeholder={t('rank.pickCategory')} /></SelectTrigger>
             <SelectContent>
               <SelectItem value="global">{t('rank.global')}</SelectItem>
               {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -2376,13 +2460,13 @@ export function RankingPage() {
               {catTitle && <p className="px-4 py-2.5 text-sm font-medium bg-secondary/40">{catTitle}</p>}
               {catRows.map((r, i) => (
                 <div key={r.user_id} className={`flex items-center gap-3 px-4 py-3 ${profile?.id === r.user_id ? 'bg-primary/5' : ''}`} data-testid="rank-cat-row">
-                  <span className={`w-7 text-center font-bold text-sm shrink-0 ${i < 3 ? 'text-amber-500' : 'text-muted-foreground'}`}>{i + 1}</span>
+                  <span className={`w-7 text-center stat-num text-sm shrink-0 ${i < 3 ? 'text-amber-500' : 'text-muted-foreground'}`}>{i + 1}</span>
                   <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-9 h-9 text-sm" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{r.full_name}</p>
-                    <p className="text-[11px] text-muted-foreground">{t('rank.catCourses')}: {r.completed_courses} · {t('rank.catLessons')}: {r.completed_lessons}</p>
+                    <p className="text-[11px] text-muted-foreground tnum">{t('rank.catCourses')}: {r.completed_courses} · {t('rank.catLessons')}: {r.completed_lessons}</p>
                   </div>
-                  <span className="font-bold text-primary text-sm shrink-0" dir="ltr">{r.score}</span>
+                  <span className="stat-num text-primary text-sm shrink-0 tnum" dir="ltr">{r.score}</span>
                 </div>
               ))}
               <p className="px-4 py-2.5 text-[11px] text-muted-foreground">{t('rank.catFormula')}</p>
@@ -2442,7 +2526,7 @@ function PodiumHistory() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground hidden sm:inline">{t('pod.filterCategory')}</span>
           <Select value={catFilter} onValueChange={setCatFilter}>
-            <SelectTrigger className="w-full sm:w-52 h-8 text-xs" data-testid="podium-history-cat"><SelectValue placeholder={t('pod.filterCategory')} /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-52 h-8 text-xs rounded-full" data-testid="podium-history-cat"><SelectValue placeholder={t('pod.filterCategory')} /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t('rank.global')}</SelectItem>
               {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -2450,7 +2534,7 @@ function PodiumHistory() {
           </Select>
           {periods.length > 1 && (
             <select value={period} onChange={(e) => setPeriod(e.target.value)}
-              className="text-xs rounded-lg border bg-background px-2 py-1.5" data-testid="podium-history-period">
+              className="text-xs rounded-xl border bg-background px-2 py-1.5" data-testid="podium-history-period">
               {periods.map((p) => <option key={p} value={p}>{/^\d{4}$/.test(p) ? `${p} · ${t('pod.year')}` : p}</option>)}
             </select>
           )}
@@ -2462,15 +2546,17 @@ function PodiumHistory() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           {[...byCat.entries()].map(([catName, list]) => (
-            <Card key={catName} className="py-0 carsai-card-glow" data-testid={`podium-history-${catName}`}>
+            <Card key={catName} className="py-0 carsai-surface" data-testid={`podium-history-${catName}`}>
               <CardContent className="p-4 space-y-2.5">
-                <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-orange-500" /> {catName}</p>
+                <p className="font-semibold text-sm flex items-center gap-1.5"><Star className="w-4 h-4 text-primary" /> {catName}</p>
                 {list.sort((a, b) => a.rank - b.rank).map((r) => (
                   <div key={r.id} className="flex items-center gap-2 text-sm">
-                    <span className="w-6 text-center">{MEDALS[r.rank - 1] || '·'}</span>
+                    <span className="w-6 flex justify-center" aria-hidden>
+                      {(() => { const M = MEDALS[r.rank - 1]; return M ? <M.Icon className={`w-4 h-4 ${M.cls}`} /> : <span className="text-muted-foreground">·</span> })()}
+                    </span>
                     <UserAvatar src={r.user_avatar} name={r.user_name} className="w-6 h-6 text-[10px]" />
                     <span className="truncate flex-1 font-medium">{r.user_name}</span>
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">{r.points} {t('gm.ptsShort')}</span>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap tnum">{r.points} {t('gm.ptsShort')}</span>
                   </div>
                 ))}
               </CardContent>
@@ -2527,9 +2613,13 @@ export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
 
   return (
     <div className="max-w-xl mx-auto px-4 py-14" data-testid="verify-page">
+      {/* v3.3: cabeçalho editorial com selo contornado */}
       <div className="text-center">
-        <Badge variant="secondary" className="gap-1.5"><BadgeCheck className="w-3.5 h-3.5 text-emerald-600" /> {t('n.verify')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('verify.title')}</h1>
+        <div className="flex justify-center">
+          <span className="seal-outline h-14 w-14"><BadgeCheck className="w-6 h-6" /></span>
+        </div>
+        <p className="eyebrow mt-4 justify-center">{t('n.verify')}</p>
+        <h1 className="carsai-h2 mt-3">{t('verify.title')}</h1>
         <p className="text-muted-foreground mt-2">{t('verify.sub')}</p>
       </div>
 
@@ -2539,11 +2629,11 @@ export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
           onChange={(e) => setSerial(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') check(serial) }}
           placeholder={t('verify.placeholder')}
-          className="font-mono"
+          className="font-mono rounded-xl"
           dir="ltr"
           data-testid="verify-input"
         />
-        <Button onClick={() => check(serial)} disabled={busy || !serial.trim()} data-testid="verify-btn">
+        <Button onClick={() => check(serial)} disabled={busy || !serial.trim()} className="rounded-full" data-testid="verify-btn">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : t('verify.btn')}
         </Button>
       </div>
@@ -2574,13 +2664,13 @@ export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.issuedTo')}</span><span className="font-semibold text-right">{res.student}</span></div>
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.course')}</span><span className="font-semibold text-right">{res.course}</span></div>
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.kind')}</span><span className="font-semibold">{res.kind === 'path' ? t('verify.kindPath') : t('verify.kindCourse')}</span></div>
-              <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.date')}</span><span className="font-semibold">{new Date(res.issued_at).toLocaleDateString()}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.date')}</span><span className="font-semibold tnum">{new Date(res.issued_at).toLocaleDateString()}</span></div>
               {/* v2.65 (T-5): carga horária e nota final (opt-in do formador/admin) */}
               {res.workload ? (
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.workload')}</span><span className="font-semibold">{res.workload}h</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.workload')}</span><span className="font-semibold tnum">{res.workload}h</span></div>
               ) : null}
               {res.final_grade !== null && res.final_grade !== undefined ? (
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.finalGrade')}</span><span className="font-semibold">{String(res.final_grade).replace('.', ',')}%</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('verify.finalGrade')}</span><span className="font-semibold tnum">{String(res.final_grade).replace('.', ',')}%</span></div>
               ) : null}
             </div>
           </CardContent>

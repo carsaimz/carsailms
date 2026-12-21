@@ -1,12 +1,17 @@
-// Carsai LMS — Cabeçalho e rodapé públicos
-// v2.14/2.15: header minimalista (logo + navegação + menu) — avatar (agora com foto),
-// pesquisa, tema, idiomas e notificações vivem na sidebar offcanvas pública (à direita).
-// v2.25: sidebar com ícones em todas as opções + mais opções (termos/privacidade/versão).
+// Carsai LMS — Chrome público · Sistema «SELO & ARCO» (front-end novo, escrito do zero)
+// Anatomia inteiramente nova face a qualquer versão anterior:
+//   · HEADER de dois pisos — faixa de TINTA no topo (lema + idioma + tema) e,
+//     por baixo, a barra de papel com wordmark serif e navegação editorial.
+//   · GAVETA pública agrupada em SECÇÕES (Explorar / Comunidade / Plataforma /
+//     Legal) com CARTÃO DE MEMBRO — nada de lista única.
+//   · RODAPÉ em tinta com DIVISÓRIA DE ARCOS (assinatura geométrica da casa;
+//     nenhuma onda, nenhum degradê) + colunas com sobretítulos.
+// Toda a informação, rotas, testids e comportamentos da plataforma preservados.
 'use client'
 import React, { useState, useEffect } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, FlaskConical, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
-  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone, Scale, Cookie, Phone,
+  Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone, Scale, Cookie, Phone, Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -22,10 +27,8 @@ import { UserAvatar, TagChip } from '@/components/lms/shared'
 import type { ShopItem } from '@/lib/types'
 
 export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { variant?: 'black' | 'red'; className?: string }) {
-  /** Logo oficial da marca: preto em fundos claros, vermelho em fundos escuros.
-   *  Prioridade: logo personalizado do admin (logo_base64) → ficheiro de marca.
-   *  No tema escuro usa sempre a versão vermelha (legível em fundos escuros).
-   *  v2.170 (EN): limpo — sem sobreposições sazonais em cima do logo. */
+  /** Marca oficial: prioridade ao logo personalizado do admin; preto no papel,
+   *  vermelho sobre tinta (sempre legível nos dois modos). */
   const { settings } = useApp()
   const custom = settings.logo_base64 as string | null
   if (custom) return <img src={custom} alt="Carsai LMS" className={cn('object-contain', className)} />
@@ -38,26 +41,33 @@ export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { varian
   )
 }
 
+/** Wordmark da casa: marca dentro de um anel-selo + nome em serif editorial. */
 export function Logo({ light = false }: { light?: boolean }) {
   const { settings } = useApp()
   const name = (settings.site_name as string) || 'Carsai LMS'
+  const tagline = (settings.site_tagline as string) || ''
   return (
-    <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => useApp.getState().navigate('home')}>
-      <BrandMark variant={light ? 'red' : 'black'} className="h-9 w-auto" />
-      <div className="leading-tight">
-        <span className={cn('font-bold text-lg tracking-tight', light ? 'text-white' : '')}>{name}</span>
-        <p className={cn('text-[10px] text-muted-foreground hidden sm:block')}>{(settings.site_tagline as string) || ''}</p>
-      </div>
-    </div>
+    <button
+      onClick={() => useApp.getState().navigate('home')}
+      className="group flex items-center gap-3 cursor-pointer text-left"
+      aria-label={name}
+    >
+      <span className={cn('grid h-10 w-10 place-items-center rounded-full border-2 border-primary/70 bg-card transition-transform group-hover:scale-105', light && 'border-primary bg-transparent')}>
+        <BrandMark variant={light ? 'red' : 'black'} className="h-6 w-6" />
+      </span>
+      <span className="leading-tight">
+        <span className={cn('font-display block text-[1.05rem] font-bold tracking-tight', light ? 'text-[color:var(--ink-text)]' : '')}>{name}</span>
+        {tagline ? <span className={cn('hidden text-[10.5px] sm:block', light ? 'text-[color:var(--ink-muted)]' : 'text-muted-foreground')}>{tagline}</span> : null}
+      </span>
+    </button>
   )
 }
 
 export function Header() {
   const { t, lang, setLang } = useI18n()
-  const { profile, navigate, route, logout, cosmetics } = useApp()
+  const { profile, navigate, route, logout, cosmetics, settings } = useApp()
   const [open, setOpen] = useState(false)
   const [notifCount, setNotifCount] = useState(0)
-  // v2.18: moldura/tag equipada + VIP (loja)
   const frame = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_frame_id) as ShopItem | undefined
   const tag = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_tag_id) as ShopItem | undefined
   const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
@@ -74,13 +84,11 @@ export function Header() {
       } catch { /* ignore */ }
     }
     load()
-    // v2.158 (DE): sem tick quando a página/app está escondida — poupa bateria e
-    // dados no telemóvel; ao voltar ao foco o próximo intervalo refresca.
     const iv = setInterval(() => { if (!document.hidden) void load() }, 30000)
     return () => { alive = false; clearInterval(iv) }
   }, [profile])
 
-  // offcanvas aberto: bloqueia scroll + Escape fecha
+  // gaveta aberta: bloqueia scroll + Escape fecha
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
@@ -89,10 +97,7 @@ export function Header() {
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
   }, [open])
 
-  // v2.25: ícones em todas as opções da sidebar + mais opções
-  // v2.110.1: header desktop mais limpo (regra: «Diminua opções no header público
-  // no modo desktop») — só os 5 essenciais ficam visíveis; as restantes 9 vivem
-  // no menu «Mais» e continuam TODAS na sidebar offcanvas.
+  // ── navegação (mesma informação, nova organização editorial) ──
   const nav = [
     { key: 'n.home', path: 'home' },
     { key: 'n.courses', path: 'courses' },
@@ -101,7 +106,6 @@ export function Header() {
     { key: 'n.ranking', path: 'ranking' },
   ]
   const moreNav = [
-    // v2.91: fórum da comunidade
     { key: 'n.forum', path: 'forum', Icon: MessagesSquare },
     { key: 'n.verify', path: 'verify', Icon: BadgeCheck },
     { key: 'n.tools', path: 'tools', Icon: Wrench },
@@ -114,153 +118,172 @@ export function Header() {
     { key: 'n.contact', path: 'contact', Icon: Mail },
   ]
   const moreActive = moreNav.some((n) => route.path === n.path)
-  const sideNav = [
-    { key: 'n.home', path: 'home', Icon: Home },
-    { key: 'n.courses', path: 'courses', Icon: BookOpen },
-    { key: 'n.paths', path: 'paths', Icon: Route },
-    { key: 'n.premium', path: 'premium', Icon: Crown },
-    { key: 'n.ranking', path: 'ranking', Icon: Trophy },
-    // v2.91: fórum da comunidade
-    { key: 'n.forum', path: 'forum', Icon: MessagesSquare },
-    { key: 'n.verify', path: 'verify', Icon: BadgeCheck },
-    { key: 'n.tools', path: 'tools', Icon: Wrench },
-    { key: 'n.lab', path: 'lab', Icon: FlaskConical },
-    { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquareQuote },
-    { key: 'n.partners', path: 'partners', Icon: Handshake },
-    { key: 'n.donate', path: 'donate', Icon: Heart },
-    { key: 'n.blog', path: 'blog', Icon: Newspaper },
-    { key: 'n.becomeInstructor', path: 'become-instructor', Icon: GraduationCap },
-    { key: 'n.faq', path: 'faq', Icon: MessageCircleQuestion },
-    { key: 'n.about', path: 'about', Icon: Info },
-    { key: 'n.contact', path: 'contact', Icon: Mail },
-    { key: 'n.terms', path: 'terms', Icon: ScrollText },
-    { key: 'n.privacy', path: 'privacy', Icon: ShieldCheck },
-    { key: 'n.dmca', path: 'dmca', Icon: Scale },
-    { key: 'n.cookies', path: 'cookies', Icon: Cookie },
+
+  // gaveta: secções agrupadas (o mesmo conjunto de rotas, nova hierarquia)
+  const drawerSections: { title: string; items: { key: string; path: string; Icon: React.ComponentType<{ className?: string }> }[] }[] = [
+    {
+      title: 'n.courses',
+      items: [
+        { key: 'n.home', path: 'home', Icon: Home },
+        { key: 'n.courses', path: 'courses', Icon: BookOpen },
+        { key: 'n.paths', path: 'paths', Icon: Route },
+        { key: 'n.premium', path: 'premium', Icon: Crown },
+        { key: 'n.ranking', path: 'ranking', Icon: Trophy },
+        { key: 'n.blog', path: 'blog', Icon: Newspaper },
+        { key: 'n.becomeInstructor', path: 'become-instructor', Icon: GraduationCap },
+      ],
+    },
+    {
+      title: 'navg.community',
+      items: [
+        { key: 'n.forum', path: 'forum', Icon: MessagesSquare },
+        { key: 'n.testimonials', path: 'testimonials', Icon: MessageSquareQuote },
+        { key: 'n.partners', path: 'partners', Icon: Handshake },
+        { key: 'n.donate', path: 'donate', Icon: Heart },
+        { key: 'n.tools', path: 'tools', Icon: Wrench },
+        { key: 'n.lab', path: 'lab', Icon: FlaskConical },
+      ],
+    },
+    {
+      title: 'n.platform',
+      items: [
+        { key: 'n.verify', path: 'verify', Icon: BadgeCheck },
+        { key: 'n.faq', path: 'faq', Icon: MessageCircleQuestion },
+        { key: 'n.about', path: 'about', Icon: Info },
+        { key: 'n.contact', path: 'contact', Icon: Mail },
+      ],
+    },
+    {
+      title: 'n.legal',
+      items: [
+        { key: 'n.terms', path: 'terms', Icon: ScrollText },
+        { key: 'n.privacy', path: 'privacy', Icon: ShieldCheck },
+        { key: 'n.dmca', path: 'dmca', Icon: Scale },
+        { key: 'n.cookies', path: 'cookies', Icon: Cookie },
+      ],
+    },
   ]
 
   const dashPath = profile?.role === 'admin' ? 'admin/dashboard' : profile?.role === 'instructor' ? 'instructor/dashboard' : 'student/dashboard'
-  // v2.34: perfil por área
   const profilePath = profile?.role === 'admin' ? 'admin/profile' : profile?.role === 'instructor' ? 'instructor/profile' : 'student/profile'
   const notifPath = profile?.role === 'student' ? 'student/notifications' : 'admin/notifications'
+  const tagline = (settings.site_tagline as string) || ''
 
-  // ── bloco de conta (dentro da sidebar) ──
-  const accountBlock = profile ? (
-    <div>
+  // ── CARTÃO DE MEMBRO (gaveta) ──
+  const memberCard = profile ? (
+    <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-card p-4 shadow-[var(--shadow-card)]">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-primary" />
       <div className="flex items-center gap-3">
-        <UserAvatar src={profile.avatar_base64} name={profile.full_name} className="w-10 h-10 text-sm" frame={frame || null} />
-        <div className="min-w-0">
+        <UserAvatar src={profile.avatar_base64} name={profile.full_name} className="h-11 w-11 text-sm" frame={frame || null} />
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <p className="font-semibold text-sm truncate">{profile.full_name}</p>
+            <p className="truncate text-sm font-semibold">{profile.full_name}</p>
             {isVip && <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-black">VIP</span>}
           </div>
-          <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
+          <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
         </div>
       </div>
-      {tag && <div className="mt-2"><TagChip tag={tag} /></div>}
-      <div className="grid grid-cols-2 gap-2 mt-3">
-        <Button size="sm" variant="outline" onClick={() => go(dashPath)} className="justify-start">
-          <LayoutDashboard className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.dashboard')}</span>
+      {tag && <div className="mt-3"><TagChip tag={tag} /></div>}
+      <div className="mt-3 grid grid-cols-2 gap-1.5">
+        <Button size="sm" variant="secondary" className="justify-start rounded-full" onClick={() => go(dashPath)}>
+          <LayoutDashboard className="mr-1.5 h-3.5 w-3.5 shrink-0" /> <span className="truncate">{t('n.dashboard')}</span>
         </Button>
-        <Button size="sm" variant="outline" onClick={() => go(notifPath)} className="justify-start relative">
-          <Bell className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.notifications')}</span>
-          {notifCount > 0 && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center font-bold">{notifCount > 9 ? '9+' : notifCount}</span>}
+        <Button size="sm" variant="secondary" className="relative justify-start rounded-full" onClick={() => go(notifPath)}>
+          <Bell className="mr-1.5 h-3.5 w-3.5 shrink-0" /> <span className="truncate">{t('n.notifications')}</span>
+          {notifCount > 0 && <span className="absolute -top-1 right-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{notifCount > 9 ? '9+' : notifCount}</span>}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => go(profilePath)} className="justify-start">
-          <User className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('n.profile')}</span>
+        <Button size="sm" variant="secondary" className="justify-start rounded-full" onClick={() => go(profilePath)}>
+          <User className="mr-1.5 h-3.5 w-3.5 shrink-0" /> <span className="truncate">{t('n.profile')}</span>
         </Button>
-        <Button size="sm" variant="outline" onClick={() => { setOpen(false); logout() }} className="justify-start text-rose-600 hover:text-rose-600">
-          <LogOut className="w-4 h-4 mr-1.5 shrink-0" /> <span className="truncate">{t('c.logout')}</span>
+        <Button size="sm" variant="secondary" className="justify-start rounded-full text-destructive hover:text-destructive" onClick={() => { setOpen(false); logout() }}>
+          <LogOut className="mr-1.5 h-3.5 w-3.5 shrink-0" /> <span className="truncate">{t('c.logout')}</span>
         </Button>
       </div>
     </div>
   ) : (
     <div className="flex flex-col gap-2">
-      <Button onClick={() => go('auth', { tab: 'login' })} data-testid="side-login">{t('c.login')}</Button>
-      <Button variant="outline" onClick={() => go('auth', { tab: 'register' })} data-testid="side-register">{t('c.register')}</Button>
+      <Button onClick={() => go('auth', { tab: 'login' })} className="rounded-full" data-testid="side-login">{t('c.login')}</Button>
+      <Button variant="outline" onClick={() => go('auth', { tab: 'register' })} className="rounded-full" data-testid="side-register">{t('c.register')}</Button>
     </div>
   )
 
-  // ── conteúdo da sidebar offcanvas pública ──
-  const sidebar = (
-    <div className="flex flex-col h-full">
-      <div className="px-5 py-4 border-b flex items-center justify-between shrink-0 bg-muted/20">
-        <BrandMark variant="black" className="h-8 w-auto" />
+  // ── conteúdo da gaveta ──
+  const drawer = (
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center justify-between border-b px-5 py-4">
+        <Logo />
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label={t('c.close')}>
-          <X className="w-5 h-5" />
+          <X className="h-5 w-5" />
         </Button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        {/* pesquisa (⌘K) */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="px-4 pt-4">
           <button
             onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('carsai:open-search')) }}
-            className="w-full flex items-center gap-2 rounded-xl border bg-secondary/40 px-3.5 py-2.5 text-sm text-muted-foreground hover:bg-secondary transition-colors"
+            className="flex w-full items-center gap-2 rounded-full border bg-secondary/50 px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary"
             data-testid="side-search"
           >
-            <Search className="w-4 h-4" />
+            <Search className="h-4 w-4" />
             {t('cp.search')}
-            <kbd className="pointer-events-none ml-auto h-4.5 select-none inline-flex items-center gap-0.5 rounded border bg-background px-1 font-mono text-[10px] font-medium">⌘K</kbd>
+            <kbd className="pointer-events-none ml-auto inline-flex h-5 select-none items-center rounded-md border bg-background px-1.5 font-mono text-[10px] font-medium">⌘K</kbd>
           </button>
         </div>
 
-        {/* conta */}
-        <div className="px-4 py-4 border-b mt-4">
-          {accountBlock}
-        </div>
+        <div className="px-4 pt-4">{memberCard}</div>
 
-        {/* navegação do site */}
-        <nav className="px-3 py-3 space-y-1" aria-label="Principal">
-          {sideNav.map((n) => (
-            <button key={n.path} onClick={() => go(n.path)}
-              className={cn('flex w-full items-center gap-3 text-left px-3 py-3 rounded-xl text-sm font-medium transition-colors hover:bg-secondary',
-                route.path === n.path && 'bg-primary/10 text-primary ring-1 ring-primary/10')}
-              aria-current={route.path === n.path ? 'page' : undefined}>
-              <n.Icon className="w-[18px] h-[18px] shrink-0 text-muted-foreground" />
-              <span className="truncate">{t(n.key)}</span>
-            </button>
+        <nav className="px-4 py-4" aria-label="Principal">
+          {drawerSections.map((sec) => (
+            <div key={sec.title} className="mb-4 last:mb-0">
+              <p className="eyebrow mb-1.5 px-1">{t(sec.title)}</p>
+              <div className="space-y-0.5">
+                {sec.items.map((n) => (
+                  <button key={n.path} onClick={() => go(n.path)}
+                    className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors',
+                      route.path === n.path ? 'bg-primary/10 text-primary' : 'hover:bg-secondary')}
+                    aria-current={route.path === n.path ? 'page' : undefined}>
+                    <n.Icon className={cn('h-[17px] w-[17px] shrink-0', route.path === n.path ? 'text-primary' : 'text-muted-foreground')} />
+                    <span className="truncate">{t(n.key)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
           {profile && (
             <button onClick={() => go('student/messages')}
-              className="flex w-full items-center gap-3 text-left px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-secondary">
-              <MessageSquare className="w-[18px] h-[18px] shrink-0 text-muted-foreground" />
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-secondary">
+              <MessageSquare className="h-[17px] w-[17px] shrink-0 text-muted-foreground" />
               <span className="truncate">{t('n.messages')}</span>
             </button>
           )}
         </nav>
       </div>
 
-      {/* personalizar: tema + idiomas */}
-      <div className="border-t px-4 py-3.5 space-y-3 shrink-0">
+      <div className="shrink-0 space-y-3 border-t px-4 py-4">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium">{t('th.title')}</span>
           <ThemeToggle compact />
         </div>
         <div>
-          <p className="text-xs text-muted-foreground mb-1.5">{t('c.language')}</p>
-          {/* v2.109: DROPDOWN com o idioma activo + bandeira (pedido do produto:
-              «ao invés de ter todos idiomas ali, vamos colocar dropdown
-              (mostrando idioma ativo e sua bandeira)») — a grelha de 8 botões
-              foi substituída por um selector compacto. */}
+          <p className="mb-1.5 text-xs text-muted-foreground">{t('c.language')}</p>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="w-full flex items-center gap-2 rounded-xl border bg-secondary/40 px-3 py-2.5 text-sm font-medium hover:bg-secondary transition-colors"
+                className="flex w-full items-center gap-2 rounded-full border bg-secondary/50 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-secondary"
                 data-testid="public-lang-btn"
                 aria-label={t('c.language')}
               >
-                <LangFlag code={lang} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
+                <LangFlag code={lang} className="h-3.5 w-5 shrink-0 rounded-[2px]" />
                 <span className="truncate">{LANGS.find((l) => l.code === lang)?.native || lang}</span>
-                <ChevronDown className="w-4 h-4 ml-auto text-muted-foreground" />
+                <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto w-56">
+            <DropdownMenuContent align="end" className="max-h-72 w-56 overflow-y-auto">
               {LANGS.map((l) => (
                 <DropdownMenuItem key={l.code} onClick={() => setLang(l.code)}
                   className={cn(lang === l.code && 'bg-secondary')}
                   data-testid={`public-lang-${l.code}`}>
-                  <LangFlag code={l.code} className="w-5 h-3.5 shrink-0 rounded-[2px]" />
+                  <LangFlag code={l.code} className="h-3.5 w-5 shrink-0 rounded-[2px]" />
                   <span className="truncate">{l.native}</span>
                   <span className="ml-auto text-xs text-muted-foreground">{l.name}</span>
                 </DropdownMenuItem>
@@ -268,46 +291,74 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v3.0.0</p>
+        <p className="text-center text-[10px] text-muted-foreground/70">Carsai LMS v3.0.0</p>
       </div>
     </div>
   )
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b bg-background/85 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
-        {/* v2.173 (EQ): hairline institucional da marca — assinatura do redesign */}
-        <div aria-hidden className="h-[3px] w-full bg-gradient-to-r from-primary via-rose-500 to-primary opacity-80" />
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      {/* PISO 1 — faixa de tinta com lema + ajustes (nova anatomia do cabeçalho) */}
+      <div className="bg-[color:var(--ink)] pt-[env(safe-area-inset-top)] text-[color:var(--ink-text)]">
+        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-4 px-4">
+          <p className="flex min-w-0 items-center gap-2 text-[11px] font-medium tracking-wide text-[color:var(--ink-muted)]">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+            <span className="truncate">{tagline || 'Carsai LMS'}</span>
+          </p>
+          <div className="flex shrink-0 items-center gap-1">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--ink-muted)] transition-colors hover:text-[color:var(--ink-text)]" aria-label={t('c.language')}>
+                  <LangFlag code={lang} className="h-3 w-4.5 rounded-[2px]" />
+                  {lang}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-72 w-56 overflow-y-auto">
+                {LANGS.map((l) => (
+                  <DropdownMenuItem key={l.code} onClick={() => setLang(l.code)} className={cn(lang === l.code && 'bg-secondary')}>
+                    <LangFlag code={l.code} className="h-3.5 w-5 shrink-0 rounded-[2px]" />
+                    <span className="truncate">{l.native}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">{l.name}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ThemeToggle />
+          </div>
+        </div>
+      </div>
+
+      {/* PISO 2 — barra de papel: wordmark serif + navegação editorial + CTA */}
+      <header className="sticky top-0 z-50 border-b bg-background/90 pt-[max(0px,env(safe-area-inset-top))] backdrop-blur-xl">
+        <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-4 px-4">
           <Logo />
 
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Principal">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
             {nav.map((n) => (
               <button key={n.path} onClick={() => go(n.path)}
                 data-active={route.path === n.path}
-                className={cn('carsai-navlink px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary',
+                className={cn('carsai-navlink rounded-full px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary',
                   route.path === n.path ? 'text-primary' : 'text-foreground/80')}>
                 {t(n.key)}
               </button>
             ))}
-            {/* v2.110.1: menu «Mais» agrupa as opções secundárias — header desktop enxuto */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   data-active={moreActive}
-                  className={cn('carsai-navlink px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-secondary inline-flex items-center gap-1',
+                  className={cn('carsai-navlink inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary',
                     moreActive ? 'text-primary' : 'text-foreground/80')}
                   data-testid="public-more-btn">
                   {t('n.more')}
-                  <ChevronDown className="w-3.5 h-3.5" />
+                  <ChevronDown className="h-3.5 w-3.5" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 max-h-80 overflow-y-auto">
+              <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
                 {moreNav.map((n) => (
                   <DropdownMenuItem key={n.path} onClick={() => go(n.path)}
                     className={cn(route.path === n.path && 'bg-secondary')}
                     data-testid={`public-more-${n.path}`}>
-                    <n.Icon className="w-4 h-4 shrink-0 text-muted-foreground" />
+                    <n.Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <span className="truncate">{t(n.key)}</span>
                   </DropdownMenuItem>
                 ))}
@@ -316,19 +367,27 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-1.5">
-            {/* pesquisa vive no ⌘K e na sidebar — header limpo */}
+            {/* pesquisa vive no ⌘K e na gaveta — barra limpa */}
             <CommandPalette buttonless />
+            {profile ? (
+              <Button size="sm" className="hidden rounded-full sm:inline-flex" onClick={() => go(dashPath)} data-testid="public-area-btn">
+                <LayoutDashboard className="mr-1.5 h-3.5 w-3.5" /> {t('n.dashboard')}
+              </Button>
+            ) : (
+              <Button size="sm" className="hidden rounded-full sm:inline-flex" onClick={() => go('auth', { tab: 'login' })} data-testid="header-login">
+                {t('c.login')}
+              </Button>
+            )}
             <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" aria-expanded={open} aria-controls="public-sidebar" data-testid="public-menu-btn">
-              <Menu className="w-5 h-5" />
+              <Menu className="h-5 w-5" />
             </Button>
           </div>
         </div>
       </header>
 
-      {/* overlay + sidebar offcanvas pública (direita) — FORA do <header>:
-          o backdrop-blur do header torna-o containing block dos fixed descendentes */}
+      {/* overlay + gaveta (FORA do header: o backdrop-blur é containing block dos fixed descendentes) */}
       <div
-        className={cn('fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 motion-reduce:transition-none', open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
+        className={cn('fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 motion-reduce:transition-none', open ? 'opacity-100' : 'pointer-events-none opacity-0')}
         onClick={() => setOpen(false)}
         aria-hidden="true"
       />
@@ -338,17 +397,16 @@ export function Header() {
         aria-hidden={!open}
         inert={!open}
         data-testid="public-sidebar"
-        className={cn('fixed inset-y-0 right-0 z-50 w-[22rem] max-w-[88vw] bg-background border-l shadow-2xl shadow-black/20 flex flex-col transition-transform duration-200 motion-reduce:transition-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+        className={cn('fixed inset-y-0 right-0 z-50 flex w-[23rem] max-w-[88vw] flex-col border-l bg-background shadow-2xl shadow-black/25 transition-transform duration-200 motion-reduce:transition-none pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]',
           open ? 'translate-x-0' : 'translate-x-full')}
       >
-        {sidebar}
+        {drawer}
       </aside>
     </>
   )
 }
 
-/** Redes sociais da marca (ícones). WhatsApp/TikTok/Telegram usam SVG próprio (não existem em lucide).
- *  Por omissão usa o username "carsaimz" (usado apenas nas redes sociais) — o admin pode substituir nas Configurações. */
+/** Redes sociais da marca (ícones). WhatsApp/TikTok/Telegram/Discord usam SVG próprio (não existem em lucide). */
 export const SOCIAL_DEFAULTS: Record<string, string> = {
   facebook: 'https://facebook.com/carsaimz',
   instagram: 'https://instagram.com/carsaimz',
@@ -382,22 +440,17 @@ export const SOCIALS: { key: string; label: string; Icon: React.ComponentType<{ 
     ),
   },
   {
-    // v2.38: comunidade no Discord — só aparece quando o admin define o convite (Definições → Discord)
     key: 'discord', label: 'Discord', Icon: ({ className }) => (
       <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg>
     ),
   },
 ]
 
-// ─── v2.156 (CJ): AVISO GLOBAL ──────────────────────────────
-// O admin escreve a mensagem nas Configurações (site_banner_msg) com prazo
-// opcional (site_banner_until); a faixa aparece no TOPO de todas as páginas
-// (públicas e áreas). O fecho fica guardado POR MENSAGEM no localStorage —
-// uma mensagem nova volta a aparecer. SSR-safe: nada de faixa fantasma.
+// ─── AVISO GLOBAL (admin → site_banner_msg, com prazo e fecho por mensagem) ───
 export function SiteBanner() {
   const { t } = useI18n()
   const { settings } = useApp()
-  const [dismissed, setDismissed] = useState<string | null>(null) // null = a carregar
+  const [dismissed, setDismissed] = useState<string | null>(null)
   useEffect(() => {
     const id = window.setTimeout(() => {
       try { setDismissed(localStorage.getItem('carsai:banner-dismissed') || '') } catch { setDismissed('') }
@@ -409,14 +462,16 @@ export function SiteBanner() {
   const expired = until ? new Date(until).getTime() < Date.now() : false
   if (dismissed === null || !msg || expired || dismissed === msg) return null
   return (
-    <div className="bg-primary text-primary-foreground text-sm relative z-40" data-testid="site-banner" role="status">
-      <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3">
-        <Megaphone className="w-4 h-4 shrink-0" aria-hidden />
-        <p className="flex-1 min-w-0 break-words">{msg}</p>
+    <div className="relative z-40 bg-primary text-primary-foreground" data-testid="site-banner" role="status">
+      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 text-sm">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/15" aria-hidden>
+          <Megaphone className="h-3.5 w-3.5" />
+        </span>
+        <p className="min-w-0 flex-1 break-words">{msg}</p>
         <button
           onClick={() => { try { localStorage.setItem('carsai:banner-dismissed', msg) } catch { /* ignore */ }; setDismissed(msg) }}
-          className="p-1 rounded hover:bg-white/15 shrink-0" aria-label={t('c.close')} data-testid="site-banner-close">
-          <X className="w-4 h-4" />
+          className="shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/15" aria-label={t('c.close')} data-testid="site-banner-close">
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -427,10 +482,7 @@ export function Footer() {
   const { t } = useI18n()
   const { navigate, settings } = useApp()
   const payments = (settings.payment_methods as { name: string }[]) || []
-  // v2.142: /status e /press são rotas reais do SITE (SSR) — fora do bundle nativo.
-  // No site navegam normalmente (relativo); na app nativa/desktop abrem o site
-  // online no navegador (absoluto + _blank). setState diferido — react-hooks v7
-  // proíbe setState síncrono no corpo do effect (cascatas de renders).
+  // /press e /status são rotas reais do SITE — na app nativa/desktop abrem online
   const [onSite, setOnSite] = useState(true)
   useEffect(() => {
     const id = window.setTimeout(() => setOnSite(isWebsite()), 0)
@@ -438,11 +490,7 @@ export function Footer() {
   }, [])
   const siteBase = onSite ? '' : (process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app')
   const extProps = onSite ? {} : { target: '_blank', rel: 'noreferrer' as const }
-  // v3.0.0 fusão: categorias do rodapé do redesign — colunas curtas (título maiúsculo
-  // com tracking + links), montadas fora do JSX para o mapa renderizar linhas
-  // horizontais no mobile (grelha de 2 colunas, categoria a categoria).
-  // Blog de-duplicado (vivia em Cursos E Plataforma); /press e /status continuam a
-  // navegar para rotas reais do site (siteBase + extProps na app nativa).
+
   const FOOTER_CATS: { title: string; links: { label: string; to?: () => void; href?: string }[] }[] = [
     {
       title: t('n.courses'),
@@ -464,11 +512,8 @@ export function Footer() {
     {
       title: t('n.platform'),
       links: [
-        // v2.66: documentação completa da plataforma
         { label: t('docs.title'), to: () => navigate('docs') },
-        // v2.142: imprensa & media kit (rota real /press — no site; na app abre online)
         { label: t('n.press'), href: `${siteBase}/press` },
-        // v2.142: estado público da plataforma (rota real /status)
         { label: t('n.status'), href: `${siteBase}/status` },
       ],
     },
@@ -478,65 +523,67 @@ export function Footer() {
         { label: t('n.contact'), to: () => navigate('contact') },
         { label: t('n.terms'), to: () => navigate('terms') },
         { label: t('n.privacy'), to: () => navigate('privacy') },
-        // v2.164 (EH): estrutura legal completa — DMCA + Cookies
         { label: t('n.dmca'), to: () => navigate('dmca') },
         { label: t('n.cookies'), to: () => navigate('cookies') },
       ],
     },
   ]
+
   return (
-    // v3.2 «VERMELHO & TINTA» — RODAPÉ SEMPRE EM TINTA (carsai-footer):
-    // preto nos dois modos, texto claro explícito, acentos vermelhos.
-    // Correcção da falha v2.185 (tinta clara sobre cartão branco no claro).
-    // Onda assinatura: recorte da cor da página + eco hairline da primária.
+    // RODAPÉ SEMPRE EM TINTA (carsai-footer) — divisória de ARCOS no topo:
+    // três portais desenhados a traço, a assinatura da casa em vez de ondas.
     <footer className="carsai-footer relative mt-auto overflow-hidden">
-      {/* ONDA v3.2 — uma curva suave e ESTÁTICA (decisão do dono) com NOVA
-          forma: recorte da cor da página + um eco hairline da primária por
-          baixo, a marcar a ondulação sem peso nenhum (SVG só com stroke). */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-16 md:h-[5rem]" aria-hidden>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-14 md:h-20" aria-hidden>
         <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 80" preserveAspectRatio="none">
-          <path fill="var(--background)" d="M0,0h1440v26c-160,26-330,36-520,16C760,26,600,4,430,26,250,50,90,50,0,34Z" />
-          <path className="carsai-wave-echo" fill="none" stroke="var(--primary)" strokeWidth="1.5" d="M0,44c130,14,300,14,470-8,190-25,350-3,520,14,170,17,320,10,450-10" />
+          <path fill="var(--background)" d="M0,0h1440v18c-90,52-210,62-360,40C930,36,810,20,720,20s-210,16-360,38C210,80,90,70,0,18Z" />
+          <path fill="none" stroke="var(--primary)" strokeWidth="2" d="M240,64a84,84 0 0 1 168,0 M936,56a72,72 0 0 1 144,0" opacity="0.65" />
         </svg>
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-4 pt-24 pb-12 md:pt-28">
-        {/* wordmark grande + redes — a linha de identidade */}
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          <div className="max-w-md space-y-4">
-            <div className="flex items-center gap-3">
-              <BrandMark variant="red" className="h-11 w-auto" />
-              <span className="text-2xl font-bold tracking-tight text-white">{(settings.site_name as string) || 'Carsai LMS'}</span>
+      <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-24 md:pt-28">
+        {/* linha de identidade: wordmark serif grande + declaração + redes */}
+        <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
+          <div className="max-w-md space-y-5">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-14 w-14 place-items-center rounded-full border-2 border-primary bg-transparent">
+                <BrandMark variant="red" className="h-8 w-8" />
+              </span>
+              <div>
+                <p className="font-display text-2xl font-bold tracking-tight text-[color:var(--ink-text)]">{(settings.site_name as string) || 'Carsai LMS'}</p>
+                <p className="text-xs text-[color:var(--ink-muted)]">{(settings.site_tagline as string) || ''}</p>
+              </div>
             </div>
-            <p className="text-sm leading-relaxed text-stone-400">{(settings.site_description as string) || t('f.desc')}</p>
+            <p className="text-sm leading-relaxed text-[color:var(--ink-muted)]">{(settings.site_description as string) || t('f.desc')}</p>
             <div className="flex flex-wrap gap-1.5">
               {SOCIALS.map(({ key, label, Icon }) => {
                 let url = (settings[key] as string | undefined) || SOCIAL_DEFAULTS[key]
-                // v2.38: o Discord usa discord_invite_url e só aparece se estiver configurado (sem predefinição)
                 if (key === 'discord') url = (settings.discord_invite_url as string | undefined) || ''
                 if (!url) return null
                 if (key === 'whatsapp' && !url.startsWith('http')) url = `https://wa.me/${url.replace(/[^\d]/g, '')}`
                 return (
                   <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
-                    className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-stone-300 transition-colors hover:border-primary/40 hover:text-primary">
-                    <Icon className="w-[17px] h-[17px]" />
+                    className="grid h-9 w-9 place-items-center rounded-full border border-white/12 bg-white/6 text-[color:var(--ink-muted)] transition-all hover:border-primary/50 hover:text-primary">
+                    <Icon className="h-[17px] w-[17px]" />
                   </a>
                 )
               })}
             </div>
           </div>
 
-          {/* colunas de links — títulos tipográficos, links com sublinhado varrido */}
-          <div className="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-3 md:w-[52%] lg:w-[58%]">
+          {/* colunas com sobretítulos vermelhos */}
+          <div className="grid grid-cols-2 gap-x-10 gap-y-9 sm:grid-cols-4 md:w-[55%]">
             {FOOTER_CATS.map((cat) => (
               <div key={cat.title}>
-                <h4 className="mb-4 text-sm font-semibold text-white/70">{cat.title}</h4>
+                <h4 className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[color:var(--ink-muted)]">
+                  <span aria-hidden className="h-0.5 w-3 rounded-full bg-primary" />
+                  {cat.title}
+                </h4>
                 <ul className="space-y-2.5 text-sm">
                   {cat.links.map((l) => (
                     <li key={l.label}>
                       {l.href
-                        ? <a className="carsai-underline cursor-pointer text-stone-400 transition-colors hover:text-white" href={l.href} {...extProps}>{l.label}</a>
-                        : <button className="carsai-underline text-left text-stone-400 transition-colors hover:text-white" onClick={l.to}>{l.label}</button>}
+                        ? <a className="carsai-underline cursor-pointer text-[color:var(--ink-muted)] transition-colors hover:text-[color:var(--ink-text)]" href={l.href} {...extProps}>{l.label}</a>
+                        : <button className="carsai-underline text-left text-[color:var(--ink-muted)] transition-colors hover:text-[color:var(--ink-text)]" onClick={l.to}>{l.label}</button>}
                     </li>
                   ))}
                 </ul>
@@ -548,23 +595,23 @@ export function Footer() {
         {/* banda de contacto + pagamentos */}
         <div className="mt-14 grid grid-cols-1 gap-8 border-t border-white/10 pt-9 md:grid-cols-2">
           <div>
-            <h4 className="mb-4 text-sm font-semibold text-white/70">{t('ad.contactInfo')}</h4>
+            <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.14em] text-[color:var(--ink-muted)]">{t('ad.contactInfo')}</h4>
             <div className="space-y-2.5 text-sm">
               <p className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 shrink-0 text-primary" aria-hidden />
-                <span className="break-all text-stone-400">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span>
+                <Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <span className="break-all text-[color:var(--ink-muted)]">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span>
               </p>
               <p className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 shrink-0 text-primary" aria-hidden />
-                <span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span>
+                <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <span className="text-[color:var(--ink-muted)]">{String(settings.contact_phone || '+258 84 000 0000')}</span>
               </p>
             </div>
           </div>
           <div>
-            <h4 className="mb-4 text-sm font-semibold text-white/70">{t('ad.paymentMethods')}</h4>
+            <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.14em] text-[color:var(--ink-muted)]">{t('ad.paymentMethods')}</h4>
             <div className="flex flex-wrap gap-2">
               {payments.map((p) => (
-                <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-stone-300">
+                <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/6 px-3 py-1.5 text-xs text-[color:var(--ink-muted)]">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />{p.name}
                 </span>
               ))}
@@ -573,18 +620,17 @@ export function Footer() {
         </div>
       </div>
 
-      {/* barra final: © + versão com estado + nota oficial */}
+      {/* barra final: © + versão + nota oficial */}
       <div className="border-t border-white/10">
-        <div className="relative max-w-7xl mx-auto px-4 py-5 flex flex-col gap-2">
+        <div className="relative mx-auto max-w-7xl px-4 py-5">
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-            <p className="text-xs text-stone-500">© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
+            <p className="text-xs text-[color:var(--ink-muted)]">© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
             <span className="carsai-pill carsai-pill--dark text-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
               Carsai LMS v3.0.0
             </span>
           </div>
-          {/* v2.25: nota oficial — os projectos Carsai não são empresas */}
-          <p className="text-[11px] text-stone-600 text-center sm:text-left">{t('f.projectNote')}</p>
+          <p className="mt-2 text-[11px] text-[color:var(--ink-muted)] opacity-70 text-center sm:text-left">{t('f.projectNote')}</p>
         </div>
       </div>
     </footer>

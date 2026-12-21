@@ -14,7 +14,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent } from '@/components/ui/card'
 import ExternalAdSlot from '@/components/lms/external-ad-slot' // v2.135: anúncios de rede externa em pontos específicos
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -87,8 +86,8 @@ function ReportForm({ onDone, onClose }: { onDone: (reason: string) => Promise<v
     <>
       <div className="space-y-2" role="radiogroup" aria-label={t('forum.reportTitle')}>
         {REPORT_REASONS.map((r) => (
-          <label key={r} className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer', reason === r && 'border-orange-500 bg-orange-500/5')}>
-            <input type="radio" name="report-reason" checked={reason === r} onChange={() => setReason(r)} className="accent-orange-600" data-testid={`report-reason-${r}`} />
+          <label key={r} className={cn('flex items-center gap-2 rounded-xl border px-3 py-2 text-sm cursor-pointer transition-colors', reason === r ? 'border-[color:var(--primary)]/50 bg-[color:var(--primary)]/5' : 'border-border')}>
+            <input type="radio" name="report-reason" checked={reason === r} onChange={() => setReason(r)} className="accent-[color:var(--primary)]" data-testid={`report-reason-${r}`} />
             {t(`forum.report.${r}`)}
           </label>
         ))}
@@ -96,7 +95,7 @@ function ReportForm({ onDone, onClose }: { onDone: (reason: string) => Promise<v
       {reason === 'other' && (
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('forum.reportOtherPh')} className="min-h-[64px] text-sm" maxLength={200} data-testid="report-note" />
       )}
-      <Button className="w-full" onClick={() => void send()} disabled={busy || (reason === 'other' && !note.trim())} data-testid="report-send">
+      <Button className="w-full rounded-full" onClick={() => void send()} disabled={busy || (reason === 'other' && !note.trim())} data-testid="report-send">
         {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Flag className="w-4 h-4 mr-1.5" />} {t('forum.reportSend')}
       </Button>
     </>
@@ -111,8 +110,8 @@ export function ReportDialog({ open, onOpenChange, onSend }: {
   const { t } = useI18n()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm" data-testid="report-dialog">
-        <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Flag className="w-4 h-4 text-rose-600" /> {t('forum.reportTitle')}</DialogTitle></DialogHeader>
+      <DialogContent className="max-w-sm rounded-2xl" data-testid="report-dialog">
+        <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Flag className="w-4 h-4 text-destructive" /> {t('forum.reportTitle')}</DialogTitle></DialogHeader>
         {open && <ReportForm onDone={onSend} onClose={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
@@ -206,12 +205,16 @@ export function ForumPage() {
       {/* v3.1: entrada do cabeçalho (busca/filtros ficam ESTÁTICOS — controlo
           funcional não espera por animação, regra do find-animation-opportunities) */}
       <Reveal3D preset="rise">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><MessagesSquare className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" /> {t('forum.title')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('forum.desc')}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Carsai LMS · Comunidade</p>
+          <h1 className="carsai-h2 mt-2 flex items-center gap-3">
+            <span className="seal w-10 h-10 shrink-0"><MessagesSquare className="w-5 h-5" /></span>
+            {t('forum.title')}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-2">{t('forum.desc')}</p>
         </div>
-        <Button onClick={() => (profile ? setNewOpen(true) : navigate('auth', { tab: 'login', redirect: 'forum' }))} className="w-full sm:w-auto" data-testid="forum-new-btn">
+        <Button onClick={() => (profile ? setNewOpen(true) : navigate('auth', { tab: 'login', redirect: 'forum' }))} className="w-full sm:w-auto rounded-full" data-testid="forum-new-btn">
           <Plus className="w-4 h-4 mr-1.5" /> {t('forum.new')}
         </Button>
       </div>
@@ -230,11 +233,11 @@ export function ForumPage() {
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:mx-0 sm:px-0" role="tablist" aria-label={t('forum.categories')}>
-        <button onClick={() => setCat('')} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0', !cat ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary')} data-testid="forum-cat-all">
+        <button onClick={() => setCat('')} className={cn('rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0', !cat ? 'bg-primary text-[color:var(--primary-foreground)] border-primary' : 'hover:bg-secondary')} data-testid="forum-cat-all">
           {t('forum.all')}
         </button>
         {FORUM_CATEGORIES.map((c) => (
-          <button key={c} onClick={() => setCat(c)} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0', cat === c ? 'bg-orange-600 text-white border-orange-600' : 'hover:bg-secondary')} data-testid={`forum-cat-${c}`}>
+          <button key={c} onClick={() => setCat(c)} className={cn('rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0', cat === c ? 'bg-primary text-[color:var(--primary-foreground)] border-primary' : 'hover:bg-secondary')} data-testid={`forum-cat-${c}`}>
             {t(`forum.cat.${c}`)}
           </button>
         ))}
@@ -247,8 +250,8 @@ export function ForumPage() {
 
       <div className="space-y-2.5">
         {rows?.map((th) => (
-          <Card key={th.id} className={cn('py-0 overflow-hidden transition-colors carsai-card-glow hover:border-orange-500/40', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-card">
-            <CardContent className="p-3 sm:p-4">
+          <div key={th.id} className={cn('carsai-surface overflow-hidden', th.hidden && 'border-destructive/40 bg-destructive/5')} data-testid="forum-card">
+            <div className="p-3 sm:p-4">
               <div className="flex items-start gap-3">
                 <ProfileLink userId={th.author_id} username={th.author_username}><UserAvatar src={th.author_avatar} name={th.author_name} className="w-9 h-9 text-xs shrink-0" /></ProfileLink>
                 <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`forum/${th.id}`)} data-testid={`forum-card-title-${th.id}`}>
@@ -257,7 +260,7 @@ export function ForumPage() {
                     {th.locked && <Lock className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-label={t('forum.locked')} />}
                     {th.hidden && <EyeOff className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-label={t('forum.hidden')} />}
                     <span className="font-semibold text-sm truncate">{th.title}</span>
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">{t(`forum.cat.${th.category}`)}</Badge>
+                    <Badge variant="secondary" className="text-[10px] rounded-full shrink-0">{t(`forum.cat.${th.category}`)}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{snippet(htmlToText(th.body))}</p>
                   <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
@@ -266,21 +269,21 @@ export function ForumPage() {
                     <span>· {fmtDate(th.created_at)}</span>
                     <span className="flex items-center gap-1"><MessageCircle className="w-3 h-3" /> {th.replies_count}</span>
                   </div>
-                  {th.hidden && th.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400 mt-1.5">{th.mod_reason}</p>}
+                  {th.hidden && th.mod_reason && <p className="text-[11px] text-destructive mt-1.5">{th.mod_reason}</p>}
                 </button>
                 <div className="hidden sm:flex items-center gap-0.5 shrink-0">{threadActions(th)}</div>
               </div>
               {(isAdmin || th.is_mine) && (
                 <div className="flex sm:hidden items-center justify-end gap-0.5 mt-2 border-t pt-1.5">{threadActions(th, true)}</div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ))}
       </div>
 
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
-        <DialogContent className="max-w-lg max-h-[85dvh] overflow-y-auto" data-testid="forum-new-dialog">
-          <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Megaphone className="w-4 h-4 text-orange-600" /> {t('forum.new')}</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-lg max-h-[85dvh] overflow-y-auto rounded-2xl" data-testid="forum-new-dialog">
+          <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Megaphone className="w-4 h-4 text-primary" /> {t('forum.new')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
               <Label>{t('forum.titlePh')}</Label>
@@ -301,7 +304,7 @@ export function ForumPage() {
                 <RichTextEditor value={ntBody} onChange={setNtBody} placeholder={t('forum.bodyPh')} testid="forum-new-body" />
               </div>
             </div>
-            <Button className="w-full" onClick={() => void create()} disabled={busy || ntTitle.trim().length < 3 || isRichEmpty(ntBody)} data-testid="forum-new-send">
+            <Button className="w-full rounded-full" onClick={() => void create()} disabled={busy || ntTitle.trim().length < 3 || isRichEmpty(ntBody)} data-testid="forum-new-send">
               {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />} {t('forum.newSend')}
             </Button>
           </div>
@@ -401,7 +404,7 @@ export function ForumThreadPage({ id }: { id: string }) {
   if (missing) return (
     <div className="max-w-3xl mx-auto px-3 py-16 sm:px-6" data-testid="forum-missing">
       <Empty icon={MessagesSquare} title={t('forum.notFound')} />
-      <div className="text-center mt-4"><Button variant="outline" onClick={() => navigate('forum')}><ArrowLeft className="w-4 h-4 mr-1.5" /> {t('forum.back')}</Button></div>
+      <div className="text-center mt-4"><Button variant="outline" className="rounded-full" onClick={() => navigate('forum')}><ArrowLeft className="w-4 h-4 mr-1.5" /> {t('forum.back')}</Button></div>
     </div>
   )
   if (!data) return <Loading />
@@ -427,32 +430,32 @@ export function ForumThreadPage({ id }: { id: string }) {
         </div>
       </div>
 
-      <Card className={cn('py-0 carsai-card-glow', th.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-thread-header">
-        <CardContent className="p-4 sm:p-5 space-y-3">
+      <div className="paper-card overflow-hidden" data-testid="forum-thread-header">
+        <div className="p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="secondary" className="text-[10px]">{t(`forum.cat.${th.category}`)}</Badge>
-            {th.pinned && <Badge variant="outline" className="bg-amber-500/10 text-amber-700 border-amber-500/30 text-[10px]"><Pin className="w-3 h-3 mr-1" />{t('forum.pinned')}</Badge>}
-            {th.locked && <Badge variant="outline" className="text-[10px]"><Lock className="w-3 h-3 mr-1" />{t('forum.locked')}</Badge>}
-            {th.hidden && <Badge variant="outline" className="bg-rose-600/15 text-rose-700 border-rose-600/30 text-[10px]"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}
+            <Badge variant="secondary" className="text-[10px] rounded-full">{t(`forum.cat.${th.category}`)}</Badge>
+            {th.pinned && <Badge variant="outline" className="bg-[color:var(--gold)]/10 text-[color:var(--gold)] border-[color:var(--gold)]/30 text-[10px] rounded-full"><Pin className="w-3 h-3 mr-1" />{t('forum.pinned')}</Badge>}
+            {th.locked && <Badge variant="outline" className="text-[10px] rounded-full"><Lock className="w-3 h-3 mr-1" />{t('forum.locked')}</Badge>}
+            {th.hidden && <Badge variant="outline" className="bg-destructive/15 text-destructive border-destructive/30 text-[10px] rounded-full"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}
           </div>
           <h1 className="text-lg sm:text-xl font-bold break-words">{th.title}</h1>
           <RichTextView html={th.body} className="text-sm text-foreground/90" />
-          {th.hidden && th.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400">{th.mod_reason}</p>}
+          {th.hidden && th.mod_reason && <p className="text-[11px] text-destructive">{th.mod_reason}</p>}
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t text-xs text-muted-foreground">
             <ProfileLink userId={th.author_id} username={th.author_username}><UserAvatar src={th.author_avatar} name={th.author_name} className="w-6 h-6 text-[10px]" /></ProfileLink>
             <ProfileLink userId={th.author_id} username={th.author_username} className="font-medium text-foreground/80">{th.author_name}</ProfileLink>
             <RoleBadge role={th.author_role} />
             <span>· {fmtDate(th.created_at)}</span>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <div className="space-y-2.5">
-        <h2 className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5"><MessageCircle className="w-4 h-4" /> {t('forum.replies')} ({data.replies.length})</h2>
+        <h2 className="eyebrow"><MessageCircle className="w-3.5 h-3.5" /> {t('forum.replies')} ({data.replies.length})</h2>
         {data.replies.length === 0 && <Empty icon={MessageCircle} title={t('forum.noReplies')} />}
         {data.replies.map((r) => (
-          <Card key={r.id} className={cn('py-0 carsai-card-glow', r.hidden && 'border-rose-500/40 bg-rose-500/5')} data-testid="forum-reply">
-            <CardContent className="p-3 sm:p-4">
+          <div key={r.id} className={cn('carsai-surface', r.hidden && 'border-destructive/40 bg-destructive/5')} data-testid="forum-reply">
+            <div className="p-3 sm:p-4">
               <div className="flex items-start gap-2.5">
                 <ProfileLink userId={r.author_id} username={r.author_username}><UserAvatar src={r.author_avatar} name={r.author_name} className="w-7 h-7 text-xs shrink-0" /></ProfileLink>
                 <div className="min-w-0 flex-1">
@@ -460,10 +463,10 @@ export function ForumThreadPage({ id }: { id: string }) {
                     <ProfileLink userId={r.author_id} username={r.author_username} className="font-medium text-foreground/80">{r.author_name}</ProfileLink>
                     <RoleBadge role={r.author_role} />
                     <span>· {fmtDate(r.created_at)}</span>
-                    {r.hidden && <Badge variant="outline" className="bg-rose-600/15 text-rose-700 border-rose-600/30 text-[10px] px-1.5 py-0"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}
+                    {r.hidden && <Badge variant="outline" className="bg-destructive/15 text-destructive border-destructive/30 text-[10px] px-1.5 py-0 rounded-full"><EyeOff className="w-3 h-3 mr-1" />{t('forum.hidden')}</Badge>}
                   </p>
                   <p className="text-sm mt-1 whitespace-pre-wrap break-words">{r.body}</p>
-                  {r.hidden && r.mod_reason && <p className="text-[11px] text-rose-700 dark:text-rose-400 mt-1">{r.mod_reason}</p>}
+                  {r.hidden && r.mod_reason && <p className="text-[11px] text-destructive mt-1">{r.mod_reason}</p>}
                 </div>
                 <div className="hidden sm:flex items-center gap-0.5 shrink-0">
                   {replyActions(r)}
@@ -472,20 +475,20 @@ export function ForumThreadPage({ id }: { id: string }) {
               {((profile && !r.is_mine) || isAdmin || r.is_mine) && (
                 <div className="flex sm:hidden items-center justify-end gap-0.5 mt-1.5 border-t pt-1.5">{replyActions(r)}</div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ))}
       </div>
 
-      <Card className="py-0 carsai-card-glow" data-testid="forum-reply-box">
-        <CardContent className="p-4">
+      <div className="paper-card" data-testid="forum-reply-box">
+        <div className="p-4">
           {locked ? (
             <p className="text-sm text-muted-foreground flex items-center gap-2"><Lock className="w-4 h-4" /> {t('forum.lockedNotice')}</p>
           ) : profile ? (
             <div className="space-y-2">
               <Textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('forum.replyPh')} className="min-h-[80px] text-sm" maxLength={4000} data-testid="forum-reply-input" />
               <div className="flex justify-end">
-                <Button size="sm" className="w-full sm:w-auto" onClick={() => void reply()} disabled={replyBusy || !body.trim()} data-testid="forum-reply-send">
+                <Button size="sm" className="w-full sm:w-auto rounded-full" onClick={() => void reply()} disabled={replyBusy || !body.trim()} data-testid="forum-reply-send">
                   {replyBusy ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} {t('forum.reply')}
                 </Button>
               </div>
@@ -493,11 +496,11 @@ export function ForumThreadPage({ id }: { id: string }) {
           ) : (
             <p className="text-sm text-muted-foreground">
               {t('forum.needSession')}{' '}
-              <button className="text-orange-600 font-medium underline" onClick={() => navigate('auth', { tab: 'login', redirect: `forum/${id}` })}>{t('c.login')}</button>
+              <button className="carsai-underline text-primary font-medium" onClick={() => navigate('auth', { tab: 'login', redirect: `forum/${id}` })}>{t('c.login')}</button>
             </p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <ReportDialog open={reportTarget !== null} onOpenChange={(v) => { if (!v) setReportTarget(null) }} onSend={sendReport} />
     </div>

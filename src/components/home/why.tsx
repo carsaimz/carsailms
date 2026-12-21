@@ -1,9 +1,6 @@
-// Carsai LMS — v3.2: PORQUÊ — manifesto em LINHAS, não em cartões.
-//
-// Estrutura NOVA: em vez de três cartões iguais, uma lista editorial de
-// pilares — cada linha é um par ícone+título à esquerda e texto à direita,
-// separada por fio. A régua vermelha de 3px à esquerda de cada linha é a
-// assinatura. A hierarquia lê-se pela disposição, sem numeração.
+// Carsai LMS — PORQUÊ · pilares em CARTÕES-ARCO (novo)
+// Os três pilares da plataforma em janelas de portal com selos de ícone —
+// a hierarquia lê-se pela forma, sem numeração decorativa.
 'use client'
 import React from 'react'
 import { Award, Clock3, Globe2 } from 'lucide-react'
@@ -19,27 +16,22 @@ export function HomeWhy() {
     { icon: Globe2, title: 'h.why3t', description: 'h.why3d' },
   ]
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20" aria-labelledby="home-why-title">
-      <SectionHead id="home-why-title" title={t('h.whyTitle')} />
-      <div className="mt-2">
-        {pillars.map(({ icon: Icon, title, description }, index) => (
-          <Reveal3D key={title} preset="rise" delay={index * 55} once>
-            <div
-              data-testid="home-why-module"
-              className="group grid grid-cols-1 items-start gap-4 border-b border-border/70 py-7 sm:grid-cols-[auto_1fr_1.4fr] sm:gap-8"
-            >
-              {/* régua vermelha + ícone — a coluna de identidade */}
-              <div className="flex items-center gap-4 sm:w-44">
-                <span aria-hidden className="h-9 w-[3px] shrink-0 bg-primary transition-opacity [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-70" />
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[4px] border border-border text-primary">
-                  <Icon className="h-5 w-5" aria-hidden />
+    <section className="border-y border-border bg-secondary/40 py-16 sm:py-20" aria-labelledby="home-why-title">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <SectionHead id="home-why-title" title={t('h.whyTitle')} />
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {pillars.map(({ icon: Icon, title, description }, index) => (
+            <Reveal3D key={title} preset="rise" delay={index * 70} once className="h-full [&>*]:h-full">
+              <div data-testid="home-why-module" className="arch-card group flex h-full flex-col items-center px-6 pb-7 pt-10 text-center">
+                <span className="grid h-14 w-14 place-items-center rounded-full border-2 border-primary/70 bg-background text-primary transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-110">
+                  <Icon className="h-6 w-6" aria-hidden />
                 </span>
+                <h3 className="font-display mt-5 text-xl font-bold leading-snug tracking-tight">{t(title)}</h3>
+                <p className="mt-3 text-sm leading-7 text-muted-foreground">{t(description)}</p>
               </div>
-              <h3 className="text-xl font-bold leading-snug tracking-tight sm:pt-1">{t(title)}</h3>
-              <p className="text-sm leading-6.5 text-muted-foreground sm:pt-2 sm:text-[15px]">{t(description)}</p>
-            </div>
-          </Reveal3D>
-        ))}
+            </Reveal3D>
+          ))}
+        </div>
       </div>
     </section>
   )

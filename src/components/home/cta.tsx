@@ -1,9 +1,6 @@
-// Carsai LMS — v3.2: CTA FINAL — banda de TINTA a largura total.
-//
-// Correcção da falha de contraste (texto branco sobre cartão claro): o
-// encerramento passa a uma banda SEMPRE escura (carsai-strip = tinta nos
-// dois modos) com texto claro explícito e o botão VERMELHO como nota final.
-// Composição de catálogo: régua vermelha, título à esquerda, acção à direita.
+// Carsai LMS — CTA FINAL · portal de tinta (novo)
+// Banda SEMPRE escura com texto creme explícito (nunca claro-sobre-claro),
+// título em serif, selo de marca e botão vermelho — fechamento editorial.
 'use client'
 import React from 'react'
 import { ArrowRight } from 'lucide-react'
@@ -17,31 +14,26 @@ export function HomeCta() {
   const { navigate, profile } = useApp()
   return (
     <section className="carsai-strip" aria-labelledby="home-cta-title" data-testid="home-cta-panel">
-      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-16">
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
         <Reveal3D preset="rise" once>
-          <div className="grid items-center gap-8 lg:grid-cols-[1.5fr_1fr]">
-            <div>
-              <p className="carsai-label flex items-center gap-3 text-sm" style={{ color: 'var(--carsai-ink-muted)' }}>
-                <span aria-hidden className="inline-block h-2.5 w-2.5 bg-primary" />
-                {t('h.eyebrow')}
-              </p>
-              <h2 id="home-cta-title" className="mt-3 max-w-[22ch] text-[clamp(1.7rem,3.6vw,2.5rem)] font-bold leading-tight tracking-[-.03em]"
-                style={{ color: 'var(--carsai-ink-text)' }}>
-                {t('h.ctaTitle')}
-              </h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 sm:text-base" style={{ color: 'var(--carsai-ink-muted)' }}>
-                {t('h.ctaSub')}
-              </p>
-            </div>
-            <div className="flex flex-col items-start gap-4 lg:items-end">
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="seal-outline mx-auto grid h-14 w-14 place-items-center text-2xl" aria-hidden>✦</span>
+            <p className="eyebrow mt-5 justify-center text-[color:var(--ink-muted)]">{t('h.eyebrow')}</p>
+            <h2 id="home-cta-title" className="font-display mt-3 text-[clamp(1.8rem,4vw,2.7rem)] font-bold leading-tight tracking-[-.02em] text-[color:var(--ink-text)]">
+              {t('h.ctaTitle')}
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[color:var(--ink-muted)] sm:text-base sm:leading-8">
+              {t('h.ctaSub')}
+            </p>
+            <div className="mt-8 flex justify-center">
               <Button size="lg" onClick={() => profile ? navigate('courses') : navigate('auth', { tab: 'register' })}
-                className="gap-2 rounded-[4px] text-base" data-testid="home-cta">
+                className="gap-2 rounded-full text-base" data-testid="home-cta">
                 {profile ? t('h.cta1') : t('h.ctaBtn')} <ArrowRight className="h-4 w-4" />
               </Button>
-              <p className="carsai-label text-sm" style={{ color: 'var(--carsai-ink-muted)' }}>
-                {t('h.featured')} · {t('h.statsCert')}
-              </p>
             </div>
+            <p className="mt-5 text-xs text-[color:var(--ink-muted)]">
+              {t('h.featured')} · {t('h.statsCert')}
+            </p>
           </div>
         </Reveal3D>
       </div>
