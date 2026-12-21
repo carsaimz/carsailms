@@ -25,7 +25,7 @@ const config: CapacitorConfig = {
   version: '3.0.0',
   android: {
     allowMixedContent: false,
-    backgroundColor: '#F7F3EC',
+    backgroundColor: '#1c1917',
   },
   server: {
     // Servidor local do Capacitor (assets embutidos) com scheme https —
@@ -39,7 +39,7 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       launchShowDuration: 1200,
-      backgroundColor: '#F7F3EC',
+      backgroundColor: '#1c1917',
       androidSplashResourceName: 'splash',
       showSpinner: false,
       // v2.94.0: era CENTER_CROP — escala a preencher e CORTA a imagem em ecrãs

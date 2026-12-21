@@ -1,8 +1,9 @@
-// Carsai LMS — página pública de ESTADO DA PLATAFORMA (/status)
-// Institucional e honesta: componentes do sistema, latência real da BD medida
-// no servidor, versão actual e estatísticas públicas — sem dados pessoais.
-// i18n ×8 via ?lang= (prioridade) ou Accept-Language; ilha cliente repete a
-// verificação a cada 60 s.
+// Carsai LMS — v2.142.0 (AR): página pública de ESTADO DA PLATAFORMA em /status
+// Institucional e honesta: componentes do sistema (site, API, base de dados,
+// aplicações nativas), latência real da BD medida no servidor, versão actual e
+// estatísticas públicas da plataforma — SEM dados pessoais.
+// i18n ×8 via ?lang= (prioridade) ou Accept-Language, como em /t/[id].
+// Um "client island" (status-live) repete a verificação a cada 60 s após o load.
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import Link from 'next/link'
@@ -23,6 +24,7 @@ function pickLang(param: string | null, accept: string | null): string {
   return 'pt'
 }
 
+/** t() server-side com interpolação simples {x} */
 function makeT(lang: string) {
   const d = (DICTS as Record<string, Record<string, string>>)[lang] || DICTS.pt
   return (key: string, vars?: Record<string, string | number>) => {
@@ -97,28 +99,28 @@ export default async function StatusPage({ searchParams }: {
   const ok = db.ok
 
   const dot = (good: boolean) => (
-    <span aria-hidden style={{ width: 10, height: 10, borderRadius: 999, background: good ? 'var(--olive)' : 'var(--amber)', display: 'inline-block', flex: 'none' }} />
+    <span className={`inline-block w-2.5 h-2.5 rounded-full shrink-0 ${good ? 'bg-green-500' : 'bg-amber-500'}`} aria-hidden />
   )
 
   const row = (good: boolean, label: string, detail: React.ReactNode) => (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '13px 0', borderBottom: '1px solid var(--line)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+    <div className="flex items-center justify-between gap-4 py-3.5 border-b border-stone-200/70 last:border-0">
+      <div className="flex items-center gap-3 min-w-0">
         {dot(good)}
-        <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>{label}</span>
+        <span className="text-sm font-medium text-stone-800 truncate">{label}</span>
       </div>
-      <div style={{ fontSize: '0.85rem', color: 'var(--ink-mute)', textAlign: 'right', flex: 'none' }}>{detail}</div>
+      <div className="text-sm text-stone-500 text-right shrink-0">{detail}</div>
     </div>
   )
 
   const statCard = (v: number | undefined, label: string) => (
-    <div className="card card-pad" style={{ textAlign: 'center' }}>
-      <p className="stat-num" style={{ fontSize: '1.6rem' }}>{typeof v === 'number' ? v.toLocaleString(lang === 'pt' ? 'pt-PT' : lang) : '—'}</p>
-      <p className="t-meta" style={{ marginTop: 6 }}>{label}</p>
+    <div className="rounded-2xl border border-stone-200 bg-white p-5 text-center">
+      <p className="text-2xl font-bold text-stone-900 tabular-nums">{typeof v === 'number' ? v.toLocaleString(lang === 'pt' ? 'pt-PT' : lang) : '—'}</p>
+      <p className="text-xs uppercase tracking-wider text-stone-500 mt-1">{label}</p>
     </div>
   )
 
   return (
-    <main dir={rtl ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--paper)' }}>
+    <main dir={rtl ? 'rtl' : 'ltr'} className="min-h-screen bg-stone-50 text-foreground">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'WebPage',
@@ -128,64 +130,63 @@ export default async function StatusPage({ searchParams }: {
         isPartOf: { '@type': 'WebSite', name: 'Carsai LMS', url: BASE },
       }) }} />
 
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 16px 64px' }}>
-        <header style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-          <svg width="44" height="44" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-            <g stroke="#F06A4E" strokeWidth="11.6"><path d="M 75.84 64.92 A 29.84 29.84 0 0 1 35.08 75.84" /><path d="M 30.56 77.76 A 33.89 33.89 0 0 1 30.56 22.24" /><path d="M 31.03 17.15 A 37.94 37.94 0 0 1 82.85 31.03" /></g>
-          </svg>
+      <div className="max-w-3xl mx-auto px-4 py-12 space-y-6">
+        <header className="flex items-center gap-3">
+          <img src="/logo.png" alt="Carsai LMS" width={44} height={44} className="w-11 h-11 rounded-xl ring-1 ring-stone-200 bg-white object-contain" />
           <div>
-            <p className="t-meta" style={{ color: 'var(--coral-ink)' }}>Carsai LMS</p>
-            <h1 style={{ fontFamily: 'var(--serif)', fontSize: '1.8rem', margin: 0 }}>{t('sts.title')}</h1>
+            <p className="text-xs uppercase tracking-widest text-orange-600 font-semibold">Carsai LMS</p>
+            <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{t('sts.title')}</h1>
           </div>
         </header>
-        <p style={{ color: 'var(--ink-mute)', marginBottom: 20 }}>{t('sts.sub')}</p>
+        <p className="text-muted-foreground">{t('sts.sub')}</p>
 
         {/* Estado global */}
-        <div className="callout" style={{ borderLeftColor: ok ? 'var(--olive)' : 'var(--amber)', background: ok ? 'var(--olive-tint)' : 'var(--amber-tint)', alignItems: 'center', marginBottom: 20 }}>
+        <div className={`rounded-2xl p-5 sm:p-6 flex items-center gap-4 border ${ok ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'}`}>
+          <span aria-hidden className={`relative flex w-3.5 h-3.5 shrink-0 ${ok ? 'text-green-600' : 'text-amber-600'}`}>
+            <span className={`absolute inline-flex h-full w-full rounded-full ${ok ? 'bg-green-400' : 'bg-amber-400'} opacity-40 animate-ping`} />
+            <span className={`relative inline-flex rounded-full h-3.5 w-3.5 ${ok ? 'bg-green-500' : 'bg-amber-500'}`} />
+          </span>
           <div>
-            <p style={{ fontWeight: 700, color: ok ? 'var(--olive-deep)' : 'var(--amber)' }}>{ok ? t('sts.allGood') : t('sts.degraded')}</p>
-            <p style={{ fontSize: '0.82rem', color: 'var(--ink-soft)' }}>
+            <p className={`font-semibold ${ok ? 'text-green-800' : 'text-amber-800'}`}>{ok ? t('sts.allGood') : t('sts.degraded')}</p>
+            <p className="text-sm text-stone-600">
               {t('sts.lastCheck')}: <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString(lang === 'pt' ? 'pt-PT' : lang, { dateStyle: 'medium', timeStyle: 'short' })}</time>
             </p>
           </div>
         </div>
 
         {/* Componentes */}
-        <section className="panel" aria-label="Components">
-          <div className="panel-body-tight" style={{ padding: '4px 20px' }}>
-            {row(true, t('sts.web'), <span style={{ color: 'var(--olive-deep)', fontWeight: 600 }}>{t('sts.operational')}</span>)}
-            {row(true, t('sts.api'), <span style={{ color: 'var(--olive-deep)', fontWeight: 600 }}>{t('sts.operational')}</span>)}
-            {row(db.ok, t('sts.db'), db.ok
-              ? <span style={{ color: 'var(--olive-deep)', fontWeight: 600 }}>{t('sts.operational')} · {t('sts.dbLatency')} {db.ms} ms</span>
-              : <span style={{ color: 'var(--amber)', fontWeight: 600 }}>{t('sts.down')}</span>)}
-            {row(true, t('sts.apps'), <span style={{ color: 'var(--olive-deep)', fontWeight: 600 }}>{t('sts.operational')}</span>)}
-          </div>
+        <section className="rounded-2xl border border-stone-200 bg-white px-5 sm:px-6 py-1.5" aria-label="Components">
+          {row(true, t('sts.web'), <span className="text-green-600 font-medium">{t('sts.operational')}</span>)}
+          {row(true, t('sts.api'), <span className="text-green-600 font-medium">{t('sts.operational')}</span>)}
+          {row(db.ok, t('sts.db'), db.ok
+            ? <span className="text-green-600 font-medium">{t('sts.operational')} · {t('sts.dbLatency')} {db.ms} ms</span>
+            : <span className="text-amber-600 font-medium">{t('sts.down')}</span>)}
+          {row(true, t('sts.apps'), <span className="text-green-600 font-medium">{t('sts.operational')}</span>)}
         </section>
 
-        {/* Versão + ilha viva */}
-        <section className="panel" style={{ marginTop: 20 }}>
-          <div className="panel-body-tight">
-            <StatusLive initialMs={db.ms} initialOk={db.ok} version={APP_VERSION} labels={{
-              version: t('sts.version'), latency: t('sts.dbLatency'), down: t('sts.down'),
-              operational: t('sts.operational'), auto: t('sts.autoRefresh'),
-            }} />
-          </div>
+        {/* Versão + ilha viva (repete a verificação a cada 60 s) */}
+        <section className="rounded-2xl border border-stone-200 bg-white px-5 sm:px-6 py-4">
+          <StatusLive initialMs={db.ms} initialOk={db.ok} version={APP_VERSION} labels={{
+            version: t('sts.version'), latency: t('sts.dbLatency'), down: t('sts.down'),
+            operational: t('sts.operational'), auto: t('sts.autoRefresh'),
+          }} />
         </section>
 
-        {/* Estatísticas públicas */}
-        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, marginTop: 20 }} aria-label="Stats">
+        {/* Estatísticas públicas da plataforma */}
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Stats">
           {statCard(stats?.published_courses, t('h.statsCourses'))}
           {statCard(stats?.students, t('h.statsStudents'))}
           {statCard(stats?.certificates, t('h.statsCert'))}
         </section>
 
-        <footer style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px', marginTop: 32, fontSize: '0.88rem', alignItems: 'center' }}>
-          <Link href="/" style={{ color: 'var(--coral-ink)', fontWeight: 700 }}>carsailms.vercel.app</Link>
-          <Link href="/press" style={{ color: 'var(--ink-mute)' }}>{t('prs.title')}</Link>
-          <Link href="/docs" style={{ color: 'var(--ink-mute)' }}>{t('sts.docs')}</Link>
-          <Link href="/about" style={{ color: 'var(--ink-mute)' }}>{t('sts.about')}</Link>
+        {/* Ligações institucionais */}
+        <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-sm">
+          <Link href="/" className="text-orange-600 hover:text-orange-700 font-medium">carsailms.vercel.app</Link>
+          <Link href="/press" className="text-stone-500 hover:text-orange-600">{t('prs.title')}</Link>
+          <Link href="/docs" className="text-stone-500 hover:text-orange-600">{t('sts.docs')}</Link>
+          <Link href="/about" className="text-stone-500 hover:text-orange-600">{t('sts.about')}</Link>
         </footer>
-        <p className="t-tiny" style={{ marginTop: 12 }}>{t('sts.autoRefresh')}</p>
+        <p className="text-xs text-stone-400">{t('sts.autoRefresh')}</p>
       </div>
     </main>
   )

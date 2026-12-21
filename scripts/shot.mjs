@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const url = process.argv[2] || 'http://localhost:3111/';
+const out = process.argv[3] || '/tmp/render/shot.png';
+const w = parseInt(process.argv[4] || '1280', 10);
+const h = parseInt(process.argv[5] || '900', 10);
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: w, height: h } });
+await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
+await page.waitForTimeout(1800);
+await page.screenshot({ path: out, fullPage: false });
+await browser.close();
+console.log('saved', out);

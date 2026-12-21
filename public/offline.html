@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sem ligação — Carsai LMS</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+    background: #fff7ed; color: #431407; padding: 24px; text-align: center;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0c0a09; color: #fed7aa; }
+    .card { background: #1c1917 !important; border-color: #44403c !important; }
+  }
+  .card {
+    background: #fff; border: 1px solid #ffedd5; border-radius: 20px;
+    padding: 40px 32px; max-width: 420px; width: 100%;
+    box-shadow: 0 10px 40px rgba(234, 88, 12, .12);
+  }
+  .icon { width: 72px; height: 72px; border-radius: 18px; background: linear-gradient(135deg, #ea580c, #f97316);
+          display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+  .icon svg { width: 40px; height: 40px; stroke: #fff; }
+  h1 { font-size: 1.35rem; margin-bottom: 10px; }
+  p { font-size: .95rem; opacity: .8; line-height: 1.55; margin-bottom: 22px; }
+  button {
+    background: linear-gradient(135deg, #ea580c, #f97316); color: #fff; border: 0; cursor: pointer;
+    font-size: 1rem; font-weight: 600; padding: 12px 28px; border-radius: 12px;
+  }
+  button:active { transform: scale(.97); }
+  .hint { font-size: .8rem; opacity: .55; margin-top: 18px; margin-bottom: 0; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0 1 19 12.55M5 12.55a10.94 10.94 0 0 1 5.17-2.39M10.71 5.05A16 16 0 0 1 22.58 9M1.42 9a15.91 15.91 0 0 1 4.7-2.88M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>
+      </svg>
+    </div>
+    <h1>Estás sem ligação</h1>
+    <p>Não foi possível carregar esta página. As páginas que já visitaste continuam disponíveis offline — tenta novamente quando houver rede.</p>
+    <p style="font-size:.85rem;opacity:.75;margin:-10px 0 22px;">As aulas que guardaste para leitura offline continuam na aplicação: abre-a e entra em «Leitura offline».</p>
+    <button onclick="location.reload()">Tentar novamente</button>
+    <p class="hint">Carsai LMS — aprende hoje, lidera amanhã</p>
+  </main>
+</body>
+</html>

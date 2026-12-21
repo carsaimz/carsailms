@@ -1,8 +1,7 @@
-// Carsai LMS — rota catch-all: TODAS as URLs reais (/courses, /admin, …)
-// caem aqui e são resolvidas pelo router editorial de src/ui/App.tsx.
-// As rotas específicas /c/[slug] continuam com prioridade do Next.
-import AppRoot from '@/ui/App'
+import AppRoot from '@/components/app-root'
 
+// Rota catch-all opcional: serve TODAS as URLs reais (/courses, /admin, /student/..., ...)
+// sem quebrar as rotas específicas /c/[slug] (Next dá prioridade às rotas estáticas/dinâmicas).
 export default function Page() {
   return <AppRoot />
 }

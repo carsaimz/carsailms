@@ -1,5 +1,12 @@
-// Carsai LMS — erro da raiz (error.tsx é CLIENT + recebe error/reset).
-// Fora do AppRoot: lê o idioma de localStorage sobre DICTS (leve).
+// Carsai LMS — v2.153 (BV): BARRA DE ERRO DA RAIZ — padrão oficial do App Router
+// (error.tsx deve ser CLIENT e recebe error + reset; o reset tenta renderizar
+// de novo o segmento em vez de recarregar a página toda). Vive FORA do
+// AppRoot (sem I18nProvider), por isso lê o idioma de localStorage (carsai_lang)
+// sobre DICTS. O digest é o id que a Vercel mostra nos logs — mostrá-lo ajuda
+// o suporte a encontrar o erro exacto.
+// v2.158 (DJ): importa do dicts-client (LEVE — só pt eager + chunks por idioma)
+// e NÃO do agregador ./dicts: isso punha os 8 dicionários (~1,7 MB) no bundle
+// inicial de TODAS as páginas (o error boundary entra no grafo da raiz).
 'use client'
 
 import Link from 'next/link'
@@ -22,21 +29,20 @@ export default function RootError({ error, reset }: { error: Error & { digest?: 
   }, [error])
 
   return (
-    <div style={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '64px 16px' }} data-testid="root-error">
-      <div style={{ maxWidth: 440, textAlign: 'center' }}>
-        <svg width="64" height="64" viewBox="0 0 100 100" fill="none" style={{ margin: '0 auto 20px' }} aria-hidden="true">
-          <g stroke="#F06A4E" strokeWidth="11.6" opacity="0.5">
-            <path d="M 75.84 64.92 A 29.84 29.84 0 0 1 35.08 75.84" />
-            <path d="M 30.56 77.76 A 33.89 33.89 0 0 1 30.56 22.24" />
-            <path d="M 31.03 17.15 A 37.94 37.94 0 0 1 82.85 31.03" />
-          </g>
-        </svg>
-        <h1 style={{ fontFamily: 'var(--serif)', fontSize: '1.8rem', margin: 0 }}>{txt.title}</h1>
-        <p style={{ color: 'var(--ink-mute)', lineHeight: 1.6, marginTop: 10 }}>{txt.body}</p>
-        {error?.digest ? <p style={{ marginTop: 8, fontSize: '0.72rem', color: 'var(--ink-faint)', fontFamily: 'var(--mono)' }}>#{error.digest}</p> : null}
-        <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <button type="button" onClick={reset} className="btn btn-ink" style={{ minHeight: 44 }}>{txt.again}</button>
-          <Link href="/" className="btn btn-out" style={{ minHeight: 44 }}>{txt.home}</Link>
+    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16" data-testid="root-error">
+      <div className="max-w-md w-full text-center">
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-600 text-2xl font-bold" aria-hidden="true">!</div>
+        <h1 className="mt-4 text-2xl font-bold">{txt.title}</h1>
+        <p className="mt-2 text-muted-foreground leading-relaxed">{txt.body}</p>
+        {error?.digest ? <p className="mt-2 text-xs text-muted-foreground font-mono">#{error.digest}</p> : null}
+        {/* botões EMPILHADOS (regra permanente: botão abaixo do botão) */}
+        <div className="mt-6 flex flex-col gap-2.5">
+          <button type="button" onClick={reset} className="inline-flex items-center justify-center h-11 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
+            {txt.again}
+          </button>
+          <Link href="/" className="inline-flex items-center justify-center h-11 rounded-lg border border-border font-medium hover:bg-secondary transition-colors">
+            {txt.home}
+          </Link>
         </div>
       </div>
     </div>

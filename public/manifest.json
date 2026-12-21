@@ -4,8 +4,8 @@
   "description": "A escola digital da Carsai Mozambique: formação com certificado, de Moçambique para a comunidade PALOP e o mundo.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F3EC",
-  "theme_color": "#F06A4E",
+  "background_color": "#0c0a09",
+  "theme_color": "#ea580c",
   "lang": "pt",
   "protocol_handlers": [
     {
@@ -15,58 +15,46 @@
   ],
   "icons": [
     {
-      "src": "/icons/icon-48.webp",
-      "type": "image/webp",
+      "src": "../icons/icon-48.webp",
+      "type": "image/png",
       "sizes": "48x48",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-72.webp",
-      "type": "image/webp",
+      "src": "../icons/icon-72.webp",
+      "type": "image/png",
       "sizes": "72x72",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-96.webp",
-      "type": "image/webp",
+      "src": "../icons/icon-96.webp",
+      "type": "image/png",
       "sizes": "96x96",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-128.webp",
-      "type": "image/webp",
+      "src": "../icons/icon-128.webp",
+      "type": "image/png",
       "sizes": "128x128",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-192.webp",
-      "type": "image/webp",
+      "src": "../icons/icon-192.webp",
+      "type": "image/png",
       "sizes": "192x192",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-256.webp",
-      "type": "image/webp",
+      "src": "../icons/icon-256.webp",
+      "type": "image/png",
       "sizes": "256x256",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.webp",
-      "type": "image/webp",
+      "src": "../icons/icon-512.webp",
+      "type": "image/png",
       "sizes": "512x512",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-192.png",
-      "type": "image/png",
-      "sizes": "192x192",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "type": "image/png",
-      "sizes": "512x512",
-      "purpose": "any"
     }
   ]
 }

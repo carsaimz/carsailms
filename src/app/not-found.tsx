@@ -1,7 +1,14 @@
-// Carsai LMS — 404 global (fora do AppRoot; lê o idioma da localStorage)
+// Carsai LMS — v2.153 (BV): 404 GLOBAL — página «não encontrado» ao nível da raiz
+// (padrão oficial do App Router de Next.js: not-found.tsx apanha rotas sem
+// correspondência e notFound()). Vive FORA do AppRoot (sem I18nProvider), por
+// isso lê o idioma directamente de localStorage (carsai_lang) sobre DICTS —
+// as mesmas 8 línguas da plataforma, sem provider.
 'use client'
+
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+// v2.158 (DJ): dicts-client (LEVE) em vez do agregador ./dicts — o agregador
+// punha os 8 dicionários (~1,7 MB) no bundle inicial do catch-all.
 import { DICTS } from '@/lib/i18n/dicts-client'
 
 function pick(key: string, fallback: string): string {
@@ -12,27 +19,47 @@ function pick(key: string, fallback: string): string {
   } catch { return fallback }
 }
 
+/** Tradução pós-montagem (localStorage só existe no cliente). */
+function useErrText(key: string, fallback: string): string {
+  const [txt, setTxt] = useState(fallback)
+  useEffect(() => {
+    setTxt(pick(key, fallback))
+  }, [key, fallback])
+  return txt
+}
+
 export default function NotFound() {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const title = useErrText('err.404Title', 'Página não encontrada')
+  const body = useErrText('err.404Body', 'O endereço que abriste não existe ou mudou de sítio. Verifica o link ou volta ao início para continuares a aprender.')
+  const home = useErrText('err.goHome', 'Voltar ao início')
+  const courses = useErrText('err.browseCourses', 'Ver cursos')
+
+  // v2.161 (DV): RESGATE de links antigos — entre a v2.157 e a v2.160 a partilha
+  // de posts construía «/n<slug>» (prefixo de rota morto). Esses links aterravam
+  // aqui no 404; agora redireccionam UMA vez para o post certo (/post/<slug>).
+  // Seguro: nenhuma rota real da plataforma começa por /n (cursos, blog, posts,
+  // verify, u/, fórum… — nenhuma), e a regra só apanha UM segmento sem barra.
+  useEffect(() => {
+    try {
+      const m = /^\/n([^/?#]+)$/.exec(window.location.pathname)
+      if (m) window.location.replace(`/post/${m[1]}`)
+    } catch { /* ignore — 404 normal */ }
+  }, [])
+
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <div style={{ maxWidth: 480, textAlign: 'center' }}>
-        <svg width="72" height="72" viewBox="0 0 100 100" fill="none" style={{ margin: '0 auto 24px' }} aria-hidden="true">
-          <g stroke="#F06A4E" strokeWidth="11.6">
-            <path d="M 75.84 64.92 A 29.84 29.84 0 0 1 35.08 75.84" />
-            <path d="M 30.56 77.76 A 33.89 33.89 0 0 1 30.56 22.24" />
-            <path d="M 31.03 17.15 A 37.94 37.94 0 0 1 82.85 31.03" />
-          </g>
-        </svg>
-        <div className="t-meta">{pick('nf.404', 'Página não encontrada')}</div>
-        <h1 style={{ fontFamily: 'var(--serif)', fontSize: '2.4rem', margin: '12px 0 8px' }}>404</h1>
-        <p style={{ color: 'var(--ink-mute)', fontSize: '0.95rem', lineHeight: 1.6 }}>
-          {mounted ? pick('nf.404Body', 'O endereço que abriste não existe ou mudou de sítio. O percurso continua no catálogo.') : '…'}
-        </p>
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 28, flexWrap: 'wrap' }}>
-          <Link href="/" className="btn btn-ink">Início</Link>
-          <Link href="/courses" className="btn btn-out">Cursos</Link>
+    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16" data-testid="not-found">
+      <div className="max-w-md w-full text-center">
+        <p className="text-7xl font-extrabold tracking-tight text-primary" aria-hidden="true">404</p>
+        <h1 className="mt-4 text-2xl font-bold">{title}</h1>
+        <p className="mt-2 text-muted-foreground leading-relaxed">{body}</p>
+        {/* botões EMPILHADOS (regra permanente: botão abaixo do botão) */}
+        <div className="mt-6 flex flex-col gap-2.5">
+          <Link href="/" className="inline-flex items-center justify-center h-11 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
+            {home}
+          </Link>
+          <Link href="/courses" className="inline-flex items-center justify-center h-11 rounded-lg border border-border font-medium hover:bg-secondary transition-colors">
+            {courses}
+          </Link>
         </div>
       </div>
     </div>

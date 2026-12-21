@@ -8,10 +8,10 @@
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="pt">
-      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#F7F3EC', color: '#201D19' }}>
+      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#fafafa', color: '#18181b' }}>
         <div style={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem' }}>
           <div style={{ maxWidth: 420, textAlign: 'center' }}>
-            <div style={{ width: 56, height: 56, margin: '0 auto', borderRadius: 16, background: 'rgba(240,106,78,.12)', border: '1px solid rgba(240,106,78,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#C14E36', fontSize: 24, fontWeight: 700 }}>!</div>
+            <div style={{ width: 56, height: 56, margin: '0 auto', borderRadius: 16, background: 'rgba(244,63,94,.12)', border: '1px solid rgba(244,63,94,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#e11d48', fontSize: 24, fontWeight: 700 }}>!</div>
             <h1 style={{ marginTop: 16, fontSize: 22, fontWeight: 700 }}>Algo correu mal · Something went wrong</h1>
             <p style={{ marginTop: 8, color: '#52525b', lineHeight: 1.6 }}>
               Ocorreu um erro crítico na aplicação. Tenta recarregar · A critical error occurred. Try reloading.

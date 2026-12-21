@@ -1,36 +1,16 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   CARSAI LMS — SISTEMA «SELO & ARCO» · identidade 100% nova
-   ─────────────────────────────────────────────────────────────────────────────
-   A ideia grande: a escola como EDITORIAL IMPRESSO africano.
-   Papel creme quente, tinta preta profunda, vermelhão da marca aplicado como
-   SELOS e MARCAS de grifo — e o ARCO (portal/porta de entrada do saber) como
-   assinatura geométrica: cartões com topo em arco, janelas curvas, arcos
-   flutuantes de fundo. Generoso, tátil, com serif editorial nos títulos.
-
-   Oposto deliberado de tudo o que existiu antes:
-   · cantos SUAVES e ARCOS (antes: hairlines sharp de consola)
-   · serif Fraunces nos títulos e números (antes: sans de sistema)
-   · sombras quentes e difusas (antes: sombras de contacto)
-   · SELO circular vermelho como carimbo (antes: régua no topo do cartão)
-   · sidebar de área sempre em TINTA com texto creme (antes: sidebar clara)
-
-   Regra não negociável: NUNCA texto claro sobre superfície clara.
-   Toda a superfície escura tem texto creme explícito; toda a superfície
-   clara tem texto tinta das variáveis. Verificado nos dois modos.
-
-   Este ficheiro é o ÚNICO sistema de estilo (não há camadas externas).
-   ═══════════════════════════════════════════════════════════════════════════ */
 @import "tailwindcss";
 @import "tw-animate-css";
+/* v3.0.0: acentos capulana do redesign — CASADOS com o chrome original,
+   todas as cores ligadas às variáveis de tema (ver src/styles/unique-design-3.css) */
+@import "../styles/unique-design-3.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-app);
+  --font-sans: var(--font-app); /* v2.79.0: fonte escolhível — antes apontava para --font-geist-sans que nunca existia (template órfão) */
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-display-stack);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -60,701 +40,1408 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-brand: var(--brand);
-  --color-brand-deep: var(--brand-deep);
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 3px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 6px);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   TOKENS — modo CLARO (papel)
-   ──────────────────────────────────────────────────────────────────────────── */
 :root {
-  --radius: 1.05rem;
-
-  /* papel creme quente (nunca branco clínico) */
-  --background: oklch(0.965 0.014 84);
-  --foreground: oklch(0.19 0.014 60);
-  --card: oklch(0.982 0.01 86);
-  --card-foreground: oklch(0.19 0.014 60);
-  --popover: oklch(0.984 0.009 86);
-  --popover-foreground: oklch(0.19 0.014 60);
-
-  /* vermelhão da marca — botão principal com texto creme, AA em fundos claros */
-  --primary: oklch(0.5 0.19 27);
-  --primary-foreground: oklch(0.975 0.008 85);
-
-  /* argila quente para superfícies secundárias */
-  --secondary: oklch(0.915 0.02 80);
-  --secondary-foreground: oklch(0.24 0.02 60);
-  --muted: oklch(0.925 0.015 82);
-  --muted-foreground: oklch(0.445 0.02 62);
-  --accent: oklch(0.93 0.026 84);
-  --accent-foreground: oklch(0.24 0.02 60);
-
-  --destructive: oklch(0.52 0.19 27);
-  --border: oklch(0.855 0.018 78);
-  --input: oklch(0.855 0.018 78);
-  --ring: oklch(0.5 0.19 27);
-
-  /* sidebar da área: SEMPRE tinta (em ambos os modos) — texto creme */
-  --sidebar: oklch(0.175 0.012 60);
-  --sidebar-foreground: oklch(0.93 0.012 82);
-  --sidebar-primary: oklch(0.5 0.19 27);
-  --sidebar-primary-foreground: oklch(0.975 0.008 85);
-  --sidebar-accent: oklch(0.26 0.016 60);
-  --sidebar-accent-foreground: oklch(0.95 0.01 84);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.62 0.19 27);
-
-  /* gráficos: família quente da casa */
-  --chart-1: oklch(0.5 0.19 27);
-  --chart-2: oklch(0.62 0.13 70);
-  --chart-3: oklch(0.5 0.09 155);
-  --chart-4: oklch(0.45 0.08 250);
-  --chart-5: oklch(0.68 0.14 85);
-
-  /* constantes da identidade */
-  --brand: oklch(0.5 0.19 27);
-  --brand-deep: oklch(0.4 0.16 27);
-  --paper: oklch(0.965 0.014 84);
-  --ink: oklch(0.175 0.012 60);
-  --ink-soft: oklch(0.24 0.014 60);
-  --ink-text: oklch(0.93 0.012 82);
-  --ink-muted: oklch(0.68 0.012 76);
-  --gold: oklch(0.6 0.12 75);
-  --forest: oklch(0.48 0.09 155);
-  --ease: cubic-bezier(0.33, 1, 0.42, 1);
-  --shadow-card: 0 1px 2px oklch(0.4 0.04 60 / 8%), 0 10px 28px -14px oklch(0.4 0.04 60 / 18%);
-  --shadow-lift: 0 2px 4px oklch(0.4 0.04 60 / 10%), 0 18px 40px -16px oklch(0.4 0.04 60 / 24%);
-
-  --font-app: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display-stack: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-geist-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* v3.0.0 «PAPEL & CORAL» — o design editorial aprovado pelo dono entra
+     CASADO com o chrome original: a paleta padrão é o papel mineral quente
+     com tinta escura e CORAL como única cor de sinal (acções, rotas,
+     progresso). Os seletores data-theme/data-look continuam no controlo
+     (escolher tema/ambiente continua a funcionar por cima disto). */
+  --radius: 0.25rem; /* cantos quase retos — o arco/píldora fica para chips e selos */
+  --background: #F7F3EC;   /* papel mineral quente */
+  --foreground: #201D19;   /* tinta para leitura */
+  --card: #FBF8F2;         /* papel elevado */
+  --card-foreground: #201D19;
+  --popover: #FBF8F2;
+  --popover-foreground: #201D19;
+  /* Primária = CORAL #F06A4E — a cor de sinal do design aprovado (acção) */
+  --primary: #F06A4E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EFE9DD;    /* papel afundado */
+  --secondary-foreground: #201D19;
+  --muted: #EFE9DD;
+  --muted-foreground: #6E675C;
+  --accent: #EFE9DD;
+  --accent-foreground: #201D19;
+  --destructive: #C14E36;  /* coral profundo — perigo sem azul de fábrica */
+  --border: #E2DACB;       /* fio (hairline) do papel */
+  --input: #CDC4B2;
+  --ring: #F06A4E;         /* foco sempre coral */
+  --chart-1: #F06A4E;      /* coral */
+  --chart-2: #7C8F52;      /* oliva — sucesso */
+  --chart-3: #201D19;      /* tinta */
+  --chart-4: #B98A2F;      /* âmbar — reputação */
+  --chart-5: #8B7DB8;      /* lavanda — equilíbrio */
+  --sidebar: #FBF8F2;
+  --sidebar-foreground: #201D19;
+  --sidebar-primary: #F06A4E;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EFE9DD;
+  --sidebar-accent-foreground: #201D19;
+  --sidebar-border: #E2DACB;
+  --sidebar-ring: #F06A4E;
+  color-scheme: light;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   TOKENS — modo ESCURO (tinta)
-   ──────────────────────────────────────────────────────────────────────────── */
 .dark {
-  --background: oklch(0.168 0.012 60);
-  --foreground: oklch(0.93 0.012 82);
-  --card: oklch(0.205 0.014 60);
-  --card-foreground: oklch(0.93 0.012 82);
-  --popover: oklch(0.21 0.014 60);
-  --popover-foreground: oklch(0.93 0.012 82);
-
-  --primary: oklch(0.625 0.2 27);
-  --primary-foreground: oklch(0.98 0.006 85);
-
-  --secondary: oklch(0.26 0.016 60);
-  --secondary-foreground: oklch(0.93 0.012 82);
-  --muted: oklch(0.25 0.014 60);
-  --muted-foreground: oklch(0.665 0.014 74);
-  --accent: oklch(0.27 0.02 62);
-  --accent-foreground: oklch(0.93 0.012 82);
-
-  --destructive: oklch(0.625 0.2 27);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.625 0.2 27);
-
-  --sidebar: oklch(0.145 0.012 60);
-  --sidebar-foreground: oklch(0.93 0.012 82);
-  --sidebar-accent: oklch(0.24 0.016 60);
-  --sidebar-accent-foreground: oklch(0.95 0.01 84);
-  --sidebar-border: oklch(1 0 0 / 9%);
-
-  --brand: oklch(0.625 0.2 27);
-  --brand-deep: oklch(0.5 0.18 27);
-  --paper: oklch(0.168 0.012 60);
-  --ink: oklch(0.145 0.012 60);
-  --ink-soft: oklch(0.22 0.014 60);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 30%), 0 12px 32px -16px oklch(0 0 0 / 50%);
-  --shadow-lift: 0 2px 6px oklch(0 0 0 / 36%), 0 20px 44px -18px oklch(0 0 0 / 60%);
+  /* «tinta & coral» à noite — carvão quente (o papel escurece), a tinta
+     passa a luz e o CORAL mantém-se como sinal. Idêntico ao modo escuro
+     aprovado do design editorial. */
+  --background: #171410;
+  --foreground: #EFE9DD;
+  --card: #1E1A15;
+  --card-foreground: #EFE9DD;
+  --popover: #1E1A15;
+  --popover-foreground: #EFE9DD;
+  --primary: #F06A4E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #2C2823;
+  --secondary-foreground: #EFE9DD;
+  --muted: #2C2823;
+  --muted-foreground: #A69E90;
+  --accent: #2C2823;
+  --accent-foreground: #EFE9DD;
+  --destructive: #E07B5F;
+  --border: #2D2922;
+  --input: #3D372D;
+  --ring: #F06A4E;
+  --chart-1: #F06A4E;
+  --chart-2: #9FB06B;
+  --chart-3: #EFE9DD;
+  --chart-4: #D9A94F;
+  --chart-5: #A99BD0;
+  --sidebar: #1E1A15;
+  --sidebar-foreground: #EFE9DD;
+  --sidebar-primary: #F06A4E;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #2C2823;
+  --sidebar-accent-foreground: #EFE9DD;
+  --sidebar-border: #2D2922;
+  --sidebar-ring: #F06A4E;
+  color-scheme: dark;
 }
 
-/* ── Acentos escolhíveis (definição funcional mantida; o padrão da casa é o vermelho) ── */
-:root[data-theme="ocean"]   { --primary: oklch(0.52 0.13 250); --ring: oklch(0.52 0.13 250); --brand: oklch(0.52 0.13 250); }
-.dark[data-theme="ocean"]   { --primary: oklch(0.66 0.13 250); --ring: oklch(0.66 0.13 250); --brand: oklch(0.66 0.13 250); }
-:root[data-theme="forest"]  { --primary: oklch(0.5 0.11 155); --ring: oklch(0.5 0.11 155); --brand: oklch(0.5 0.11 155); }
-.dark[data-theme="forest"]  { --primary: oklch(0.68 0.12 155); --ring: oklch(0.68 0.12 155); --brand: oklch(0.68 0.12 155); }
-:root[data-theme="royal"]   { --primary: oklch(0.5 0.19 293); --ring: oklch(0.5 0.19 293); --brand: oklch(0.5 0.19 293); }
-.dark[data-theme="royal"]   { --primary: oklch(0.64 0.19 293); --ring: oklch(0.64 0.19 293); --brand: oklch(0.64 0.19 293); }
-:root[data-theme="mono"]    { --primary: oklch(0.21 0.006 60); --primary-foreground: oklch(0.96 0.008 85); --ring: oklch(0.45 0 0); --brand: oklch(0.21 0.006 60); }
-.dark[data-theme="mono"]    { --primary: oklch(0.92 0.006 85); --primary-foreground: oklch(0.2 0.01 60); --ring: oklch(0.55 0 0); --brand: oklch(0.92 0.006 85); }
-:root[data-theme="rose"]    { --primary: oklch(0.56 0.2 17); --ring: oklch(0.56 0.2 17); --brand: oklch(0.56 0.2 17); }
-.dark[data-theme="rose"]    { --primary: oklch(0.66 0.19 17); --ring: oklch(0.66 0.19 17); --brand: oklch(0.66 0.19 17); }
-:root[data-theme="gold"]    { --primary: oklch(0.6 0.12 70); --primary-foreground: oklch(0.2 0.02 60); --ring: oklch(0.6 0.12 70); --brand: oklch(0.6 0.12 70); }
-.dark[data-theme="gold"]    { --primary: oklch(0.75 0.13 75); --primary-foreground: oklch(0.2 0.02 60); --ring: oklch(0.75 0.13 75); --brand: oklch(0.75 0.13 75); }
-:root[data-theme="teal"]    { --primary: oklch(0.55 0.1 180); --ring: oklch(0.55 0.1 180); --brand: oklch(0.55 0.1 180); }
-.dark[data-theme="teal"]    { --primary: oklch(0.68 0.11 182); --ring: oklch(0.68 0.11 182); --brand: oklch(0.68 0.11 182); }
-:root[data-theme="sky"]     { --primary: oklch(0.55 0.13 240); --ring: oklch(0.55 0.13 240); --brand: oklch(0.55 0.13 240); }
-.dark[data-theme="sky"]     { --primary: oklch(0.68 0.14 240); --ring: oklch(0.68 0.14 240); --brand: oklch(0.68 0.14 240); }
-:root[data-theme="magenta"] { --primary: oklch(0.55 0.22 322); --ring: oklch(0.55 0.22 322); --brand: oklch(0.55 0.22 322); }
-.dark[data-theme="magenta"] { --primary: oklch(0.67 0.21 322); --ring: oklch(0.67 0.21 322); --brand: oklch(0.67 0.21 322); }
+/* ─── Cores de destaque (temas) ──────────────────────────────── */
+:root[data-theme="ocean"] { --primary: oklch(0.546 0.245 262.881); --ring: oklch(0.6 0.2 262); --sidebar-primary: oklch(0.546 0.245 262.881); }
+.dark[data-theme="ocean"] { --primary: oklch(0.623 0.214 259.815); --ring: oklch(0.65 0.18 259); --sidebar-primary: oklch(0.623 0.214 259.815); }
+:root[data-theme="forest"] { --primary: oklch(0.596 0.145 163.225); --ring: oklch(0.62 0.13 163); --sidebar-primary: oklch(0.596 0.145 163.225); }
+.dark[data-theme="forest"] { --primary: oklch(0.723 0.192 149.579); --ring: oklch(0.7 0.16 149); --sidebar-primary: oklch(0.723 0.192 149.579); }
+:root[data-theme="royal"] { --primary: oklch(0.541 0.281 293.009); --ring: oklch(0.58 0.24 293); --sidebar-primary: oklch(0.541 0.281 293.009); }
+.dark[data-theme="royal"] { --primary: oklch(0.606 0.25 292.717); --ring: oklch(0.64 0.22 292); --sidebar-primary: oklch(0.606 0.25 292.717); }
+:root[data-theme="mono"] { --primary: oklch(0.205 0 0); --ring: oklch(0.4 0 0); --sidebar-primary: oklch(0.205 0 0); }
+.dark[data-theme="mono"] { --primary: oklch(0.922 0 0); --primary-foreground: oklch(0.205 0 0); --ring: oklch(0.556 0 0); --sidebar-primary: oklch(0.922 0 0); }
+/* v2.47 (lote R): +5 accents — pedido "mais temas" */
+:root[data-theme="rose"] { --primary: oklch(0.586 0.253 17.577); --ring: oklch(0.645 0.246 16.439); --sidebar-primary: oklch(0.586 0.253 17.577); }
+.dark[data-theme="rose"] { --primary: oklch(0.645 0.246 16.439); --ring: oklch(0.686 0.225 16.2); --sidebar-primary: oklch(0.645 0.246 16.439); }
+:root[data-theme="gold"] { --primary: oklch(0.666 0.179 58.318); --ring: oklch(0.7 0.16 60); --sidebar-primary: oklch(0.666 0.179 58.318); }
+.dark[data-theme="gold"] { --primary: oklch(0.769 0.188 70.08); --ring: oklch(0.78 0.16 68); --sidebar-primary: oklch(0.769 0.188 70.08); }
+:root[data-theme="teal"] { --primary: oklch(0.6 0.104 180.42); --ring: oklch(0.65 0.11 180); --sidebar-primary: oklch(0.6 0.104 180.42); }
+.dark[data-theme="teal"] { --primary: oklch(0.704 0.14 182.503); --ring: oklch(0.72 0.13 181); --sidebar-primary: oklch(0.704 0.14 182.503); }
+:root[data-theme="sky"] { --primary: oklch(0.588 0.158 241.966); --ring: oklch(0.64 0.14 240); --sidebar-primary: oklch(0.588 0.158 241.966); }
+.dark[data-theme="sky"] { --primary: oklch(0.683 0.169 237.323); --ring: oklch(0.7 0.15 237); --sidebar-primary: oklch(0.683 0.169 237.323); }
+:root[data-theme="magenta"] { --primary: oklch(0.591 0.293 322.896); --ring: oklch(0.64 0.26 322); --sidebar-primary: oklch(0.591 0.293 322.896); }
+.dark[data-theme="magenta"] { --primary: oklch(0.667 0.295 322.15); --ring: oklch(0.7 0.25 322); --sidebar-primary: oklch(0.667 0.295 322.15); }
 
-/* ── Ambientes (data-look): mantidos como opção do utilizador ── */
-:root[data-look="cream"] { --background: oklch(0.955 0.018 85); --card: oklch(0.975 0.014 85); --popover: oklch(0.975 0.014 85); --secondary: oklch(0.93 0.022 82); --muted: oklch(0.93 0.022 82); --accent: oklch(0.93 0.022 82); --border: oklch(0.85 0.025 80); --input: oklch(0.85 0.025 80); }
-.dark[data-look="cream"] { --background: oklch(0.19 0.014 70); --card: oklch(0.23 0.016 70); --popover: oklch(0.23 0.016 70); --secondary: oklch(0.28 0.018 70); --muted: oklch(0.28 0.018 70); --accent: oklch(0.28 0.018 70); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
-:root[data-look="sand"] { --background: oklch(0.955 0.016 82); --card: oklch(0.975 0.012 84); --popover: oklch(0.975 0.012 84); --secondary: oklch(0.935 0.02 80); --muted: oklch(0.935 0.02 80); --accent: oklch(0.935 0.02 80); --border: oklch(0.85 0.022 78); --input: oklch(0.85 0.022 78); }
-.dark[data-look="sand"] { --background: oklch(0.17 0.012 75); --card: oklch(0.21 0.014 75); --popover: oklch(0.21 0.014 75); --secondary: oklch(0.27 0.016 75); --muted: oklch(0.27 0.016 75); --accent: oklch(0.27 0.016 75); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
-:root[data-look="coffee"] { --background: oklch(0.955 0.014 68); --card: oklch(0.972 0.012 70); --popover: oklch(0.972 0.012 70); --secondary: oklch(0.92 0.02 68); --muted: oklch(0.92 0.02 68); --accent: oklch(0.92 0.02 68); --border: oklch(0.84 0.024 64); --input: oklch(0.84 0.024 64); }
-.dark[data-look="coffee"] { --background: oklch(0.15 0.02 60); --card: oklch(0.19 0.024 60); --popover: oklch(0.19 0.024 60); --secondary: oklch(0.24 0.028 60); --muted: oklch(0.24 0.028 60); --accent: oklch(0.24 0.028 60); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
-:root[data-look="slate"] { --background: oklch(0.955 0.006 255); --card: oklch(0.975 0.005 255); --popover: oklch(0.975 0.005 255); --secondary: oklch(0.925 0.008 255); --muted: oklch(0.925 0.008 255); --accent: oklch(0.925 0.008 255); --border: oklch(0.85 0.01 255); --input: oklch(0.85 0.01 255); }
-.dark[data-look="slate"] { --background: oklch(0.16 0.008 255); --card: oklch(0.2 0.01 255); --popover: oklch(0.2 0.01 255); --secondary: oklch(0.25 0.012 255); --muted: oklch(0.25 0.012 255); --accent: oklch(0.25 0.012 255); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
-:root[data-look="mint"] { --background: oklch(0.96 0.014 160); --card: oklch(0.978 0.01 160); --popover: oklch(0.978 0.01 160); --secondary: oklch(0.93 0.02 160); --muted: oklch(0.93 0.02 160); --accent: oklch(0.93 0.02 160); --border: oklch(0.85 0.022 158); --input: oklch(0.85 0.022 158); }
-.dark[data-look="mint"] { --background: oklch(0.16 0.02 158); --card: oklch(0.2 0.024 158); --popover: oklch(0.2 0.024 158); --secondary: oklch(0.25 0.03 158); --muted: oklch(0.25 0.03 158); --accent: oklch(0.25 0.03 158); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
-:root[data-look="cherry"] { --background: oklch(0.96 0.014 20); --card: oklch(0.978 0.01 20); --popover: oklch(0.978 0.01 20); --secondary: oklch(0.93 0.018 20); --muted: oklch(0.93 0.018 20); --accent: oklch(0.93 0.018 20); --border: oklch(0.85 0.022 22); --input: oklch(0.85 0.022 22); }
-.dark[data-look="cherry"] { --background: oklch(0.16 0.02 18); --card: oklch(0.2 0.024 18); --popover: oklch(0.2 0.024 18); --secondary: oklch(0.25 0.028 18); --muted: oklch(0.25 0.028 18); --accent: oklch(0.25 0.028 18); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
-:root[data-look="lavender"] { --background: oklch(0.955 0.016 300); --card: oklch(0.975 0.01 300); --popover: oklch(0.975 0.01 300); --secondary: oklch(0.93 0.02 300); --muted: oklch(0.93 0.02 300); --accent: oklch(0.93 0.02 300); --border: oklch(0.85 0.02 300); --input: oklch(0.85 0.02 300); }
-.dark[data-look="lavender"] { --background: oklch(0.16 0.02 300); --card: oklch(0.2 0.024 300); --popover: oklch(0.2 0.024 300); --secondary: oklch(0.25 0.03 300); --muted: oklch(0.25 0.03 300); --accent: oklch(0.25 0.03 300); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
-:root[data-look="oled"] { --background: oklch(0.08 0 0); --card: oklch(0.13 0 0); --popover: oklch(0.13 0 0); --secondary: oklch(0.18 0 0); --muted: oklch(0.18 0 0); --accent: oklch(0.18 0 0); --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 14%); }
-.dark[data-look="oled"] { --background: oklch(0.06 0 0); --card: oklch(0.12 0 0); --popover: oklch(0.12 0 0); --secondary: oklch(0.17 0 0); --muted: oklch(0.17 0 0); --accent: oklch(0.17 0 0); --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 14%); }
+/* ─── v2.18: Ambientes (temas que mudam o fundo) ────────────── */
+/* Creme — papel quente (claro) / castanho profundo (escuro) */
+:root[data-look="cream"] { --background: oklch(0.965 0.017 85); --card: oklch(0.982 0.012 85); --popover: oklch(0.982 0.012 85); --secondary: oklch(0.94 0.022 82); --muted: oklch(0.94 0.022 82); --accent: oklch(0.94 0.022 82); --sidebar: oklch(0.975 0.014 85); --border: oklch(0.885 0.025 80); --input: oklch(0.885 0.025 80); }
+.dark[data-look="cream"] { --background: oklch(0.19 0.014 70); --card: oklch(0.235 0.016 70); --popover: oklch(0.235 0.016 70); --secondary: oklch(0.28 0.018 70); --muted: oklch(0.28 0.018 70); --accent: oklch(0.28 0.018 70); --sidebar: oklch(0.235 0.016 70); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+/* OLED — preto puro no escuro (poupança de bateria) */
+.dark[data-look="oled"] { --background: rgb(0, 0, 0); --foreground: rgb(255, 255, 255); --card: rgb(0, 0, 0); --card-foreground: rgb(255, 255, 255); --popover: rgb(0, 0, 0); --popover-foreground: rgb(255, 255, 255); --primary: rgb(0, 122, 255); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(8, 8, 8); --secondary-foreground: rgb(240, 240, 240); --muted: rgb(8, 8, 8); --muted-foreground: rgb(240, 240, 240); --accent: rgb(8, 8, 8); --accent-foreground: rgb(255, 255, 255); --sidebar: rgb(0, 0, 0); --sidebar-foreground: rgb(255, 255, 255); --sidebar-primary: rgb(0, 122, 255); --sidebar-border: rgba(255, 255, 255, 0.08); --border: rgba(255, 255, 255, 0.08); --input: rgba(255, 255, 255, 0.08); --ring: rgb(0, 122, 255); }
+/* Oceano — azul frio claro / azul-noite profundo */
+:root[data-look="ocean"] { --background: rgb(238, 238, 244); --foreground: rgb(32, 32, 44); --card: rgb(246, 246, 248); --card-foreground: rgb(32, 32, 44); --popover: rgb(246, 246, 248); --popover-foreground: rgb(32, 32, 44); --primary: rgb(51, 153, 255); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(224, 224, 232); --secondary-foreground: rgb(32, 32, 44); --muted: rgb(224, 224, 232); --muted-foreground: rgb(94, 94, 130); --accent: rgb(224, 224, 232); --accent-foreground: rgb(32, 32, 44); --sidebar: rgb(244, 244, 246); --sidebar-foreground: rgb(32, 32, 44); --sidebar-primary: rgb(51, 153, 255); --sidebar-border: rgb(208, 208, 221); --border: rgb(208, 208, 221); --input: rgb(208, 208, 221); --ring: rgb(51, 153, 255); }
+.dark[data-look="ocean"] { --background: rgb(32, 32, 44); --foreground: rgb(255, 255, 255); --card: rgb(32, 32, 44); --card-foreground: rgb(255, 255, 255); --popover: rgb(32, 32, 44); --popover-foreground: rgb(255, 255, 255); --primary: rgb(51, 153, 255); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(38, 38, 53); --secondary-foreground: rgb(255, 255, 255); --muted: rgb(38, 38, 53); --muted-foreground: rgb(255, 255, 255); --accent: rgb(38, 38, 53); --accent-foreground: rgb(255, 255, 255); --sidebar: rgb(32, 32, 44); --sidebar-foreground: rgb(255, 255, 255); --sidebar-primary: rgb(51, 153, 255); --sidebar-border: rgba(122, 122, 163, 1.0); --border: rgba(122, 122, 163, 1.0); --input: rgba(122, 122, 163, 1.0); --ring: rgb(51, 153, 255); }
+/* Floresta — verde suave / verde-noite */
+:root[data-look="forest"] { --background: oklch(0.972 0.012 150); --card: oklch(0.985 0.009 150); --popover: oklch(0.985 0.009 150); --secondary: oklch(0.945 0.018 150); --muted: oklch(0.945 0.018 150); --accent: oklch(0.945 0.018 150); --sidebar: oklch(0.98 0.011 150); --border: oklch(0.9 0.022 150); --input: oklch(0.9 0.022 150); }
+.dark[data-look="forest"] { --background: oklch(0.16 0.025 155); --card: oklch(0.2 0.028 155); --popover: oklch(0.2 0.028 155); --secondary: oklch(0.25 0.03 155); --muted: oklch(0.25 0.03 155); --accent: oklch(0.25 0.03 155); --sidebar: oklch(0.2 0.028 155); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+/* Cereja — rosa pálido / vinho profundo */
+:root[data-look="cherry"] { --background: oklch(0.972 0.012 20); --card: oklch(0.985 0.009 20); --popover: oklch(0.985 0.009 20); --secondary: oklch(0.945 0.016 20); --muted: oklch(0.945 0.016 20); --accent: oklch(0.945 0.016 20); --sidebar: oklch(0.98 0.01 20); --border: oklch(0.9 0.02 20); --input: oklch(0.9 0.02 20); }
+.dark[data-look="cherry"] { --background: oklch(0.16 0.025 15); --card: oklch(0.2 0.028 15); --popover: oklch(0.2 0.028 15); --secondary: oklch(0.25 0.03 15); --muted: oklch(0.25 0.03 15); --accent: oklch(0.25 0.03 15); --sidebar: oklch(0.2 0.028 15); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
 
-/* ── Fontes escolhíveis (+ Fraunces, a nova serif da casa) ── */
+/* ─── v2.43: Ambientes IMERSIVOS — mudam fundo E textos ─────── */
+/* Néon — ciano eléctrico sobre espaço profundo; textos com brilho ciano */
+:root[data-look="neon"] { --background: rgb(240, 240, 242); --foreground: rgb(15, 15, 17); --card: rgb(247, 247, 248); --card-foreground: rgb(15, 15, 17); --popover: rgb(247, 247, 248); --popover-foreground: rgb(15, 15, 17); --primary: rgb(255, 20, 147); --primary-foreground: rgb(0, 0, 0); --secondary: rgb(227, 227, 230); --secondary-foreground: rgb(15, 15, 17); --muted: rgb(227, 227, 230); --muted-foreground: rgb(105, 105, 119); --accent: rgb(227, 227, 230); --accent-foreground: rgb(15, 15, 17); --sidebar: rgb(244, 244, 245); --sidebar-foreground: rgb(15, 15, 17); --sidebar-primary: rgb(255, 20, 147); --sidebar-border: rgb(212, 212, 217); --border: rgb(212, 212, 217); --input: rgb(212, 212, 217); --ring: rgb(255, 20, 147); }
+.dark[data-look="neon"] { --background: rgb(15, 15, 17); --foreground: rgb(10, 255, 200); --card: rgb(15, 15, 17); --card-foreground: rgb(10, 255, 200); --popover: rgb(15, 15, 17); --popover-foreground: rgb(10, 255, 200); --primary: rgb(255, 20, 147); --primary-foreground: rgb(0, 0, 0); --secondary: rgb(24, 24, 27); --secondary-foreground: rgb(255, 255, 255); --muted: rgb(24, 24, 27); --muted-foreground: rgb(255, 255, 255); --accent: rgb(24, 24, 27); --accent-foreground: rgb(10, 255, 200); --sidebar: rgb(15, 15, 17); --sidebar-foreground: rgb(10, 255, 200); --sidebar-primary: rgb(255, 20, 147); --sidebar-border: rgba(10, 255, 200, 0.3); --border: rgba(10, 255, 200, 0.3); --input: rgba(10, 255, 200, 0.3); --ring: rgb(255, 20, 147); }
+/* Cyberpunk — amarelo eléctrico + ciano sobre grafite azulada */
+:root[data-look="cyberpunk"] { --background: oklch(0.96 0.012 120); --foreground: oklch(0.3 0.04 150); --card: oklch(0.975 0.008 120); --card-foreground: oklch(0.3 0.04 150); --popover: oklch(0.975 0.008 120); --popover-foreground: oklch(0.3 0.04 150); --primary: oklch(0.68 0.19 95); --primary-foreground: oklch(0.16 0.02 100); --secondary: oklch(0.93 0.02 120); --secondary-foreground: oklch(0.33 0.05 150); --muted: oklch(0.93 0.02 120); --muted-foreground: oklch(0.44 0.04 150); --accent: oklch(0.93 0.02 120); --accent-foreground: oklch(0.33 0.05 150); --sidebar: oklch(0.965 0.012 120); --sidebar-foreground: oklch(0.3 0.04 150); --sidebar-primary: oklch(0.68 0.19 95); --sidebar-border: oklch(0.87 0.03 120); --border: oklch(0.88 0.03 120); --input: oklch(0.88 0.03 120); --ring: oklch(0.7 0.15 95); }
+.dark[data-look="cyberpunk"] { --background: oklch(0.16 0.02 240); --foreground: oklch(0.94 0.03 100); --card: oklch(0.2 0.025 240); --card-foreground: oklch(0.94 0.03 100); --popover: oklch(0.2 0.025 240); --popover-foreground: oklch(0.94 0.03 100); --primary: oklch(0.86 0.18 100); --primary-foreground: oklch(0.16 0.02 240); --secondary: oklch(0.25 0.03 240); --secondary-foreground: oklch(0.92 0.04 100); --muted: oklch(0.25 0.03 240); --muted-foreground: oklch(0.72 0.04 180); --accent: oklch(0.25 0.03 240); --accent-foreground: oklch(0.92 0.04 100); --sidebar: oklch(0.2 0.025 240); --sidebar-foreground: oklch(0.94 0.03 100); --sidebar-primary: oklch(0.86 0.18 100); --sidebar-border: oklch(1 0 0 / 12%); --border: oklch(0.85 0.12 100 / 30%); --input: oklch(0.85 0.12 100 / 35%); --ring: oklch(0.85 0.16 100); }
+/* Pôr-do-sol — pêssego quente / ameixa profunda com âmbar */
+:root[data-look="sunset"] { --background: rgb(255, 251, 247); --foreground: rgb(124, 45, 18); --card: rgb(255, 251, 247); --card-foreground: rgb(124, 45, 18); --popover: rgb(255, 251, 247); --popover-foreground: rgb(124, 45, 18); --primary: rgb(251, 146, 60); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(254, 235, 217); --secondary-foreground: rgb(154, 52, 18); --muted: rgb(254, 235, 217); --muted-foreground: rgb(154, 52, 18); --accent: rgb(254, 235, 217); --accent-foreground: rgb(124, 45, 18); --sidebar: rgb(255, 251, 247); --sidebar-foreground: rgb(124, 45, 18); --sidebar-primary: rgb(251, 146, 60); --sidebar-border: rgba(253, 186, 116, 1.0); --border: rgba(253, 186, 116, 1.0); --input: rgba(253, 186, 116, 1.0); --ring: rgb(251, 146, 60); }
+.dark[data-look="sunset"] { --background: rgb(36, 28, 20); --foreground: rgb(243, 231, 226); --card: rgb(30, 23, 16); --card-foreground: rgb(243, 231, 226); --popover: rgb(30, 23, 16); --popover-foreground: rgb(243, 231, 226); --primary: rgb(252, 163, 90); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(56, 43, 30); --secondary-foreground: rgb(238, 141, 109); --muted: rgb(56, 43, 30); --muted-foreground: rgb(238, 141, 109); --accent: rgb(56, 43, 30); --accent-foreground: rgb(243, 231, 226); --sidebar: rgb(30, 23, 16); --sidebar-foreground: rgb(243, 231, 226); --sidebar-primary: rgb(252, 163, 90); --sidebar-border: rgba(252, 163, 90, 0.2); --border: rgba(252, 163, 90, 0.2); --input: rgba(252, 163, 90, 0.2); --ring: rgb(252, 163, 90); }
+/* Candy — rosa pastel / ameixa doce com magenta */
+:root[data-look="candy"] { --background: oklch(0.97 0.02 340); --foreground: oklch(0.34 0.05 330); --card: oklch(0.985 0.014 340); --card-foreground: oklch(0.34 0.05 330); --popover: oklch(0.985 0.014 340); --popover-foreground: oklch(0.34 0.05 330); --primary: oklch(0.64 0.24 350); --secondary: oklch(0.945 0.025 340); --secondary-foreground: oklch(0.37 0.06 330); --muted: oklch(0.945 0.025 340); --muted-foreground: oklch(0.48 0.05 330); --accent: oklch(0.945 0.025 340); --accent-foreground: oklch(0.37 0.06 330); --sidebar: oklch(0.975 0.018 340); --sidebar-foreground: oklch(0.34 0.05 330); --sidebar-primary: oklch(0.64 0.24 350); --sidebar-border: oklch(0.89 0.04 340); --border: oklch(0.9 0.035 340); --input: oklch(0.9 0.035 340); --ring: oklch(0.7 0.16 350); }
+.dark[data-look="candy"] { --background: oklch(0.16 0.03 330); --foreground: oklch(0.93 0.04 340); --card: oklch(0.2 0.035 330); --card-foreground: oklch(0.93 0.04 340); --popover: oklch(0.2 0.035 330); --popover-foreground: oklch(0.93 0.04 340); --primary: oklch(0.72 0.22 350); --primary-foreground: oklch(0.15 0.03 330); --secondary: oklch(0.25 0.04 330); --secondary-foreground: oklch(0.92 0.05 340); --muted: oklch(0.25 0.04 330); --muted-foreground: oklch(0.73 0.05 335); --accent: oklch(0.25 0.04 330); --accent-foreground: oklch(0.92 0.05 340); --sidebar: oklch(0.2 0.035 330); --sidebar-foreground: oklch(0.93 0.04 340); --sidebar-primary: oklch(0.72 0.22 350); --sidebar-border: oklch(1 0 0 / 12%); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); --ring: oklch(0.75 0.15 350); }
+/* Café — latte quente / espresso com caramelo */
+:root[data-look="coffee"] { --background: oklch(0.96 0.015 70); --foreground: oklch(0.32 0.04 50); --card: oklch(0.975 0.012 70); --card-foreground: oklch(0.32 0.04 50); --popover: oklch(0.975 0.012 70); --popover-foreground: oklch(0.32 0.04 50); --primary: oklch(0.5 0.12 50); --secondary: oklch(0.93 0.02 70); --secondary-foreground: oklch(0.35 0.05 50); --muted: oklch(0.93 0.02 70); --muted-foreground: oklch(0.46 0.04 50); --accent: oklch(0.93 0.02 70); --accent-foreground: oklch(0.35 0.05 50); --sidebar: oklch(0.965 0.014 70); --sidebar-foreground: oklch(0.32 0.04 50); --sidebar-primary: oklch(0.5 0.12 50); --sidebar-border: oklch(0.88 0.03 70); --border: oklch(0.89 0.025 70); --input: oklch(0.89 0.025 70); --ring: oklch(0.6 0.1 50); }
+.dark[data-look="coffee"] { --background: oklch(0.15 0.02 60); --foreground: oklch(0.92 0.03 70); --card: oklch(0.19 0.024 60); --card-foreground: oklch(0.92 0.03 70); --popover: oklch(0.19 0.024 60); --popover-foreground: oklch(0.92 0.03 70); --primary: oklch(0.72 0.13 65); --primary-foreground: oklch(0.15 0.02 60); --secondary: oklch(0.24 0.028 60); --secondary-foreground: oklch(0.9 0.04 70); --muted: oklch(0.24 0.028 60); --muted-foreground: oklch(0.71 0.04 65); --accent: oklch(0.24 0.028 60); --accent-foreground: oklch(0.9 0.04 70); --sidebar: oklch(0.19 0.024 60); --sidebar-foreground: oklch(0.92 0.03 70); --sidebar-primary: oklch(0.72 0.13 65); --sidebar-border: oklch(1 0 0 / 12%); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); --ring: oklch(0.7 0.11 65); }
+/* v2.47 (lote R): +4 ambientes — areia, lavanda, menta e ardósia */
+:root[data-look="sand"] { --background: oklch(0.968 0.014 85); --card: oklch(0.983 0.01 85); --popover: oklch(0.983 0.01 85); --secondary: oklch(0.945 0.018 82); --muted: oklch(0.945 0.018 82); --accent: oklch(0.945 0.018 82); --sidebar: oklch(0.976 0.012 85); --border: oklch(0.89 0.02 80); --input: oklch(0.89 0.02 80); }
+.dark[data-look="sand"] { --background: oklch(0.17 0.012 75); --card: oklch(0.21 0.014 75); --popover: oklch(0.21 0.014 75); --secondary: oklch(0.27 0.016 75); --muted: oklch(0.27 0.016 75); --accent: oklch(0.27 0.016 75); --sidebar: oklch(0.21 0.014 75); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+:root[data-look="lavender"] { --background: oklch(0.968 0.014 300); --card: oklch(0.984 0.008 300); --popover: oklch(0.984 0.008 300); --secondary: oklch(0.945 0.018 300); --muted: oklch(0.945 0.018 300); --accent: oklch(0.945 0.018 300); --sidebar: oklch(0.976 0.011 300); --border: oklch(0.9 0.02 300); --input: oklch(0.9 0.02 300); }
+.dark[data-look="lavender"] { --background: oklch(0.16 0.02 300); --card: oklch(0.2 0.024 300); --popover: oklch(0.2 0.024 300); --secondary: oklch(0.25 0.03 300); --muted: oklch(0.25 0.03 300); --accent: oklch(0.25 0.03 300); --sidebar: oklch(0.2 0.024 300); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+:root[data-look="mint"] { --background: rgb(250, 253, 252); --foreground: rgb(28, 42, 38); --card: rgb(250, 253, 252); --card-foreground: rgb(28, 42, 38); --popover: rgb(250, 253, 252); --popover-foreground: rgb(28, 42, 38); --primary: rgb(4, 120, 87); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(240, 248, 245); --secondary-foreground: rgb(72, 92, 85); --muted: rgb(240, 248, 245); --muted-foreground: rgb(72, 92, 85); --accent: rgb(240, 248, 245); --accent-foreground: rgb(28, 42, 38); --sidebar: rgb(250, 253, 252); --sidebar-foreground: rgb(28, 42, 38); --sidebar-primary: rgb(4, 120, 87); --sidebar-border: rgba(209, 233, 225, 1.0); --border: rgba(209, 233, 225, 1.0); --input: rgba(209, 233, 225, 1.0); --ring: rgb(4, 120, 87); }
+.dark[data-look="mint"] { --background: rgb(20, 36, 31); --foreground: rgb(228, 241, 237); --card: rgb(16, 30, 25); --card-foreground: rgb(228, 241, 237); --popover: rgb(16, 30, 25); --popover-foreground: rgb(228, 241, 237); --primary: rgb(5, 150, 108); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(30, 56, 48); --secondary-foreground: rgb(163, 183, 176); --muted: rgb(30, 56, 48); --muted-foreground: rgb(163, 183, 176); --accent: rgb(30, 56, 48); --accent-foreground: rgb(228, 241, 237); --sidebar: rgb(16, 30, 25); --sidebar-foreground: rgb(228, 241, 237); --sidebar-primary: rgb(5, 150, 108); --sidebar-border: rgba(5, 150, 108, 0.2); --border: rgba(5, 150, 108, 0.2); --input: rgba(5, 150, 108, 0.2); --ring: rgb(5, 150, 108); }
+:root[data-look="slate"] { --background: oklch(0.965 0.006 255); --card: oklch(0.982 0.004 255); --popover: oklch(0.982 0.004 255); --secondary: oklch(0.94 0.008 255); --muted: oklch(0.94 0.008 255); --accent: oklch(0.94 0.008 255); --sidebar: oklch(0.974 0.005 255); --border: oklch(0.89 0.01 255); --input: oklch(0.89 0.01 255); }
+.dark[data-look="slate"] { --background: oklch(0.16 0.008 255); --card: oklch(0.2 0.01 255); --popover: oklch(0.2 0.01 255); --secondary: oklch(0.25 0.012 255); --muted: oklch(0.25 0.012 255); --accent: oklch(0.25 0.012 255); --sidebar: oklch(0.2 0.01 255); --border: oklch(1 0 0 / 12%); --input: oklch(1 0 0 / 16%); }
+
+/* ─── v2.79.0: Fonte do texto escolhível (tela «Personalizar aparência») ───
+   --font-app alimenta o --font-sans do Tailwind (fontes utilitárias e base).
+   As famílias carregam via Google Fonts (link no layout, display=swap). */
+:root { --font-app: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
 :root[data-font="inter"]      { --font-app: 'Inter', ui-sans-serif, system-ui, sans-serif; }
 :root[data-font="roboto"]     { --font-app: 'Roboto', ui-sans-serif, system-ui, sans-serif; }
 :root[data-font="poppins"]    { --font-app: 'Poppins', ui-sans-serif, system-ui, sans-serif; }
 :root[data-font="montserrat"] { --font-app: 'Montserrat', ui-sans-serif, system-ui, sans-serif; }
 :root[data-font="nunito"]     { --font-app: 'Nunito', ui-sans-serif, system-ui, sans-serif; }
 :root[data-font="opensans"]   { --font-app: 'Open Sans', ui-sans-serif, system-ui, sans-serif; }
-:root[data-font="merriweather"] { --font-app: 'Merriweather', Georgia, serif; }
-:root[data-font="lora"]       { --font-app: 'Lora', Georgia, serif; }
-:root[data-font="fraunces"]   { --font-app: 'Fraunces', Georgia, serif; }
-:root[data-font="firacode"]   { --font-app: 'Fira Code', ui-monospace, monospace; }
-:root[data-font="jetbrains"]  { --font-app: 'JetBrains Mono', ui-monospace, monospace; }
-:root[data-font="robotomono"] { --font-app: 'Roboto Mono', ui-monospace, monospace; }
+:root[data-font="merriweather"] { --font-app: 'Merriweather', Georgia, ui-serif, serif; }
+:root[data-font="lora"]       { --font-app: 'Lora', Georgia, ui-serif, serif; }
+/* v2.80.0: fontes mono do bundle do xcoder (Fira Code, JetBrains Mono, Roboto Mono) */
+:root[data-font="firacode"]   { --font-app: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace; }
+:root[data-font="jetbrains"]  { --font-app: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+:root[data-font="robotomono"] { --font-app: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   BASE
-   ═══════════════════════════════════════════════════════════════════════════ */
-* { border-color: var(--border); }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* ─── v2.80.0: alvo «Editores» do gestor de fontes (port do xcoder) ──────
+   A fonte dos editores de conteúdo (textareas, contenteditable e componentes
+   marcados .font-editor-target) pode diferir da fonte do site — igual ao alvo
+   «Editor» do fontManager do xcoder. Integradas via data-editor-font; as
+   PERSONALIZadas via --font-editor-custom (inline no <html>, pilha com o
+   @font-face injetado por src/lib/custom-fonts.ts). */
+html[data-editor-font] textarea,
+html[data-editor-font] [contenteditable='true'],
+html[data-editor-font] .font-editor-target { font-family: var(--font-editor-custom, inherit); }
+html[data-editor-font='inter'] textarea,      html[data-editor-font='inter'] [contenteditable='true'],      html[data-editor-font='inter'] .font-editor-target { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+html[data-editor-font='roboto'] textarea,     html[data-editor-font='roboto'] [contenteditable='true'],     html[data-editor-font='roboto'] .font-editor-target { font-family: 'Roboto', ui-sans-serif, system-ui, sans-serif; }
+html[data-editor-font='poppins'] textarea,    html[data-editor-font='poppins'] [contenteditable='true'],    html[data-editor-font='poppins'] .font-editor-target { font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif; }
+html[data-editor-font='montserrat'] textarea, html[data-editor-font='montserrat'] [contenteditable='true'], html[data-editor-font='montserrat'] .font-editor-target { font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif; }
+html[data-editor-font='nunito'] textarea,     html[data-editor-font='nunito'] [contenteditable='true'],     html[data-editor-font='nunito'] .font-editor-target { font-family: 'Nunito', ui-sans-serif, system-ui, sans-serif; }
+html[data-editor-font='opensans'] textarea,   html[data-editor-font='opensans'] [contenteditable='true'],   html[data-editor-font='opensans'] .font-editor-target { font-family: 'Open Sans', ui-sans-serif, system-ui, sans-serif; }
+html[data-editor-font='merriweather'] textarea, html[data-editor-font='merriweather'] [contenteditable='true'], html[data-editor-font='merriweather'] .font-editor-target { font-family: 'Merriweather', Georgia, ui-serif, serif; }
+html[data-editor-font='lora'] textarea,       html[data-editor-font='lora'] [contenteditable='true'],       html[data-editor-font='lora'] .font-editor-target { font-family: 'Lora', Georgia, ui-serif, serif; }
+html[data-editor-font='firacode'] textarea,   html[data-editor-font='firacode'] [contenteditable='true'],   html[data-editor-font='firacode'] .font-editor-target { font-family: 'Fira Code', ui-monospace, monospace; }
+html[data-editor-font='jetbrains'] textarea,  html[data-editor-font='jetbrains'] [contenteditable='true'],  html[data-editor-font='jetbrains'] .font-editor-target { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+html[data-editor-font='robotomono'] textarea, html[data-editor-font='robotomono'] [contenteditable='true'], html[data-editor-font='robotomono'] .font-editor-target { font-family: 'Roboto Mono', ui-monospace, monospace; }
 
-body {
-  background: var(--background);
+/* ─── v2.79.0: 6 temas completos trazidos do carsaimz/xcoder (fork do Acode)
+   (pedido: «estudasse Acode ou carsaimz/xcoder e pegasse os temas lá»)
+   Xcoder · Aurora · Nord · Matcha · Mocha · Sakura — paletas fiéis ao
+   preInstalled.js do xcoder; os escuros são autênticos, os claros são os
+   companheiros equivalentes. Temas completos: mudam também a cor das letras. */
+:root[data-look="xcoder"] { --background: rgb(240, 239, 247); --foreground: rgb(45, 42, 66); --card: rgb(251, 250, 255); --card-foreground: rgb(45, 42, 66); --popover: rgb(251, 250, 255); --popover-foreground: rgb(45, 42, 66); --primary: rgb(109, 84, 240); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(228, 226, 240); --secondary-foreground: rgb(72, 68, 104); --muted: rgb(228, 226, 240); --muted-foreground: rgb(110, 106, 140); --accent: rgb(228, 226, 240); --accent-foreground: rgb(45, 42, 66); --sidebar: rgb(246, 245, 252); --sidebar-foreground: rgb(45, 42, 66); --sidebar-primary: rgb(109, 84, 240); --sidebar-border: rgb(216, 213, 232); --border: rgb(216, 213, 232); --input: rgb(216, 213, 232); --ring: rgb(133, 108, 250); }
+.dark[data-look="xcoder"] { --background: rgb(44, 42, 62); --foreground: rgb(235, 232, 248); --card: rgb(38, 36, 54); --card-foreground: rgb(235, 232, 248); --popover: rgb(38, 36, 54); --popover-foreground: rgb(235, 232, 248); --primary: rgb(133, 108, 250); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(56, 54, 78); --secondary-foreground: rgb(178, 173, 205); --muted: rgb(56, 54, 78); --muted-foreground: rgb(178, 173, 205); --accent: rgb(56, 54, 78); --accent-foreground: rgb(235, 232, 248); --sidebar: rgb(38, 36, 54); --sidebar-foreground: rgb(235, 232, 248); --sidebar-primary: rgb(133, 108, 250); --sidebar-border: rgba(154, 107, 252, 0.22); --border: rgba(154, 107, 252, 0.22); --input: rgba(154, 107, 252, 0.22); --ring: rgb(133, 108, 250); }
+
+:root[data-look="aurora"] { --background: rgb(235, 245, 244); --foreground: rgb(14, 44, 50); --card: rgb(249, 252, 251); --card-foreground: rgb(14, 44, 50); --popover: rgb(249, 252, 251); --popover-foreground: rgb(14, 44, 50); --primary: rgb(11, 150, 122); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(219, 233, 231); --secondary-foreground: rgb(30, 66, 66); --muted: rgb(219, 233, 231); --muted-foreground: rgb(80, 120, 116); --accent: rgb(219, 233, 231); --accent-foreground: rgb(14, 44, 50); --sidebar: rgb(243, 250, 249); --sidebar-foreground: rgb(14, 44, 50); --sidebar-primary: rgb(11, 150, 122); --sidebar-border: rgb(205, 228, 225); --border: rgb(205, 228, 225); --input: rgb(205, 228, 225); --ring: rgb(45, 220, 180); }
+.dark[data-look="aurora"] { --background: rgb(17, 40, 50); --foreground: rgb(222, 240, 238); --card: rgb(14, 34, 43); --card-foreground: rgb(222, 240, 238); --popover: rgb(14, 34, 43); --popover-foreground: rgb(222, 240, 238); --primary: rgb(45, 220, 180); --primary-foreground: rgb(8, 20, 26); --secondary: rgb(23, 50, 62); --secondary-foreground: rgb(150, 190, 185); --muted: rgb(23, 50, 62); --muted-foreground: rgb(150, 190, 185); --accent: rgb(23, 50, 62); --accent-foreground: rgb(222, 240, 238); --sidebar: rgb(14, 34, 43); --sidebar-foreground: rgb(222, 240, 238); --sidebar-primary: rgb(45, 220, 180); --sidebar-border: rgba(45, 220, 180, 0.18); --border: rgba(45, 220, 180, 0.18); --input: rgba(45, 220, 180, 0.18); --ring: rgb(45, 220, 180); }
+
+:root[data-look="nord"] { --background: rgb(236, 239, 244); --foreground: rgb(46, 52, 64); --card: rgb(249, 250, 252); --card-foreground: rgb(46, 52, 64); --popover: rgb(249, 250, 252); --popover-foreground: rgb(46, 52, 64); --primary: rgb(94, 129, 172); --primary-foreground: rgb(236, 239, 244); --secondary: rgb(223, 228, 235); --secondary-foreground: rgb(59, 66, 82); --muted: rgb(223, 228, 235); --muted-foreground: rgb(94, 110, 130); --accent: rgb(223, 228, 235); --accent-foreground: rgb(46, 52, 64); --sidebar: rgb(243, 246, 249); --sidebar-foreground: rgb(46, 52, 64); --sidebar-primary: rgb(94, 129, 172); --sidebar-border: rgb(207, 213, 223); --border: rgb(207, 213, 223); --input: rgb(207, 213, 223); --ring: rgb(136, 192, 208); }
+.dark[data-look="nord"] { --background: rgb(46, 52, 64); --foreground: rgb(216, 222, 233); --card: rgb(52, 58, 72); --card-foreground: rgb(216, 222, 233); --popover: rgb(52, 58, 72); --popover-foreground: rgb(216, 222, 233); --primary: rgb(136, 192, 208); --primary-foreground: rgb(46, 52, 64); --secondary: rgb(59, 66, 82); --secondary-foreground: rgb(180, 188, 203); --muted: rgb(59, 66, 82); --muted-foreground: rgb(180, 188, 203); --accent: rgb(59, 66, 82); --accent-foreground: rgb(216, 222, 233); --sidebar: rgb(52, 58, 72); --sidebar-foreground: rgb(216, 222, 233); --sidebar-primary: rgb(136, 192, 208); --sidebar-border: rgba(136, 192, 208, 0.2); --border: rgba(136, 192, 208, 0.2); --input: rgba(136, 192, 208, 0.2); --ring: rgb(136, 192, 208); }
+
+:root[data-look="matcha"] { --background: rgb(240, 246, 238); --foreground: rgb(24, 40, 32); --card: rgb(250, 253, 248); --card-foreground: rgb(24, 40, 32); --popover: rgb(250, 253, 248); --popover-foreground: rgb(24, 40, 32); --primary: rgb(96, 150, 60); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(224, 234, 219); --secondary-foreground: rgb(42, 66, 50); --muted: rgb(224, 234, 219); --muted-foreground: rgb(90, 120, 100); --accent: rgb(224, 234, 219); --accent-foreground: rgb(24, 40, 32); --sidebar: rgb(246, 251, 244); --sidebar-foreground: rgb(24, 40, 32); --sidebar-primary: rgb(96, 150, 60); --sidebar-border: rgb(209, 226, 203); --border: rgb(209, 226, 203); --input: rgb(209, 226, 203); --ring: rgb(140, 200, 100); }
+.dark[data-look="matcha"] { --background: rgb(22, 34, 29); --foreground: rgb(224, 238, 228); --card: rgb(26, 40, 34); --card-foreground: rgb(224, 238, 228); --popover: rgb(26, 40, 34); --popover-foreground: rgb(224, 238, 228); --primary: rgb(140, 200, 100); --primary-foreground: rgb(15, 24, 20); --secondary: rgb(29, 45, 38); --secondary-foreground: rgb(160, 190, 168); --muted: rgb(29, 45, 38); --muted-foreground: rgb(160, 190, 168); --accent: rgb(29, 45, 38); --accent-foreground: rgb(224, 238, 228); --sidebar: rgb(26, 40, 34); --sidebar-foreground: rgb(224, 238, 228); --sidebar-primary: rgb(140, 200, 100); --sidebar-border: rgba(140, 200, 100, 0.2); --border: rgba(140, 200, 100, 0.2); --input: rgba(140, 200, 100, 0.2); --ring: rgb(140, 200, 100); }
+
+:root[data-look="mocha"] { --background: rgb(246, 240, 234); --foreground: rgb(50, 38, 30); --card: rgb(252, 247, 242); --card-foreground: rgb(50, 38, 30); --popover: rgb(252, 247, 242); --popover-foreground: rgb(50, 38, 30); --primary: rgb(190, 115, 60); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(236, 226, 216); --secondary-foreground: rgb(70, 54, 44); --muted: rgb(236, 226, 216); --muted-foreground: rgb(130, 110, 96); --accent: rgb(236, 226, 216); --accent-foreground: rgb(50, 38, 30); --sidebar: rgb(250, 244, 238); --sidebar-foreground: rgb(50, 38, 30); --sidebar-primary: rgb(190, 115, 60); --sidebar-border: rgb(224, 212, 200); --border: rgb(224, 212, 200); --input: rgb(224, 212, 200); --ring: rgb(230, 150, 90); }
+.dark[data-look="mocha"] { --background: rgb(43, 32, 26); --foreground: rgb(240, 226, 214); --card: rgb(50, 38, 30); --card-foreground: rgb(240, 226, 214); --popover: rgb(50, 38, 30); --popover-foreground: rgb(240, 226, 214); --primary: rgb(230, 150, 90); --primary-foreground: rgb(30, 22, 18); --secondary: rgb(56, 42, 34); --secondary-foreground: rgb(200, 180, 162); --muted: rgb(56, 42, 34); --muted-foreground: rgb(200, 180, 162); --accent: rgb(56, 42, 34); --accent-foreground: rgb(240, 226, 214); --sidebar: rgb(50, 38, 30); --sidebar-foreground: rgb(240, 226, 214); --sidebar-primary: rgb(230, 150, 90); --sidebar-border: rgba(230, 150, 90, 0.2); --border: rgba(230, 150, 90, 0.2); --input: rgba(230, 150, 90, 0.2); --ring: rgb(230, 150, 90); }
+
+:root[data-look="sakura"] { --background: rgb(248, 234, 240); --foreground: rgb(58, 42, 50); --card: rgb(253, 246, 249); --card-foreground: rgb(58, 42, 50); --popover: rgb(253, 246, 249); --popover-foreground: rgb(58, 42, 50); --primary: rgb(215, 80, 130); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(242, 222, 231); --secondary-foreground: rgb(94, 66, 78); --muted: rgb(242, 222, 231); --muted-foreground: rgb(120, 90, 104); --accent: rgb(242, 222, 231); --accent-foreground: rgb(58, 42, 50); --sidebar: rgb(251, 242, 246); --sidebar-foreground: rgb(58, 42, 50); --sidebar-primary: rgb(215, 80, 130); --sidebar-border: rgb(238, 214, 224); --border: rgb(238, 214, 224); --input: rgb(238, 214, 224); --ring: rgb(215, 80, 130); }
+.dark[data-look="sakura"] { --background: rgb(30, 22, 27); --foreground: rgb(245, 232, 238); --card: rgb(26, 19, 24); --card-foreground: rgb(245, 232, 238); --popover: rgb(26, 19, 24); --popover-foreground: rgb(245, 232, 238); --primary: rgb(225, 95, 145); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(48, 36, 42); --secondary-foreground: rgb(190, 160, 172); --muted: rgb(48, 36, 42); --muted-foreground: rgb(190, 160, 172); --accent: rgb(48, 36, 42); --accent-foreground: rgb(245, 232, 238); --sidebar: rgb(26, 19, 24); --sidebar-foreground: rgb(245, 232, 238); --sidebar-primary: rgb(225, 95, 145); --sidebar-border: rgba(225, 95, 145, 0.2); --border: rgba(225, 95, 145, 0.2); --input: rgba(225, 95, 145, 0.2); --ring: rgb(225, 95, 145); }
+
+/* v2.80.0: temas restantes do carsaimz/xcoder — coleção COMPLETA (pedido do produto:
+     "Pegou só 6? Porque não todos?"); paletas fiéis ao preInstalled.js, companheiros
+     claro/escuro derivados por HSL como na v2.79.0 */
+:root[data-look="dark"] { --background: rgb(239, 241, 243); --foreground: rgb(35, 39, 42); --card: rgb(247, 247, 248); --card-foreground: rgb(35, 39, 42); --popover: rgb(247, 247, 248); --popover-foreground: rgb(35, 39, 42); --primary: rgb(66, 133, 244); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(226, 229, 230); --secondary-foreground: rgb(35, 39, 42); --muted: rgb(226, 229, 230); --muted-foreground: rgb(102, 114, 122); --accent: rgb(226, 229, 230); --accent-foreground: rgb(35, 39, 42); --sidebar: rgb(244, 245, 245); --sidebar-foreground: rgb(35, 39, 42); --sidebar-primary: rgb(66, 133, 244); --sidebar-border: rgb(210, 215, 218); --border: rgb(210, 215, 218); --input: rgb(210, 215, 218); --ring: rgb(66, 133, 244); }
+.dark[data-look="dark"] { --background: rgb(35, 39, 42); --foreground: rgb(245, 245, 245); --card: rgb(35, 39, 42); --card-foreground: rgb(245, 245, 245); --popover: rgb(35, 39, 42); --popover-foreground: rgb(245, 245, 245); --primary: rgb(66, 133, 244); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(45, 49, 52); --secondary-foreground: rgb(228, 228, 228); --muted: rgb(45, 49, 52); --muted-foreground: rgb(228, 228, 228); --accent: rgb(45, 49, 52); --accent-foreground: rgb(245, 245, 245); --sidebar: rgb(35, 39, 42); --sidebar-foreground: rgb(245, 245, 245); --sidebar-primary: rgb(66, 133, 244); --sidebar-border: rgba(188, 188, 188, 0.15); --border: rgba(188, 188, 188, 0.15); --input: rgba(188, 188, 188, 0.15); --ring: rgb(66, 133, 244); }
+
+:root[data-look="light"] { --background: rgb(255, 255, 255); --foreground: rgb(15, 23, 42); --card: rgb(255, 255, 255); --card-foreground: rgb(15, 23, 42); --popover: rgb(255, 255, 255); --popover-foreground: rgb(15, 23, 42); --primary: rgb(59, 130, 246); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(248, 250, 252); --secondary-foreground: rgb(51, 65, 85); --muted: rgb(248, 250, 252); --muted-foreground: rgb(51, 65, 85); --accent: rgb(248, 250, 252); --accent-foreground: rgb(15, 23, 42); --sidebar: rgb(255, 255, 255); --sidebar-foreground: rgb(15, 23, 42); --sidebar-primary: rgb(59, 130, 246); --sidebar-border: rgba(226, 232, 240, 1.0); --border: rgba(226, 232, 240, 1.0); --input: rgba(226, 232, 240, 1.0); --ring: rgb(59, 130, 246); }
+.dark[data-look="light"] { --background: rgb(28, 28, 28); --foreground: rgb(226, 231, 243); --card: rgb(23, 23, 23); --card-foreground: rgb(226, 231, 243); --popover: rgb(23, 23, 23); --popover-foreground: rgb(226, 231, 243); --primary: rgb(88, 149, 247); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(43, 43, 43); --secondary-foreground: rgb(153, 170, 194); --muted: rgb(43, 43, 43); --muted-foreground: rgb(153, 170, 194); --accent: rgb(43, 43, 43); --accent-foreground: rgb(226, 231, 243); --sidebar: rgb(23, 23, 23); --sidebar-foreground: rgb(226, 231, 243); --sidebar-primary: rgb(88, 149, 247); --sidebar-border: rgba(88, 149, 247, 0.2); --border: rgba(88, 149, 247, 0.2); --input: rgba(88, 149, 247, 0.2); --ring: rgb(88, 149, 247); }
+
+:root[data-look="glass"] { --background: rgb(255, 255, 255); --foreground: rgb(17, 24, 39); --card: rgb(255, 255, 255); --card-foreground: rgb(17, 24, 39); --popover: rgb(255, 255, 255); --popover-foreground: rgb(17, 24, 39); --primary: rgb(99, 102, 241); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(255, 255, 255); --secondary-foreground: rgb(55, 65, 81); --muted: rgb(255, 255, 255); --muted-foreground: rgb(55, 65, 81); --accent: rgb(255, 255, 255); --accent-foreground: rgb(17, 24, 39); --sidebar: rgb(255, 255, 255); --sidebar-foreground: rgb(17, 24, 39); --sidebar-primary: rgb(99, 102, 241); --sidebar-border: rgba(99, 102, 241, 0.2); --border: rgba(99, 102, 241, 0.2); --input: rgba(99, 102, 241, 0.2); --ring: rgb(99, 102, 241); }
+.dark[data-look="glass"] { --background: rgb(28, 28, 28); --foreground: rgb(226, 232, 243); --card: rgb(23, 23, 23); --card-foreground: rgb(226, 232, 243); --popover: rgb(23, 23, 23); --popover-foreground: rgb(226, 232, 243); --primary: rgb(127, 130, 244); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(43, 43, 43); --secondary-foreground: rgb(158, 170, 189); --muted: rgb(43, 43, 43); --muted-foreground: rgb(158, 170, 189); --accent: rgb(43, 43, 43); --accent-foreground: rgb(226, 232, 243); --sidebar: rgb(23, 23, 23); --sidebar-foreground: rgb(226, 232, 243); --sidebar-primary: rgb(127, 130, 244); --sidebar-border: rgba(127, 130, 244, 0.2); --border: rgba(127, 130, 244, 0.2); --input: rgba(127, 130, 244, 0.2); --ring: rgb(127, 130, 244); }
+
+:root[data-look="glass-dark"] { --background: rgb(238, 238, 244); --foreground: rgb(24, 24, 32); --card: rgb(246, 246, 248); --card-foreground: rgb(24, 24, 32); --popover: rgb(246, 246, 248); --popover-foreground: rgb(24, 24, 32); --primary: rgb(99, 102, 241); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(225, 225, 232); --secondary-foreground: rgb(24, 24, 32); --muted: rgb(225, 225, 232); --muted-foreground: rgb(96, 96, 128); --accent: rgb(225, 225, 232); --accent-foreground: rgb(24, 24, 32); --sidebar: rgb(244, 244, 246); --sidebar-foreground: rgb(24, 24, 32); --sidebar-primary: rgb(99, 102, 241); --sidebar-border: rgb(208, 208, 220); --border: rgb(208, 208, 220); --input: rgb(208, 208, 220); --ring: rgb(99, 102, 241); }
+.dark[data-look="glass-dark"] { --background: rgb(24, 24, 32); --foreground: rgb(229, 231, 235); --card: rgb(31, 31, 42); --card-foreground: rgb(229, 231, 235); --popover: rgb(31, 31, 42); --popover-foreground: rgb(229, 231, 235); --primary: rgb(99, 102, 241); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(31, 31, 42); --secondary-foreground: rgb(156, 163, 175); --muted: rgb(31, 31, 42); --muted-foreground: rgb(156, 163, 175); --accent: rgb(31, 31, 42); --accent-foreground: rgb(229, 231, 235); --sidebar: rgb(31, 31, 42); --sidebar-foreground: rgb(229, 231, 235); --sidebar-primary: rgb(99, 102, 241); --sidebar-border: rgba(99, 102, 241, 0.3); --border: rgba(99, 102, 241, 0.3); --input: rgba(99, 102, 241, 0.3); --ring: rgb(99, 102, 241); }
+
+:root[data-look="bump"] { --background: rgb(237, 239, 245); --foreground: rgb(36, 40, 52); --card: rgb(246, 247, 248); --card-foreground: rgb(36, 40, 52); --popover: rgb(246, 247, 248); --popover-foreground: rgb(36, 40, 52); --primary: rgb(240, 113, 103); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(224, 226, 233); --secondary-foreground: rgb(36, 40, 52); --muted: rgb(224, 226, 233); --muted-foreground: rgb(92, 102, 133); --accent: rgb(224, 226, 233); --accent-foreground: rgb(36, 40, 52); --sidebar: rgb(244, 244, 246); --sidebar-foreground: rgb(36, 40, 52); --sidebar-primary: rgb(240, 113, 103); --sidebar-border: rgb(207, 210, 222); --border: rgb(207, 210, 222); --input: rgb(207, 210, 222); --ring: rgb(240, 113, 103); }
+.dark[data-look="bump"] { --background: rgb(36, 40, 52); --foreground: rgb(230, 232, 238); --card: rgb(40, 44, 58); --card-foreground: rgb(230, 232, 238); --popover: rgb(40, 44, 58); --popover-foreground: rgb(230, 232, 238); --primary: rgb(240, 113, 103); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(44, 50, 64); --secondary-foreground: rgb(175, 180, 192); --muted: rgb(44, 50, 64); --muted-foreground: rgb(175, 180, 192); --accent: rgb(44, 50, 64); --accent-foreground: rgb(230, 232, 238); --sidebar: rgb(40, 44, 58); --sidebar-foreground: rgb(230, 232, 238); --sidebar-primary: rgb(240, 113, 103); --sidebar-border: rgba(175, 180, 192, 0.2); --border: rgba(175, 180, 192, 0.2); --input: rgba(175, 180, 192, 0.2); --ring: rgb(240, 113, 103); }
+
+:root[data-look="bling"] { --background: rgb(238, 235, 247); --foreground: rgb(25, 20, 40); --card: rgb(246, 245, 249); --card-foreground: rgb(25, 20, 40); --popover: rgb(246, 245, 249); --popover-foreground: rgb(25, 20, 40); --primary: rgb(80, 200, 155); --primary-foreground: rgb(16, 12, 28); --secondary: rgb(224, 220, 236); --secondary-foreground: rgb(25, 20, 40); --muted: rgb(224, 220, 236); --muted-foreground: rgb(94, 75, 150); --accent: rgb(224, 220, 236); --accent-foreground: rgb(25, 20, 40); --sidebar: rgb(244, 243, 247); --sidebar-foreground: rgb(25, 20, 40); --sidebar-primary: rgb(80, 200, 155); --sidebar-border: rgb(207, 201, 228); --border: rgb(207, 201, 228); --input: rgb(207, 201, 228); --ring: rgb(80, 200, 155); }
+.dark[data-look="bling"] { --background: rgb(25, 20, 40); --foreground: rgb(228, 225, 240); --card: rgb(30, 24, 48); --card-foreground: rgb(228, 225, 240); --popover: rgb(30, 24, 48); --popover-foreground: rgb(228, 225, 240); --primary: rgb(80, 200, 155); --primary-foreground: rgb(16, 12, 28); --secondary: rgb(35, 28, 55); --secondary-foreground: rgb(170, 165, 190); --muted: rgb(35, 28, 55); --muted-foreground: rgb(170, 165, 190); --accent: rgb(35, 28, 55); --accent-foreground: rgb(228, 225, 240); --sidebar: rgb(30, 24, 48); --sidebar-foreground: rgb(228, 225, 240); --sidebar-primary: rgb(80, 200, 155); --sidebar-border: rgba(80, 200, 155, 0.2); --border: rgba(80, 200, 155, 0.2); --input: rgba(80, 200, 155, 0.2); --ring: rgb(80, 200, 155); }
+
+:root[data-look="moon"] { --background: rgb(236, 240, 246); --foreground: rgb(26, 32, 42); --card: rgb(246, 247, 249); --card-foreground: rgb(26, 32, 42); --popover: rgb(246, 247, 249); --popover-foreground: rgb(26, 32, 42); --primary: rgb(0, 188, 194); --primary-foreground: rgb(16, 20, 26); --secondary: rgb(223, 227, 234); --secondary-foreground: rgb(26, 32, 42); --muted: rgb(223, 227, 234); --muted-foreground: rgb(86, 106, 139); --accent: rgb(223, 227, 234); --accent-foreground: rgb(26, 32, 42); --sidebar: rgb(243, 244, 246); --sidebar-foreground: rgb(26, 32, 42); --sidebar-primary: rgb(0, 188, 194); --sidebar-border: rgb(205, 212, 224); --border: rgb(205, 212, 224); --input: rgb(205, 212, 224); --ring: rgb(0, 188, 194); }
+.dark[data-look="moon"] { --background: rgb(26, 32, 42); --foreground: rgb(210, 225, 230); --card: rgb(30, 38, 48); --card-foreground: rgb(210, 225, 230); --popover: rgb(30, 38, 48); --popover-foreground: rgb(210, 225, 230); --primary: rgb(0, 188, 194); --primary-foreground: rgb(16, 20, 26); --secondary: rgb(34, 42, 54); --secondary-foreground: rgb(150, 170, 180); --muted: rgb(34, 42, 54); --muted-foreground: rgb(150, 170, 180); --accent: rgb(34, 42, 54); --accent-foreground: rgb(210, 225, 230); --sidebar: rgb(30, 38, 48); --sidebar-foreground: rgb(210, 225, 230); --sidebar-primary: rgb(0, 188, 194); --sidebar-border: rgba(0, 188, 194, 0.2); --border: rgba(0, 188, 194, 0.2); --input: rgba(0, 188, 194, 0.2); --ring: rgb(0, 188, 194); }
+
+:root[data-look="atticus"] { --background: rgb(242, 241, 239); --foreground: rgb(38, 36, 33); --card: rgb(248, 247, 247); --card-foreground: rgb(38, 36, 33); --popover: rgb(248, 247, 247); --popover-foreground: rgb(38, 36, 33); --primary: rgb(130, 170, 90); --primary-foreground: rgb(38, 36, 33); --secondary: rgb(230, 229, 227); --secondary-foreground: rgb(38, 36, 33); --muted: rgb(230, 229, 227); --muted-foreground: rgb(120, 114, 104); --accent: rgb(230, 229, 227); --accent-foreground: rgb(38, 36, 33); --sidebar: rgb(245, 245, 244); --sidebar-foreground: rgb(38, 36, 33); --sidebar-primary: rgb(130, 170, 90); --sidebar-border: rgb(217, 215, 211); --border: rgb(217, 215, 211); --input: rgb(217, 215, 211); --ring: rgb(130, 170, 90); }
+.dark[data-look="atticus"] { --background: rgb(38, 36, 33); --foreground: rgb(228, 222, 212); --card: rgb(42, 40, 36); --card-foreground: rgb(228, 222, 212); --popover: rgb(42, 40, 36); --popover-foreground: rgb(228, 222, 212); --primary: rgb(130, 170, 90); --primary-foreground: rgb(38, 36, 33); --secondary: rgb(48, 45, 40); --secondary-foreground: rgb(175, 168, 155); --muted: rgb(48, 45, 40); --muted-foreground: rgb(175, 168, 155); --accent: rgb(48, 45, 40); --accent-foreground: rgb(228, 222, 212); --sidebar: rgb(42, 40, 36); --sidebar-foreground: rgb(228, 222, 212); --sidebar-primary: rgb(130, 170, 90); --sidebar-border: rgba(130, 170, 90, 0.2); --border: rgba(130, 170, 90, 0.2); --input: rgba(130, 170, 90, 0.2); --ring: rgb(130, 170, 90); }
+
+:root[data-look="tomyris"] { --background: rgb(247, 235, 243); --foreground: rgb(32, 18, 28); --card: rgb(249, 246, 248); --card-foreground: rgb(32, 18, 28); --popover: rgb(249, 246, 248); --popover-foreground: rgb(32, 18, 28); --primary: rgb(232, 75, 145); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(235, 221, 231); --secondary-foreground: rgb(32, 18, 28); --muted: rgb(235, 221, 231); --muted-foreground: rgb(144, 81, 126); --accent: rgb(235, 221, 231); --accent-foreground: rgb(32, 18, 28); --sidebar: rgb(247, 243, 246); --sidebar-foreground: rgb(32, 18, 28); --sidebar-primary: rgb(232, 75, 145); --sidebar-border: rgb(226, 203, 219); --border: rgb(226, 203, 219); --input: rgb(226, 203, 219); --ring: rgb(232, 75, 145); }
+.dark[data-look="tomyris"] { --background: rgb(32, 18, 28); --foreground: rgb(235, 225, 232); --card: rgb(38, 22, 33); --card-foreground: rgb(235, 225, 232); --popover: rgb(38, 22, 33); --popover-foreground: rgb(235, 225, 232); --primary: rgb(232, 75, 145); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(45, 26, 38); --secondary-foreground: rgb(185, 170, 178); --muted: rgb(45, 26, 38); --muted-foreground: rgb(185, 170, 178); --accent: rgb(45, 26, 38); --accent-foreground: rgb(235, 225, 232); --sidebar: rgb(38, 22, 33); --sidebar-foreground: rgb(235, 225, 232); --sidebar-primary: rgb(232, 75, 145); --sidebar-border: rgba(232, 75, 145, 0.2); --border: rgba(232, 75, 145, 0.2); --input: rgba(232, 75, 145, 0.2); --ring: rgb(232, 75, 145); }
+
+:root[data-look="menes"] { --background: rgb(237, 240, 245); --foreground: rgb(28, 32, 40); --card: rgb(246, 247, 248); --card-foreground: rgb(28, 32, 40); --popover: rgb(246, 247, 248); --popover-foreground: rgb(28, 32, 40); --primary: rgb(72, 210, 120); --primary-foreground: rgb(18, 22, 30); --secondary: rgb(224, 227, 232); --secondary-foreground: rgb(28, 32, 40); --muted: rgb(224, 227, 232); --muted-foreground: rgb(92, 106, 132); --accent: rgb(224, 227, 232); --accent-foreground: rgb(28, 32, 40); --sidebar: rgb(244, 244, 246); --sidebar-foreground: rgb(28, 32, 40); --sidebar-primary: rgb(72, 210, 120); --sidebar-border: rgb(207, 212, 221); --border: rgb(207, 212, 221); --input: rgb(207, 212, 221); --ring: rgb(72, 210, 120); }
+.dark[data-look="menes"] { --background: rgb(28, 32, 40); --foreground: rgb(225, 230, 240); --card: rgb(32, 38, 48); --card-foreground: rgb(225, 230, 240); --popover: rgb(32, 38, 48); --popover-foreground: rgb(225, 230, 240); --primary: rgb(72, 210, 120); --primary-foreground: rgb(18, 22, 30); --secondary: rgb(36, 42, 52); --secondary-foreground: rgb(140, 155, 175); --muted: rgb(36, 42, 52); --muted-foreground: rgb(140, 155, 175); --accent: rgb(36, 42, 52); --accent-foreground: rgb(225, 230, 240); --sidebar: rgb(32, 38, 48); --sidebar-foreground: rgb(225, 230, 240); --sidebar-primary: rgb(72, 210, 120); --sidebar-border: rgba(72, 210, 120, 0.18); --border: rgba(72, 210, 120, 0.18); --input: rgba(72, 210, 120, 0.18); --ring: rgb(72, 210, 120); }
+
+:root[data-look="obsidian"] { --background: rgb(240, 240, 242); --foreground: rgb(28, 27, 31); --card: rgb(247, 247, 248); --card-foreground: rgb(28, 27, 31); --popover: rgb(247, 247, 248); --popover-foreground: rgb(28, 27, 31); --primary: rgb(212, 175, 55); --primary-foreground: rgb(28, 27, 31); --secondary: rgb(227, 227, 230); --secondary-foreground: rgb(28, 27, 31); --muted: rgb(227, 227, 230); --muted-foreground: rgb(108, 104, 120); --accent: rgb(227, 227, 230); --accent-foreground: rgb(28, 27, 31); --sidebar: rgb(245, 244, 245); --sidebar-foreground: rgb(28, 27, 31); --sidebar-primary: rgb(212, 175, 55); --sidebar-border: rgb(213, 211, 217); --border: rgb(213, 211, 217); --input: rgb(213, 211, 217); --ring: rgb(212, 175, 55); }
+.dark[data-look="obsidian"] { --background: rgb(28, 27, 31); --foreground: rgb(232, 228, 220); --card: rgb(32, 31, 36); --card-foreground: rgb(232, 228, 220); --popover: rgb(32, 31, 36); --popover-foreground: rgb(232, 228, 220); --primary: rgb(212, 175, 55); --primary-foreground: rgb(28, 27, 31); --secondary: rgb(38, 37, 42); --secondary-foreground: rgb(185, 180, 172); --muted: rgb(38, 37, 42); --muted-foreground: rgb(185, 180, 172); --accent: rgb(38, 37, 42); --accent-foreground: rgb(232, 228, 220); --sidebar: rgb(32, 31, 36); --sidebar-foreground: rgb(232, 228, 220); --sidebar-primary: rgb(212, 175, 55); --sidebar-border: rgba(212, 175, 55, 0.18); --border: rgba(212, 175, 55, 0.18); --input: rgba(212, 175, 55, 0.18); --ring: rgb(212, 175, 55); }
+
+:root[data-look="ember"] { --background: rgb(246, 239, 236); --foreground: rgb(32, 24, 20); --card: rgb(249, 247, 246); --card-foreground: rgb(32, 24, 20); --popover: rgb(249, 247, 246); --popover-foreground: rgb(32, 24, 20); --primary: rgb(217, 130, 60); --primary-foreground: rgb(32, 24, 20); --secondary: rgb(234, 226, 223); --secondary-foreground: rgb(32, 24, 20); --muted: rgb(234, 226, 223); --muted-foreground: rgb(138, 104, 86); --accent: rgb(234, 226, 223); --accent-foreground: rgb(32, 24, 20); --sidebar: rgb(246, 244, 243); --sidebar-foreground: rgb(32, 24, 20); --sidebar-primary: rgb(217, 130, 60); --sidebar-border: rgb(224, 211, 205); --border: rgb(224, 211, 205); --input: rgb(224, 211, 205); --ring: rgb(217, 130, 60); }
+.dark[data-look="ember"] { --background: rgb(32, 24, 20); --foreground: rgb(240, 228, 210); --card: rgb(38, 30, 24); --card-foreground: rgb(240, 228, 210); --popover: rgb(38, 30, 24); --popover-foreground: rgb(240, 228, 210); --primary: rgb(217, 130, 60); --primary-foreground: rgb(32, 24, 20); --secondary: rgb(45, 35, 28); --secondary-foreground: rgb(200, 185, 165); --muted: rgb(45, 35, 28); --muted-foreground: rgb(200, 185, 165); --accent: rgb(45, 35, 28); --accent-foreground: rgb(240, 228, 210); --sidebar: rgb(38, 30, 24); --sidebar-foreground: rgb(240, 228, 210); --sidebar-primary: rgb(217, 130, 60); --sidebar-border: rgba(217, 130, 60, 0.22); --border: rgba(217, 130, 60, 0.22); --input: rgba(217, 130, 60, 0.22); --ring: rgb(217, 130, 60); }
+
+:root[data-look="dusk"] { --background: rgb(237, 235, 247); --foreground: rgb(20, 18, 35); --card: rgb(246, 245, 249); --card-foreground: rgb(20, 18, 35); --popover: rgb(246, 245, 249); --popover-foreground: rgb(20, 18, 35); --primary: rgb(167, 105, 220); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(222, 220, 236); --secondary-foreground: rgb(20, 18, 35); --muted: rgb(222, 220, 236); --muted-foreground: rgb(85, 76, 148); --accent: rgb(222, 220, 236); --accent-foreground: rgb(20, 18, 35); --sidebar: rgb(243, 243, 247); --sidebar-foreground: rgb(20, 18, 35); --sidebar-primary: rgb(167, 105, 220); --sidebar-border: rgb(204, 201, 227); --border: rgb(204, 201, 227); --input: rgb(204, 201, 227); --ring: rgb(167, 105, 220); }
+.dark[data-look="dusk"] { --background: rgb(20, 18, 35); --foreground: rgb(215, 210, 235); --card: rgb(25, 23, 42); --card-foreground: rgb(215, 210, 235); --popover: rgb(25, 23, 42); --popover-foreground: rgb(215, 210, 235); --primary: rgb(167, 105, 220); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(30, 27, 50); --secondary-foreground: rgb(160, 155, 185); --muted: rgb(30, 27, 50); --muted-foreground: rgb(160, 155, 185); --accent: rgb(30, 27, 50); --accent-foreground: rgb(215, 210, 235); --sidebar: rgb(25, 23, 42); --sidebar-foreground: rgb(215, 210, 235); --sidebar-primary: rgb(167, 105, 220); --sidebar-border: rgba(167, 105, 220, 0.2); --border: rgba(167, 105, 220, 0.2); --input: rgba(167, 105, 220, 0.2); --ring: rgb(167, 105, 220); }
+
+:root[data-look="carbon"] { --background: rgb(240, 240, 242); --foreground: rgb(22, 22, 24); --card: rgb(247, 247, 248); --card-foreground: rgb(22, 22, 24); --popover: rgb(247, 247, 248); --popover-foreground: rgb(22, 22, 24); --primary: rgb(55, 142, 240); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(227, 227, 229); --secondary-foreground: rgb(22, 22, 24); --muted: rgb(227, 227, 229); --muted-foreground: rgb(107, 107, 117); --accent: rgb(227, 227, 229); --accent-foreground: rgb(22, 22, 24); --sidebar: rgb(245, 245, 245); --sidebar-foreground: rgb(22, 22, 24); --sidebar-primary: rgb(55, 142, 240); --sidebar-border: rgb(212, 212, 216); --border: rgb(212, 212, 216); --input: rgb(212, 212, 216); --ring: rgb(55, 142, 240); }
+.dark[data-look="carbon"] { --background: rgb(22, 22, 24); --foreground: rgb(235, 235, 240); --card: rgb(28, 28, 31); --card-foreground: rgb(235, 235, 240); --popover: rgb(28, 28, 31); --popover-foreground: rgb(235, 235, 240); --primary: rgb(55, 142, 240); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(32, 32, 35); --secondary-foreground: rgb(155, 155, 165); --muted: rgb(32, 32, 35); --muted-foreground: rgb(155, 155, 165); --accent: rgb(32, 32, 35); --accent-foreground: rgb(235, 235, 240); --sidebar: rgb(28, 28, 31); --sidebar-foreground: rgb(235, 235, 240); --sidebar-primary: rgb(55, 142, 240); --sidebar-border: rgba(255, 255, 255, 0.08); --border: rgba(255, 255, 255, 0.08); --input: rgba(255, 255, 255, 0.08); --ring: rgb(55, 142, 240); }
+
+:root[data-look="sandstone"] { --background: rgb(252, 248, 242); --foreground: rgb(60, 45, 35); --card: rgb(252, 248, 242); --card-foreground: rgb(60, 45, 35); --popover: rgb(252, 248, 242); --popover-foreground: rgb(60, 45, 35); --primary: rgb(192, 92, 52); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(244, 238, 228); --secondary-foreground: rgb(110, 90, 70); --muted: rgb(244, 238, 228); --muted-foreground: rgb(110, 90, 70); --accent: rgb(244, 238, 228); --accent-foreground: rgb(60, 45, 35); --sidebar: rgb(252, 248, 242); --sidebar-foreground: rgb(60, 45, 35); --sidebar-primary: rgb(192, 92, 52); --sidebar-border: rgba(222, 210, 195, 1.0); --border: rgba(222, 210, 195, 1.0); --input: rgba(222, 210, 195, 1.0); --ring: rgb(192, 92, 52); }
+.dark[data-look="sandstone"] { --background: rgb(36, 30, 20); --foreground: rgb(243, 233, 227); --card: rgb(30, 24, 16); --card-foreground: rgb(243, 233, 227); --popover: rgb(30, 24, 16); --popover-foreground: rgb(243, 233, 227); --primary: rgb(205, 108, 70); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(56, 46, 30); --secondary-foreground: rgb(192, 173, 155); --muted: rgb(56, 46, 30); --muted-foreground: rgb(192, 173, 155); --accent: rgb(56, 46, 30); --accent-foreground: rgb(243, 233, 227); --sidebar: rgb(30, 24, 16); --sidebar-foreground: rgb(243, 233, 227); --sidebar-primary: rgb(205, 108, 70); --sidebar-border: rgba(205, 108, 70, 0.2); --border: rgba(205, 108, 70, 0.2); --input: rgba(205, 108, 70, 0.2); --ring: rgb(205, 108, 70); }
+
+:root[data-look="blossom"] { --background: rgb(254, 250, 251); --foreground: rgb(48, 38, 42); --card: rgb(254, 250, 251); --card-foreground: rgb(48, 38, 42); --popover: rgb(254, 250, 251); --popover-foreground: rgb(48, 38, 42); --primary: rgb(190, 75, 115); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(248, 240, 243); --secondary-foreground: rgb(100, 80, 88); --muted: rgb(248, 240, 243); --muted-foreground: rgb(100, 80, 88); --accent: rgb(248, 240, 243); --accent-foreground: rgb(48, 38, 42); --sidebar: rgb(254, 250, 251); --sidebar-foreground: rgb(48, 38, 42); --sidebar-primary: rgb(190, 75, 115); --sidebar-border: rgba(232, 218, 223, 1.0); --border: rgba(232, 218, 223, 1.0); --input: rgba(232, 218, 223, 1.0); --ring: rgb(190, 75, 115); }
+.dark[data-look="blossom"] { --background: rgb(36, 20, 24); --foreground: rgb(238, 231, 234); --card: rgb(30, 16, 20); --card-foreground: rgb(238, 231, 234); --popover: rgb(30, 16, 20); --popover-foreground: rgb(238, 231, 234); --primary: rgb(198, 97, 132); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(56, 30, 37); --secondary-foreground: rgb(182, 164, 172); --muted: rgb(56, 30, 37); --muted-foreground: rgb(182, 164, 172); --accent: rgb(56, 30, 37); --accent-foreground: rgb(238, 231, 234); --sidebar: rgb(30, 16, 20); --sidebar-foreground: rgb(238, 231, 234); --sidebar-primary: rgb(198, 97, 132); --sidebar-border: rgba(198, 97, 132, 0.2); --border: rgba(198, 97, 132, 0.2); --input: rgba(198, 97, 132, 0.2); --ring: rgb(198, 97, 132); }
+
+:root[data-look="legacy"] { --background: rgb(235, 235, 247); --foreground: rgb(153, 153, 255); --card: rgb(241, 241, 253); --card-foreground: rgb(153, 153, 255); --popover: rgb(241, 241, 253); --popover-foreground: rgb(153, 153, 255); --primary: rgb(51, 153, 255); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(204, 204, 252); --secondary-foreground: rgb(153, 153, 255); --muted: rgb(204, 204, 252); --muted-foreground: rgb(0, 0, 224); --accent: rgb(204, 204, 252); --accent-foreground: rgb(153, 153, 255); --sidebar: rgb(239, 239, 251); --sidebar-foreground: rgb(153, 153, 255); --sidebar-primary: rgb(51, 153, 255); --sidebar-border: rgb(173, 173, 255); --border: rgb(173, 173, 255); --input: rgb(173, 173, 255); --ring: rgb(51, 153, 255); }
+.dark[data-look="legacy"] { --background: rgb(153, 153, 255); --foreground: rgb(37, 37, 37); --card: rgb(255, 255, 255); --card-foreground: rgb(37, 37, 37); --popover: rgb(255, 255, 255); --popover-foreground: rgb(37, 37, 37); --primary: rgb(51, 153, 255); --primary-foreground: rgb(255, 255, 255); --secondary: rgb(255, 255, 255); --secondary-foreground: rgb(37, 37, 37); --muted: rgb(255, 255, 255); --muted-foreground: rgb(37, 37, 37); --accent: rgb(255, 255, 255); --accent-foreground: rgb(37, 37, 37); --sidebar: rgb(255, 255, 255); --sidebar-foreground: rgb(37, 37, 37); --sidebar-primary: rgb(51, 153, 255); --sidebar-border: rgba(122, 122, 122, 0.2); --border: rgba(122, 122, 122, 0.2); --input: rgba(122, 122, 122, 0.2); --ring: rgb(51, 153, 255); }
+
+
+/* ─── v2.18: Impressão (relatórios PDF via ⌘P) ──────────────── */
+@media print {
+  header, aside, nav, .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .print-area, .print-area * { color: #000 !important; }
+  .print-area { box-shadow: none !important; border: 0 !important; }
+  .print-break { break-inside: avoid; }
+  /* v2.51 — T-3: certificado de trilha — só o cartão (.cert-print) sai no PDF */
+  html.print-cert * { visibility: hidden !important; }
+  html.print-cert .cert-print, html.print-cert .cert-print * { visibility: visible !important; }
+  html.print-cert .cert-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
+  html.print-cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* v2.143 (AX): crachás de membros — só a grelha .idcards-print sai no papel;
+     cada cartão imprime no tamanho real de crachá (54×85 mm) com cores exactas */
+  html.print-idcards * { visibility: hidden !important; }
+  html.print-idcards .idcards-print, html.print-idcards .idcards-print * { visibility: visible !important; }
+  html.print-idcards .idcards-print { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+  html.print-idcards .idcard { width: 54mm !important; break-inside: avoid; page-break-inside: avoid; margin: 3mm !important; display: inline-block !important; box-shadow: none !important; }
+  /* v2.152 (BT): o quadrado de escolha NUNCA sai no papel; cartões fora da
+     selecção (print-hide) também não — a folha leva só os escolhidos */
+  html.print-idcards .idcards-print .badge-select { display: none !important; }
+  html.print-idcards .idcards-print .print-hide { display: none !important; }
+  html.print-idcards .idcard .idcard-face { width: 54mm !important; height: 85mm !important; }
+  html.print-idcards .idcard .idcard-face * { line-height: 1.25; }
+  html.print-idcards { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ─── v2.100: identidade dos DOCUMENTOS (regra: «nome e logo em todo documento») ── */
+/* Fonte manuscrita das assinaturas (formador/direção) — Dancing Script (SIL OFL) */
+@font-face {
+  font-family: 'SignatureFont';
+  src: url('/fonts/signature.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+.font-signature { font-family: 'SignatureFont', 'Segoe Script', 'Comic Sans MS', cursive; }
+
+/* Marca d'água dos documentos (logo PRETO E BRANCO muito claro ao fundo) */
+.doc-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+}
+.doc-watermark > img { width: 46%; max-width: 300px; height: auto; }
+/* no papel a imagem (não é fundo CSS) imprime sempre; clareza garantida pelo JPEG */
+
+/* ─── v2.18: Anúncios (AdSlot) ──────────────────────────────── */
+.ad-slot img { max-width: 100%; height: auto; border-radius: 0.75rem; display: block; }
+.ad-slot video { max-width: 100%; border-radius: 0.75rem; display: block; }
+.ad-slot iframe { max-width: 100%; border: 0; }
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ─── v3.0.0 «PAPEL & CORAL»: tipografia editorial ───────────────────────
+   TÍTULOS em serifa (Georgia/Iowan — pilha do dispositivo, zero fontes
+   remotas), interface em sans. A regra SÓ se aplica quando nenhuma fonte
+   foi escolhida nas definições: com data-font presente (ou personalizada),
+   o seletor de fontes do dono mantém o controlo total — funcionalidade
+   intacta. Números de destaque (stats) também em serifa tabular. */
+html:not([data-font]) h1,
+html:not([data-font]) h2,
+html:not([data-font]) h3,
+html:not([data-font]) h4,
+html:not([data-font]) .font-display {
+  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+  letter-spacing: -0.01em;
+}
+html:not([data-font]) .font-num {
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── HTML cru dentro do chat (CarsaiBot) ─────────────────── */
+.cb-md img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+.cb-md h1, .cb-md h2, .cb-md h3 { font-weight: 700; margin: 0.5rem 0 0.25rem; }
+.cb-md h1 { font-size: 1rem; }
+.cb-md h2 { font-size: 0.95rem; }
+.cb-md h3 { font-size: 0.9rem; }
+.cb-md ul { list-style: disc; padding-left: 1rem; margin: 0.5rem 0; }
+.cb-md ol { list-style: decimal; padding-left: 1rem; margin: 0.5rem 0; }
+.cb-md a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.cb-md table { width: 100%; font-size: 0.75rem; border-collapse: collapse; margin: 0.5rem 0; }
+.cb-md th, .cb-md td { border-bottom: 1px solid var(--border); padding: 0.375rem 0.5rem; text-align: left; }
+.cb-md th { font-weight: 600; }
+.cb-md blockquote { border-left: 2px solid color-mix(in oklab, var(--primary) 50%, transparent); padding-left: 0.625rem; margin: 0.5rem 0; font-style: italic; color: var(--muted-foreground); }
+.cb-md code { background: var(--secondary); padding: 0.1rem 0.25rem; border-radius: 0.25rem; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; }
+.cb-md pre { background: oklch(0.205 0 0); color: oklch(0.985 0 0); padding: 0.625rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; }
+.cb-md pre code { background: transparent; padding: 0; color: inherit; }
+.cb-md hr { border-color: var(--border); margin: 0.5rem 0; }
+
+/* ── Quill editor (v2.15) — integração com o tema e dark mode ── */
+.carsai-quill .ql-toolbar.ql-snow {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+}
+.carsai-quill .ql-container.ql-snow { border: 0; font-family: inherit; }
+.carsai-quill .ql-editor {
+  min-height: inherit;
+  font-size: 0.875rem;
+  line-height: 1.65;
   color: var(--foreground);
-  font-family: var(--font-app);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  padding: 0.625rem 0.875rem;
+}
+.carsai-quill .ql-editor.ql-blank::before { color: var(--muted-foreground); font-style: normal; }
+.carsai-quill .ql-snow .ql-stroke { stroke: var(--foreground); }
+.carsai-quill .ql-snow .ql-fill { fill: var(--foreground); }
+.carsai-quill .ql-snow .ql-picker { color: var(--foreground); }
+.carsai-quill .ql-snow .ql-picker-options {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+}
+.carsai-quill .ql-snow .ql-picker-item:hover { color: var(--primary); }
+.carsai-quill .ql-snow .ql-picker-item.ql-selected { color: var(--primary); }
+.carsai-quill .ql-snow button:hover .ql-stroke,
+.carsai-quill .ql-snow button.ql-active .ql-stroke { stroke: var(--primary); }
+.carsai-quill .ql-snow button:hover .ql-fill,
+.carsai-quill .ql-snow button.ql-active .ql-fill { fill: var(--primary); }
+.carsai-quill .ql-snow button:hover .ql-picker-label,
+.carsai-quill .ql-snow button.ql-active .ql-picker-label { color: var(--primary); }
+.carsai-quill .ql-snow .ql-picker-label:hover,
+.carsai-quill .ql-snow .ql-picker-label.ql-active { color: var(--primary); }
+.carsai-quill .ql-snow .ql-picker-label:hover .ql-stroke,
+.carsai-quill .ql-snow .ql-picker-label.ql-active .ql-stroke { stroke: var(--primary); }
+.carsai-quill .ql-tooltip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+}
+.carsai-quill .ql-tooltip a.ql-action, .carsai-quill .ql-tooltip a.ql-remove { color: var(--primary); }
+.carsai-quill .ql-tooltip input[type="text"] {
+  color: var(--foreground);
+  border-color: var(--border);
+  background: var(--background);
+  border-radius: 0.375rem;
+}
+.carsai-quill .ql-editor blockquote {
+  border-left: 3px solid color-mix(in oklab, var(--primary) 45%, transparent);
+  font-style: normal;
+  padding-left: 0.75rem;
+  margin: 0.4rem 0;
+}
+.carsai-quill .ql-editor pre.ql-syntax {
+  background: var(--secondary);
+  color: var(--foreground);
+  border-radius: 0.5rem;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+.carsai-quill .ql-editor img { border-radius: 0.5rem; max-width: 100%; }
+.carsai-quill .ql-editor ul > li::before { color: var(--foreground); }
+.carsai-quill .ql-editor ol > li::marker { color: var(--foreground); }
+.carsai-quill .ql-editor a { color: var(--primary); }
+.carsai-quill .ql-snow.ql-toolbar button svg { transition: none; }
+
+/* ═════════════════════════════════════════════════════════════
+   v2.25 — Prevenção global de overflow horizontal
+   URLs, IDs, e-mails e links longos passam a QUEBRAR (wrap) em vez
+   de arrastar a página para o lado ou sair de dentro dos cards.
+   overflow-wrap: anywhere só actua quando uma palavra não cabe —
+   não muda o aspecto normal do texto.
+   ═════════════════════════════════════════════════════════════ */
+p, h1, h2, h3, h4, h5, h6, span, a, li, label, button, code, small, strong, em {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+/* ═════════════════════════════════════════════════════════════
+   v2.30 — Tabelas legíveis (pedido: "o texto dá wrap a cada 1-2 letras")
+   Causa: overflow-wrap:anywhere nas células permitia ao layout auto das
+   tabelas encolher colunas até 1-2 caracteres. Agora:
+   • células têm largura MÍNIMA (cabem umas palavras antes de wrap);
+   • quando a tabela excede o cartão, o cartão faz scroll horizontal
+     (todos os cartões de tabela já usam overflow-x-auto);
+   • limites claros: borda em TODAS as células (linhas e colunas).
+   ═════════════════════════════════════════════════════════════ */
+table {
+  max-width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  overflow-wrap: break-word; /* só quebra palavras maiores que a coluna */
+  text-align: start;
+  min-width: 5.5rem;         /* ≈ 4-6 palavras antes de quebrar linha */
+}
+th:first-child, td:first-child {
+  min-width: 7.5rem;         /* 1.ª coluna (nome/título) tem mais espaço */
+}
+th, td {
+  border: 1px solid var(--border);
+}
+/* v2.31 — polish adicional das tabelas: cabeçalho destacado + linhas zebra
+   suaves (limites claros mantidos da v2.30) */
+th {
+  background: color-mix(in oklab, var(--secondary) 55%, transparent);
+  font-weight: 600;
+}
+tbody tr:nth-child(even) td {
+  background: color-mix(in oklab, var(--secondary) 22%, transparent);
+}
+tbody tr:hover td {
+  background: color-mix(in oklab, var(--secondary) 45%, transparent);
+}
+/* conteúdo rico (Quill/HTML das aulas, blog, descrições) — imagens e iframes
+   embedados nunca ultrapassam o card */
+.rich-content img, .rich-content video, .rich-content iframe,
+.rich-content table, .rich-content pre,
+.prose img, .prose video, .prose iframe, .prose table, .prose pre {
+  max-width: 100%;
+}
+.rich-content pre, .prose pre {
+  overflow-x: auto;
+}
+/* pre/code longos fazem scroll em vez de estourar */
+pre {
+  overflow-x: auto;
+  max-width: 100%;
 }
 
-/* títulos ganham a serif editorial da casa (componentes podem optar por sair) */
-h1, h2, h3 { font-family: var(--font-display-stack); letter-spacing: -0.02em; }
-h1 { line-height: 1.08; }
-h2, h3 { line-height: 1.15; }
+/* ═════════════════════════════════════════════════════════════
+   v2.26 — Animações dos cosméticos da loja (tags e molduras)
+   Classes aplicadas por TagChip/UserAvatar via COS_ANIM_CLASSES.
+   Respeitam prefers-reduced-motion (acessibilidade).
+   ═════════════════════════════════════════════════════════════ */
+@keyframes cos-shine-sweep {
+  0% { transform: translateX(-150%) skewX(-18deg); }
+  100% { transform: translateX(260%) skewX(-18deg); }
+}
+.cos-anim-shine { position: relative; }
+.cos-anim-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.75) 50%, transparent 80%);
+  animation: cos-shine-sweep 2.4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes cos-pulse-scale {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.07); filter: brightness(1.18); }
+}
+.cos-anim-pulse { animation: cos-pulse-scale 1.8s ease-in-out infinite; }
+@keyframes cos-rainbow-hue {
+  0% { filter: hue-rotate(0deg) saturate(1.3); }
+  100% { filter: hue-rotate(360deg) saturate(1.3); }
+}
+.cos-anim-rainbow { animation: cos-rainbow-hue 3.2s linear infinite; }
+@keyframes cos-bounce-y {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-3px); }
+  60% { transform: translateY(-1px); }
+}
+.cos-anim-bounce { animation: cos-bounce-y 1.6s ease-in-out infinite; }
+@keyframes cos-float-y {
+  0%, 100% { transform: translateY(0); box-shadow: 0 0 0 rgba(59,130,246,0); }
+  50% { transform: translateY(-2.5px); box-shadow: 0 4px 14px rgba(59,130,246,.35); }
+}
+.cos-anim-float { animation: cos-float-y 2.8s ease-in-out infinite; }
+@keyframes cos-glow-shadow {
+  0%, 100% { box-shadow: 0 0 4px 1px rgba(255,120,40,.35); }
+  50% { box-shadow: 0 0 12px 4px rgba(255,120,40,.7); }
+}
+.cos-anim-glow { animation: cos-glow-shadow 1.9s ease-in-out infinite; }
+/* v2.110: SEM prefers-reduced-motion — o requisito não vê NENHUMA animação no
+   Android (WebView reporta reduce) e pediu «Deveria ter animações suaves
+   de entrada e saída…» — os movimentos da marca correm SEMPRE (só GPU). */
 
-::selection { background: color-mix(in oklab, var(--primary) 26%, transparent); color: var(--foreground); }
+/* v2.38 — slider (marquee) de logotipos: colaboradores no herói e patrocinadores antes do rodapé */
+@keyframes carsai-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+/* v2.110: marquee também corre com reduced-motion (dono quer ver animações) */
 
-:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 4px;
+/* ═════════════════════════════════════════════════════════════
+   v2.163 (EF) — REVEAL AO ROLAR REMOVIDO (pedido do produto:
+   «remover animações desnecessárias — só deixar de carregamentos»).
+   Os elementos com data-reveal ficam SEMPRE visíveis (sem estado
+   escondido, sem transição de entrada/saída); o componente Reveal
+   continua a existir e o observador mantém-se inofensivo. A página
+   ganha firmeza: o conteúdo está lá quando o ecrã o atinge.
+   ═════════════════════════════════════════════════════════════ */
+[data-reveal] { opacity: 1; transform: none; transition: none; }
+
+/* ═════════════════════════════════════════════════════════════
+   v2.106 — TRANSIÇÃO ENTRE PÁGINAS (Requisito: «adicione
+   transições entre páginas»)
+   • o Router monta cada vista dentro de um contentor key={rota}
+     (app-root.tsx) — ao mudar de rota o contentor remonta e a
+     animação volta a tocar: a página ENTRA suave (fade + subir)
+   • SÓ transform+opacity → compositado na GPU, zero layout/paint,
+     não deixa o site lento
+   • respeita prefers-reduced-motion (sem animação)
+   ═════════════════════════════════════════════════════════════ */
+@keyframes carsai-page-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.carsai-page-in {
+  /* v2.107: SEM fill-mode «both» — o transform persistente criava um
+     containing-block que quebrava elementos FIXED dentro do contentor
+     (offcanvas da área ficava ancorado ao contentor em vez do viewport) */
+  /* v2.109: transição de página 2× MAIS LENTA (era 0.2s — Regra: «diminua
+     velocidade das animações em 2× mais lentos») */
+  animation: carsai-page-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* v2.110: entrada de página SEM guard reduced-motion (regra: «não vejo
+   animações sequer… deveria ter animações suaves de entrada e saída») */
+
+/* v2.107 — SEM SCROLL HORIZONTAL (regra: «dá para dar scroll horizontal até
+   acabar limites de layout e restar espaço»): overflow-x clip NO html+body
+   corta TODO o scroll horizontal da página — clip não cria scroll-container
+   (position:sticky continua a funcionar) e não cria área de scroll fantasma.
+   Os culpados reais (SelectTrigger w-fit com títulos longos que esticavam a
+   grelha para fora do cartão) também foram corrigidos no PaymentsPage. */
+html, body {
+  overflow-x: clip;
 }
 
-/* scrollbars discretas e quentes */
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--foreground) 18%, transparent);
-  border-radius: 999px;
-  border: 3px solid var(--background);
+/* v2.163 (EF): parallax removido (animação desnecessária — as camadas data-parallax saíram do herói) */
+
+/* ═════════════════════════════════════════════════════════════
+   v2.163 (EF) — animações decorativas REMOVIDAS (pedido: «remover
+   animações desnecessárias»): float-hop (pulo) e spin (giro) saíram
+   com os ícones flutuantes e o guilhoché do herói. Ficam só:
+   • carsai-pop-in = surgir em elementos pontuais (tabs, barras)
+   • .carsai-caret = cursor da máquina de escrever (herói)
+   Todas só transform/opacity → compositadas na GPU, sem layout.
+   ═════════════════════════════════════════════════════════════ */
+@keyframes carsai-pop-in {
+  0% { opacity: 0; transform: scale(0.6) translateY(10px); }
+  70% { opacity: 1; transform: scale(1.04) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
-::-webkit-scrollbar-thumb:hover { background: color-mix(in oklab, var(--primary) 45%, transparent); }
-* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent; }
+.carsai-pop {
+  opacity: 0;
+  animation: carsai-pop-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes carsai-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.carsai-caret {
+  display: inline-block;
+  width: 2px;
+  min-height: 0.85em;
+  margin-inline-start: 2px;
+  vertical-align: -0.08em;
+  background: currentColor;
+  animation: carsai-caret 0.9s steps(1) infinite;
+}
 
-input, textarea { caret-color: var(--primary); }
+/* ═════════════════════════════════════════════════════════════
+   v2.122 — MICRO-INTERACÇÕES globais (regra: «queria aumentar
+   animações nos botões, cards e inputs — hover, ao clicar, cores,
+   sombras, etc.») — complemento dos primitives (button/card/input
+   já levam as suas classes Tailwind):
+   • .carsai-press = ESCALA ao premir para elementos avulsos (links-
+     botão, cartões clicáveis, chips) fora dos primitives
+   • .carsai-press-sm = versão discreta (2%) para elementos grandes
+   Só transform/opacity → compositadas na GPU, sem relayout.
+   ═════════════════════════════════════════════════════════════ */
+.carsai-press {
+  transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+.carsai-press:active {
+  transform: scale(0.96);
+}
+.carsai-press-sm:active {
+  transform: scale(0.985);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carsai-press,
+  .carsai-press-sm {
+    transition: none;
+  }
+  .carsai-press:active,
+  .carsai-press-sm:active {
+    transform: none;
+  }
+}
 
-/* numerais tabulares em dados */
-.tnum { font-variant-numeric: tabular-nums; }
+/* v2.63 (R-2) — recibo simulado do parceiro: ao imprimir, só a área
+   #ad-invoice-print aparece (o botão usa window.print() → "Guardar como PDF")
+   v2.65 (T-2) — também o relatório mensal (#ad-monthly-print); o alvo escolhe-
+   se com body[data-print-target] para os dois botões imprimirem só a sua área
+   v2.98 (BUG DO PAPEL EM BRANCO) — «body * { visibility: hidden }» aplicava-se
+   a TODAS as páginas em impressão: a factura do estudante (sem data-print-
+   -target) saía LITERALMENTE EM BRANCO (relato do Regra: «documento em branco
+   de 2 páginas»). Agora o esconder-tudo só acontece quando existe um alvo de
+   impressão escolhido; a factura do estudante ganhou o alvo «student_invoice»
+   com texto PRETO no papel (em tema escuro o texto branco ficava invisível
+   sobre o fundo que o navegador não imprime). */
+@media print {
+  body[data-print-target] * { visibility: hidden !important; }
+  body[data-print-target="invoice"] #ad-invoice-print,
+  body[data-print-target="invoice"] #ad-invoice-print *,
+  body[data-print-target="monthly"] #ad-monthly-print,
+  body[data-print-target="monthly"] #ad-monthly-print *,
+  body[data-print-target="student_invoice"] #inv-print,
+  body[data-print-target="student_invoice"] #inv-print * { visibility: visible !important; }
+  body[data-print-target="invoice"] #ad-invoice-print,
+  body[data-print-target="monthly"] #ad-monthly-print,
+  body[data-print-target="student_invoice"] #inv-print {
+    position: absolute !important; left: 0; top: 0; width: 100%;
+    border: none !important; border-radius: 0 !important; padding: 0 !important;
+    box-shadow: none !important; background: #fff !important;
+  }
+  /* papel branco = texto preto, mesmo em tema escuro */
+  body[data-print-target="student_invoice"] #inv-print,
+  body[data-print-target="student_invoice"] #inv-print * { color: #000 !important; }
+  /* o selo «Pago» mantém verde/branco (fundo impresso com color-adjust exact) */
+  body[data-print-target="student_invoice"] #inv-print .print-keep-white {
+    color: #fff !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   TIPOGRAFIA DA CASA
-   ═══════════════════════════════════════════════════════════════════════════ */
-.font-display { font-family: var(--font-display-stack); }
+/* v2.71 (Y-1) — RichContent (aulas texto/HTML, descrições, previews): tabelas,
+   imagens e blocos de código NUNCA esticam a página — a tabela rola dentro do
+   próprio bloco (scroll horizontal) em vez de empurrar o layout */
+.rich-html { overflow-wrap: break-word; }
+.rich-html .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rich-html table { max-width: 100%; border-collapse: collapse; }
+.rich-html td, .rich-html th { overflow-wrap: break-word; }
+.rich-html img, .rich-html video { max-width: 100%; height: auto; }
+.rich-html iframe { max-width: 100%; }
+.rich-html pre { overflow-x: auto; }
 
-/* sobretítulo: pequeno, espaçado, com traço vermelho à esquerda */
-.eyebrow, .carsai-eyebrow, .carsai-label {
+/* ═══ v2.82.0: Identidade visual dos ambientes — [LOOK-IDENTITY-V282] ═══════
+   Requisito: os ambientes pareciam iguais ("não mudam cores de texto ou
+   algo do tipo, nem bordas ou sombras"). Esta secção dá a CADA ambiente o seu
+   conjunto de cores de TEXTO, BORDAS, PRIMÁRIA e SOMBRA/BRILHO — fica no fim
+   do ficheiro para ganhar às regras anteriores (cascade), sem as apagar.      */
+
+/* — Ambientes que só mudavam o fundo: agora têm texto, bordas e primária — */
+/* Creme — papel antigo: texto sépia, primária caramelo */
+:root:not(.dark)[data-look="cream"] { --foreground: oklch(0.37 0.045 75); --card-foreground: oklch(0.37 0.045 75); --popover-foreground: oklch(0.37 0.045 75); --secondary-foreground: oklch(0.37 0.045 75); --accent-foreground: oklch(0.37 0.045 75); --sidebar-foreground: oklch(0.37 0.045 75); --muted-foreground: oklch(0.5 0.04 75); --border: oklch(0.855 0.045 78); --input: oklch(0.855 0.045 78); --sidebar-border: oklch(0.855 0.045 78); --primary: oklch(0.55 0.11 65); --primary-foreground: oklch(0.98 0.008 85); --sidebar-primary: oklch(0.55 0.11 65); --ring: oklch(0.62 0.1 68); }
+.dark[data-look="cream"] { --foreground: oklch(0.92 0.02 85); --card-foreground: oklch(0.92 0.02 85); --popover-foreground: oklch(0.92 0.02 85); --secondary-foreground: oklch(0.92 0.02 85); --accent-foreground: oklch(0.92 0.02 85); --sidebar-foreground: oklch(0.92 0.02 85); --muted-foreground: oklch(0.72 0.025 80); --border: oklch(0.6 0.08 78 / 35%); --input: oklch(0.6 0.08 78 / 35%); --sidebar-border: oklch(0.6 0.08 78 / 35%); --primary: oklch(0.78 0.12 80); --primary-foreground: oklch(0.2 0.03 70); --sidebar-primary: oklch(0.78 0.12 80); --ring: oklch(0.72 0.1 78); }
+/* Floresta — texto verde-escuro, primária pinheiro */
+:root:not(.dark)[data-look="forest"] { --foreground: oklch(0.34 0.05 152); --card-foreground: oklch(0.34 0.05 152); --popover-foreground: oklch(0.34 0.05 152); --secondary-foreground: oklch(0.34 0.05 152); --accent-foreground: oklch(0.34 0.05 152); --sidebar-foreground: oklch(0.34 0.05 152); --muted-foreground: oklch(0.47 0.04 152); --border: oklch(0.87 0.045 152); --input: oklch(0.87 0.045 152); --sidebar-border: oklch(0.87 0.045 152); --primary: oklch(0.5 0.12 155); --primary-foreground: oklch(0.98 0.01 150); --sidebar-primary: oklch(0.5 0.12 155); --ring: oklch(0.58 0.11 155); }
+.dark[data-look="forest"] { --foreground: oklch(0.91 0.025 150); --card-foreground: oklch(0.91 0.025 150); --popover-foreground: oklch(0.91 0.025 150); --secondary-foreground: oklch(0.91 0.025 150); --accent-foreground: oklch(0.91 0.025 150); --sidebar-foreground: oklch(0.91 0.025 150); --muted-foreground: oklch(0.7 0.03 152); --border: oklch(0.55 0.07 152 / 38%); --input: oklch(0.55 0.07 152 / 38%); --sidebar-border: oklch(0.55 0.07 152 / 38%); --primary: oklch(0.72 0.14 155); --primary-foreground: oklch(0.15 0.03 152); --sidebar-primary: oklch(0.72 0.14 155); --ring: oklch(0.66 0.12 155); }
+/* Cereja — texto vinho, primária cereja */
+:root:not(.dark)[data-look="cherry"] { --foreground: oklch(0.36 0.055 18); --card-foreground: oklch(0.36 0.055 18); --popover-foreground: oklch(0.36 0.055 18); --secondary-foreground: oklch(0.36 0.055 18); --accent-foreground: oklch(0.36 0.055 18); --sidebar-foreground: oklch(0.36 0.055 18); --muted-foreground: oklch(0.5 0.045 18); --border: oklch(0.87 0.05 20); --input: oklch(0.87 0.05 20); --sidebar-border: oklch(0.87 0.05 20); --primary: oklch(0.55 0.17 20); --primary-foreground: oklch(0.98 0.008 20); --sidebar-primary: oklch(0.55 0.17 20); --ring: oklch(0.62 0.15 20); }
+.dark[data-look="cherry"] { --foreground: oklch(0.92 0.02 15); --card-foreground: oklch(0.92 0.02 15); --popover-foreground: oklch(0.92 0.02 15); --secondary-foreground: oklch(0.92 0.02 15); --accent-foreground: oklch(0.92 0.02 15); --sidebar-foreground: oklch(0.92 0.02 15); --muted-foreground: oklch(0.72 0.03 18); --border: oklch(0.5 0.08 15 / 40%); --input: oklch(0.5 0.08 15 / 40%); --sidebar-border: oklch(0.5 0.08 15 / 40%); --primary: oklch(0.67 0.18 20); --primary-foreground: oklch(0.98 0.005 20); --sidebar-primary: oklch(0.67 0.18 20); --ring: oklch(0.62 0.16 20); }
+/* Areia — texto duna, primária ocre */
+:root:not(.dark)[data-look="sand"] { --foreground: oklch(0.38 0.04 78); --card-foreground: oklch(0.38 0.04 78); --popover-foreground: oklch(0.38 0.04 78); --secondary-foreground: oklch(0.38 0.04 78); --accent-foreground: oklch(0.38 0.04 78); --sidebar-foreground: oklch(0.38 0.04 78); --muted-foreground: oklch(0.51 0.035 78); --border: oklch(0.875 0.035 80); --input: oklch(0.875 0.035 80); --sidebar-border: oklch(0.875 0.035 80); --primary: oklch(0.58 0.1 70); --primary-foreground: oklch(0.98 0.008 85); --sidebar-primary: oklch(0.58 0.1 70); --ring: oklch(0.63 0.09 72); }
+.dark[data-look="sand"] { --foreground: oklch(0.91 0.018 82); --card-foreground: oklch(0.91 0.018 82); --popover-foreground: oklch(0.91 0.018 82); --secondary-foreground: oklch(0.91 0.018 82); --accent-foreground: oklch(0.91 0.018 82); --sidebar-foreground: oklch(0.91 0.018 82); --muted-foreground: oklch(0.71 0.022 78); --border: oklch(0.58 0.06 75 / 35%); --input: oklch(0.58 0.06 75 / 35%); --sidebar-border: oklch(0.58 0.06 75 / 35%); --primary: oklch(0.76 0.11 75); --primary-foreground: oklch(0.2 0.03 70); --sidebar-primary: oklch(0.76 0.11 75); --ring: oklch(0.7 0.1 75); }
+/* Lavanda — texto violeta suave, primária lavanda */
+:root:not(.dark)[data-look="lavender"] { --foreground: oklch(0.37 0.05 300); --card-foreground: oklch(0.37 0.05 300); --popover-foreground: oklch(0.37 0.05 300); --secondary-foreground: oklch(0.37 0.05 300); --accent-foreground: oklch(0.37 0.05 300); --sidebar-foreground: oklch(0.37 0.05 300); --muted-foreground: oklch(0.5 0.04 300); --border: oklch(0.88 0.045 300); --input: oklch(0.88 0.045 300); --sidebar-border: oklch(0.88 0.045 300); --primary: oklch(0.52 0.15 300); --primary-foreground: oklch(0.98 0.008 300); --sidebar-primary: oklch(0.52 0.15 300); --ring: oklch(0.6 0.13 300); }
+.dark[data-look="lavender"] { --foreground: oklch(0.91 0.025 300); --card-foreground: oklch(0.91 0.025 300); --popover-foreground: oklch(0.91 0.025 300); --secondary-foreground: oklch(0.91 0.025 300); --accent-foreground: oklch(0.91 0.025 300); --sidebar-foreground: oklch(0.91 0.025 300); --muted-foreground: oklch(0.71 0.03 300); --border: oklch(0.5 0.08 300 / 42%); --input: oklch(0.5 0.08 300 / 42%); --sidebar-border: oklch(0.5 0.08 300 / 42%); --primary: oklch(0.72 0.14 300); --primary-foreground: oklch(0.15 0.03 300); --sidebar-primary: oklch(0.72 0.14 300); --ring: oklch(0.66 0.13 300); }
+/* Ardósia — texto grafite-azulado, primária ardósia */
+:root:not(.dark)[data-look="slate"] { --foreground: oklch(0.35 0.022 255); --card-foreground: oklch(0.35 0.022 255); --popover-foreground: oklch(0.35 0.022 255); --secondary-foreground: oklch(0.35 0.022 255); --accent-foreground: oklch(0.35 0.022 255); --sidebar-foreground: oklch(0.35 0.022 255); --muted-foreground: oklch(0.49 0.02 255); --border: oklch(0.885 0.018 255); --input: oklch(0.885 0.018 255); --sidebar-border: oklch(0.885 0.018 255); --primary: oklch(0.46 0.06 255); --primary-foreground: oklch(0.97 0.005 255); --sidebar-primary: oklch(0.46 0.06 255); --ring: oklch(0.55 0.06 255); }
+.dark[data-look="slate"] { --foreground: oklch(0.92 0.012 255); --card-foreground: oklch(0.92 0.012 255); --popover-foreground: oklch(0.92 0.012 255); --secondary-foreground: oklch(0.92 0.012 255); --accent-foreground: oklch(0.92 0.012 255); --sidebar-foreground: oklch(0.92 0.012 255); --muted-foreground: oklch(0.72 0.016 255); --border: oklch(0.5 0.03 255 / 45%); --input: oklch(0.5 0.03 255 / 45%); --sidebar-border: oklch(0.5 0.03 255 / 45%); --primary: oklch(0.74 0.07 250); --primary-foreground: oklch(0.17 0.02 255); --sidebar-primary: oklch(0.74 0.07 250); --ring: oklch(0.68 0.07 250); }
+/* OLED claro — branco puro, texto preto, bordas finas (no escuro já é autêntico) */
+:root:not(.dark)[data-look="oled"] { --foreground: rgb(10, 10, 12); --card-foreground: rgb(10, 10, 12); --popover-foreground: rgb(10, 10, 12); --secondary-foreground: rgb(10, 10, 12); --accent-foreground: rgb(10, 10, 12); --sidebar-foreground: rgb(10, 10, 12); --muted-foreground: rgb(90, 90, 100); --secondary: rgb(242, 242, 245); --muted: rgb(242, 242, 245); --accent: rgb(242, 242, 245); --border: rgba(0, 0, 0, 0.14); --input: rgba(0, 0, 0, 0.14); --sidebar-border: rgba(0, 0, 0, 0.12); --primary: rgb(0, 122, 255); --primary-foreground: rgb(255, 255, 255); --sidebar-primary: rgb(0, 122, 255); --ring: rgb(0, 122, 255); }
+
+/* — Bordas com a cor do ambiente (escuros que usavam branco genérico) — */
+.dark[data-look="candy"] { --border: oklch(0.55 0.08 340 / 35%); --input: oklch(0.55 0.08 340 / 35%); --sidebar-border: oklch(0.55 0.08 340 / 35%); }
+.dark[data-look="coffee"] { --border: oklch(0.6 0.06 60 / 35%); --input: oklch(0.6 0.06 60 / 35%); --sidebar-border: oklch(0.6 0.06 60 / 35%); }
+.dark[data-look="carbon"] { --border: oklch(0.45 0.01 240 / 40%); --input: oklch(0.45 0.01 240 / 40%); --sidebar-border: oklch(0.45 0.01 240 / 40%); --muted-foreground: oklch(0.7 0.008 240); }
+
+/* — Néon CLARO com identidade própria (antes era quase cinzento neutro) — */
+:root:not(.dark)[data-look="neon"] { --foreground: oklch(0.3 0.045 335); --card-foreground: oklch(0.3 0.045 335); --popover-foreground: oklch(0.3 0.045 335); --secondary-foreground: oklch(0.3 0.045 335); --accent-foreground: oklch(0.3 0.045 335); --sidebar-foreground: oklch(0.3 0.045 335); --muted-foreground: oklch(0.46 0.05 330); --border: oklch(0.86 0.05 340); --input: oklch(0.86 0.05 340); --sidebar-border: oklch(0.86 0.05 340); }
+
+/* — Sombras e brilhos de assinatura (os cartões ganham a auréola do ambiente) — */
+:root:not(.dark)[data-look="neon"] [data-slot="card"] { box-shadow: 0 1px 10px rgb(255 20 147 / 0.09), 0 0 2px rgb(255 20 147 / 0.25); }
+.dark[data-look="neon"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(10 255 200 / 0.12), 0 0 24px rgb(255 20 147 / 0.1), 0 0 64px rgb(255 20 147 / 0.05); }
+.dark[data-look="cyberpunk"] [data-slot="card"] { box-shadow: 0 0 0 1px oklch(0.85 0.12 100 / 0.2), 0 0 20px oklch(0.86 0.18 100 / 0.09); }
+.dark[data-look="bling"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.18), 0 0 22px rgba(212, 175, 55, 0.09); }
+.dark[data-look="aurora"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(45, 220, 180, 0.14), 0 0 20px rgba(45, 220, 180, 0.08); }
+.dark[data-look="legacy"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(153, 153, 255, 0.25), 0 0 22px rgba(153, 153, 255, 0.12); }
+.dark[data-look="moon"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(0, 188, 194, 0.15), 0 0 18px rgba(0, 188, 194, 0.07); }
+.dark[data-look="obsidian"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.15), 0 0 16px rgba(212, 175, 55, 0.06); }
+.dark[data-look="tomyris"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(232, 75, 145, 0.16), 0 0 18px rgba(232, 75, 145, 0.07); }
+.dark[data-look="dusk"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(167, 105, 220, 0.16), 0 0 18px rgba(167, 105, 220, 0.07); }
+.dark[data-look="ember"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(217, 130, 60, 0.18), 0 0 18px rgba(217, 130, 60, 0.08); }
+.dark[data-look="sakura"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(225, 95, 145, 0.15), 0 0 18px rgba(225, 95, 145, 0.06); }
+.dark[data-look="mocha"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(230, 150, 90, 0.15), 0 0 16px rgba(230, 150, 90, 0.06); }
+.dark[data-look="matcha"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(140, 200, 100, 0.15), 0 0 16px rgba(140, 200, 100, 0.06); }
+.dark[data-look="sandstone"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(205, 108, 70, 0.16), 0 0 16px rgba(205, 108, 70, 0.06); }
+
+/* — Glass: cartões translúcidos com desfoque (a promessa do ambiente) — */
+:root:not(.dark)[data-look="glass"] [data-slot="card"] { background-color: rgb(255 255 255 / 0.65); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.dark[data-look="glass"] [data-slot="card"] { background-color: rgb(30 32 40 / 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+:root:not(.dark)[data-look="glass-dark"] [data-slot="card"] { background-color: rgb(255 255 255 / 0.6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.dark[data-look="glass-dark"] [data-slot="card"] { background-color: rgb(28 27 38 / 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.18), 0 0 20px rgba(99, 102, 241, 0.08); }
+/* ═══ fim: [LOOK-IDENTITY-V282] ══════════════════════════════════════════════ */
+
+
+
+/* ═══ v2.83.0: Camada de cartões dos ambientes — [LOOK-CARDS-V283] ═══════
+
+   Requisito: os ambientes DEVEM aplicar-se nas cartões e no modo escuro.
+   Raiz: os looks escuros originais punham --card = --background (cartões
+   invisíveis na página). Aqui, cada ambiente ganha uma camada de superfície
+   própria (cartões + popovers/dropdowns/selects + diálogos) e uma sombra de
+   assinatura NOS DOIS MODOS, com a matiz de identidade --look-hue.
+   As paletas escuras autênticas ficam intactas (regras claras = :not(.dark)). */
+
+/* — Diálogos e sheets usam a camada de elevação SÓLIDA (popover) — os cartões
+   de glass ficam translúcidos, mas um diálogo tem de manter o texto legível — */
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"] { background-color: var(--popover); }
+
+/* classic — camada de cartões com a matiz do ambiente */
+:root:not([data-look]):not(.dark) { --look-hue: rgb(220, 38, 38); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 78%, white), var(--look-hue) 3%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 78%, white), var(--look-hue) 3%); }
+.dark:not([data-look]) { --look-hue: rgb(220, 38, 38); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 90%, white), var(--look-hue) 3%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 90%, white), var(--look-hue) 3%); }
+:root:not([data-look]):not(.dark) [data-slot="card"] { box-shadow: 0 1px 2px rgb(220 38 38 / 0.08), 0 4px 16px rgb(220 38 38 / 0.06); }
+.dark:not([data-look]) [data-slot="card"] { box-shadow: 0 0 0 1px rgb(220 38 38 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(220 38 38 / 0.07); }
+
+/* cream — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="cream"] { --look-hue: rgb(180, 140, 80); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="cream"] { --look-hue: rgb(180, 140, 80); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="cream"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(180 140 80 / 0.08), 0 4px 16px rgb(180 140 80 / 0.06); }
+.dark[data-look="cream"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(180 140 80 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(180 140 80 / 0.07); }
+
+/* forest — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="forest"] { --look-hue: rgb(34, 120, 70); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="forest"] { --look-hue: rgb(34, 120, 70); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="forest"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(34 120 70 / 0.08), 0 4px 16px rgb(34 120 70 / 0.06); }
+.dark[data-look="forest"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(34 120 70 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(34 120 70 / 0.07); }
+
+/* cherry — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="cherry"] { --look-hue: rgb(200, 30, 45); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="cherry"] { --look-hue: rgb(200, 30, 45); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="cherry"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(200 30 45 / 0.08), 0 4px 16px rgb(200 30 45 / 0.06); }
+.dark[data-look="cherry"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(200 30 45 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(200 30 45 / 0.07); }
+
+/* cyberpunk — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="cyberpunk"] { --look-hue: rgb(245, 197, 24); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 74%, white), var(--look-hue) 4%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 74%, white), var(--look-hue) 4%); }
+.dark[data-look="cyberpunk"] { --look-hue: rgb(245, 197, 24); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 90%, white), var(--look-hue) 4%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 90%, white), var(--look-hue) 4%); }
+:root:not(.dark)[data-look="cyberpunk"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(245 197 24 / 0.08), 0 4px 16px rgb(245 197 24 / 0.06); }
+.dark[data-look="cyberpunk"] [data-slot="card"] { box-shadow: 0 0 0 1px oklch(0.85 0.12 100 / 0.2), 0 0 20px oklch(0.86 0.18 100 / 0.09); }
+
+/* candy — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="candy"] { --look-hue: rgb(236, 72, 153); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="candy"] { --look-hue: rgb(236, 72, 153); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="candy"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(236 72 153 / 0.08), 0 4px 16px rgb(236 72 153 / 0.06); }
+.dark[data-look="candy"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(236 72 153 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(236 72 153 / 0.07); }
+
+/* coffee — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="coffee"] { --look-hue: rgb(160, 110, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="coffee"] { --look-hue: rgb(160, 110, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="coffee"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(160 110 60 / 0.08), 0 4px 16px rgb(160 110 60 / 0.06); }
+.dark[data-look="coffee"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(160 110 60 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(160 110 60 / 0.07); }
+
+/* sand — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="sand"] { --look-hue: rgb(202, 138, 90); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="sand"] { --look-hue: rgb(202, 138, 90); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="sand"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(202 138 90 / 0.08), 0 4px 16px rgb(202 138 90 / 0.06); }
+.dark[data-look="sand"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(202 138 90 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(202 138 90 / 0.07); }
+
+/* lavender — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="lavender"] { --look-hue: rgb(150, 100, 220); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="lavender"] { --look-hue: rgb(150, 100, 220); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="lavender"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(150 100 220 / 0.08), 0 4px 16px rgb(150 100 220 / 0.06); }
+.dark[data-look="lavender"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(150 100 220 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(150 100 220 / 0.07); }
+
+/* slate — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="slate"] { --look-hue: rgb(100, 116, 160); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="slate"] { --look-hue: rgb(100, 116, 160); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="slate"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(100 116 160 / 0.08), 0 4px 16px rgb(100 116 160 / 0.06); }
+.dark[data-look="slate"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(100 116 160 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(100 116 160 / 0.07); }
+
+/* xcoder — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="xcoder"] { --look-hue: rgb(99, 102, 241); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="xcoder"] { --look-hue: rgb(99, 102, 241); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="xcoder"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(99 102 241 / 0.08), 0 4px 16px rgb(99 102 241 / 0.06); }
+.dark[data-look="xcoder"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(99 102 241 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(99 102 241 / 0.07); }
+
+/* aurora — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="aurora"] { --look-hue: rgb(45, 220, 180); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="aurora"] { --look-hue: rgb(45, 220, 180); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="aurora"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(45 220 180 / 0.08), 0 4px 16px rgb(45 220 180 / 0.06); }
+.dark[data-look="aurora"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(45, 220, 180, 0.14), 0 0 20px rgba(45, 220, 180, 0.08); }
+
+/* nord — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="nord"] { --look-hue: rgb(136, 192, 208); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="nord"] { --look-hue: rgb(136, 192, 208); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="nord"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(136 192 208 / 0.08), 0 4px 16px rgb(136 192 208 / 0.06); }
+.dark[data-look="nord"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(136 192 208 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(136 192 208 / 0.07); }
+
+/* matcha — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="matcha"] { --look-hue: rgb(140, 200, 100); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="matcha"] { --look-hue: rgb(140, 200, 100); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="matcha"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(140 200 100 / 0.08), 0 4px 16px rgb(140 200 100 / 0.06); }
+.dark[data-look="matcha"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(140, 200, 100, 0.15), 0 0 16px rgba(140, 200, 100, 0.06); }
+
+/* mocha — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="mocha"] { --look-hue: rgb(230, 150, 90); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="mocha"] { --look-hue: rgb(230, 150, 90); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="mocha"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(230 150 90 / 0.08), 0 4px 16px rgb(230 150 90 / 0.06); }
+.dark[data-look="mocha"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(230, 150, 90, 0.15), 0 0 16px rgba(230, 150, 90, 0.06); }
+
+/* sakura — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="sakura"] { --look-hue: rgb(225, 95, 145); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="sakura"] { --look-hue: rgb(225, 95, 145); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="sakura"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(225 95 145 / 0.08), 0 4px 16px rgb(225 95 145 / 0.06); }
+.dark[data-look="sakura"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(225, 95, 145, 0.15), 0 0 18px rgba(225, 95, 145, 0.06); }
+
+/* oled — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="oled"] { --look-hue: rgb(0, 122, 255); --card: rgb(255, 255, 255); --popover: rgb(255, 255, 255); }
+.dark[data-look="oled"] { --look-hue: rgb(0, 122, 255); --card: rgb(0, 0, 0); --popover: rgb(0, 0, 0); }
+:root:not(.dark)[data-look="oled"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(0 122 255 / 0.08), 0 4px 16px rgb(0 122 255 / 0.06); }
+.dark[data-look="oled"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(0 122 255 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(0 122 255 / 0.07); }
+
+/* ocean — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="ocean"] { --look-hue: rgb(51, 153, 255); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="ocean"] { --look-hue: rgb(51, 153, 255); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="ocean"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(51 153 255 / 0.08), 0 4px 16px rgb(51 153 255 / 0.06); }
+.dark[data-look="ocean"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(51 153 255 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(51 153 255 / 0.07); }
+
+/* neon — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="neon"] { --look-hue: rgb(255, 20, 147); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="neon"] { --look-hue: rgb(255, 20, 147); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 92%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 92%, white), var(--look-hue) 5%); }
+:root:not(.dark)[data-look="neon"] [data-slot="card"] { box-shadow: 0 1px 10px rgb(255 20 147 / 0.09), 0 0 2px rgb(255 20 147 / 0.25); }
+.dark[data-look="neon"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(10 255 200 / 0.12), 0 0 24px rgb(255 20 147 / 0.1), 0 0 64px rgb(255 20 147 / 0.05); }
+
+/* sunset — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="sunset"] { --look-hue: rgb(234, 88, 12); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="sunset"] { --look-hue: rgb(234, 88, 12); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="sunset"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(234 88 12 / 0.08), 0 4px 16px rgb(234 88 12 / 0.06); }
+.dark[data-look="sunset"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(234 88 12 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(234 88 12 / 0.07); }
+
+/* mint — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="mint"] { --look-hue: rgb(16, 185, 129); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="mint"] { --look-hue: rgb(16, 185, 129); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="mint"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(16 185 129 / 0.08), 0 4px 16px rgb(16 185 129 / 0.06); }
+.dark[data-look="mint"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(16 185 129 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(16 185 129 / 0.07); }
+
+/* dark — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="dark"] { --look-hue: rgb(66, 133, 244); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="dark"] { --look-hue: rgb(66, 133, 244); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="dark"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(66 133 244 / 0.08), 0 4px 16px rgb(66 133 244 / 0.06); }
+.dark[data-look="dark"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(66 133 244 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(66 133 244 / 0.07); }
+
+/* light — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="light"] { --look-hue: rgb(100, 116, 139); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="light"] { --look-hue: rgb(100, 116, 139); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="light"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(100 116 139 / 0.08), 0 4px 16px rgb(100 116 139 / 0.06); }
+.dark[data-look="light"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(100 116 139 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(100 116 139 / 0.07); }
+
+/* glass — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="glass"] { --look-hue: rgb(99, 102, 241); --card: rgba(255, 255, 255, 0.72); --popover: rgba(255, 255, 255, 0.94); }
+.dark[data-look="glass"] { --look-hue: rgb(99, 102, 241); --card: rgba(28, 30, 38, 0.6); --popover: rgba(28, 30, 38, 0.94); }
+:root:not(.dark)[data-look="glass"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(99 102 241 / 0.08), 0 4px 16px rgb(99 102 241 / 0.06); }
+.dark[data-look="glass"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(99 102 241 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(99 102 241 / 0.07); }
+
+/* glass-dark — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="glass-dark"] { --look-hue: rgb(129, 140, 248); --card: rgba(255, 255, 255, 0.66); --popover: rgba(255, 255, 255, 0.94); }
+.dark[data-look="glass-dark"] { --look-hue: rgb(129, 140, 248); --card: rgba(26, 25, 35, 0.62); --popover: rgba(26, 25, 35, 0.94); }
+:root:not(.dark)[data-look="glass-dark"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(129 140 248 / 0.08), 0 4px 16px rgb(129 140 248 / 0.06); }
+.dark[data-look="glass-dark"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.18), 0 0 20px rgba(99, 102, 241, 0.08); }
+
+/* bump — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="bump"] { --look-hue: rgb(235, 80, 100); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="bump"] { --look-hue: rgb(235, 80, 100); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="bump"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(235 80 100 / 0.08), 0 4px 16px rgb(235 80 100 / 0.06); }
+.dark[data-look="bump"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(235 80 100 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(235 80 100 / 0.07); }
+
+/* bling — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="bling"] { --look-hue: rgb(212, 175, 55); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="bling"] { --look-hue: rgb(212, 175, 55); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="bling"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(212 175 55 / 0.08), 0 4px 16px rgb(212 175 55 / 0.06); }
+.dark[data-look="bling"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.18), 0 0 22px rgba(212, 175, 55, 0.09); }
+
+/* moon — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="moon"] { --look-hue: rgb(0, 188, 194); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="moon"] { --look-hue: rgb(0, 188, 194); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="moon"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(0 188 194 / 0.08), 0 4px 16px rgb(0 188 194 / 0.06); }
+.dark[data-look="moon"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(0, 188, 194, 0.15), 0 0 18px rgba(0, 188, 194, 0.07); }
+
+/* atticus — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="atticus"] { --look-hue: rgb(190, 160, 110); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="atticus"] { --look-hue: rgb(190, 160, 110); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="atticus"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(190 160 110 / 0.08), 0 4px 16px rgb(190 160 110 / 0.06); }
+.dark[data-look="atticus"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(190 160 110 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(190 160 110 / 0.07); }
+
+/* tomyris — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="tomyris"] { --look-hue: rgb(232, 75, 145); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="tomyris"] { --look-hue: rgb(232, 75, 145); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="tomyris"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(232 75 145 / 0.08), 0 4px 16px rgb(232 75 145 / 0.06); }
+.dark[data-look="tomyris"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(232, 75, 145, 0.16), 0 0 18px rgba(232, 75, 145, 0.07); }
+
+/* menes — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="menes"] { --look-hue: rgb(200, 160, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="menes"] { --look-hue: rgb(200, 160, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="menes"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(200 160 60 / 0.08), 0 4px 16px rgb(200 160 60 / 0.06); }
+.dark[data-look="menes"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(200 160 60 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(200 160 60 / 0.07); }
+
+/* obsidian — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="obsidian"] { --look-hue: rgb(212, 175, 55); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="obsidian"] { --look-hue: rgb(212, 175, 55); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="obsidian"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(212 175 55 / 0.08), 0 4px 16px rgb(212 175 55 / 0.06); }
+.dark[data-look="obsidian"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.15), 0 0 16px rgba(212, 175, 55, 0.06); }
+
+/* ember — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="ember"] { --look-hue: rgb(217, 130, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="ember"] { --look-hue: rgb(217, 130, 60); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="ember"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(217 130 60 / 0.08), 0 4px 16px rgb(217 130 60 / 0.06); }
+.dark[data-look="ember"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(217, 130, 60, 0.18), 0 0 18px rgba(217, 130, 60, 0.08); }
+
+/* dusk — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="dusk"] { --look-hue: rgb(167, 105, 220); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="dusk"] { --look-hue: rgb(167, 105, 220); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="dusk"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(167 105 220 / 0.08), 0 4px 16px rgb(167 105 220 / 0.06); }
+.dark[data-look="dusk"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(167, 105, 220, 0.16), 0 0 18px rgba(167, 105, 220, 0.07); }
+
+/* carbon — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="carbon"] { --look-hue: rgb(110, 120, 135); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="carbon"] { --look-hue: rgb(110, 120, 135); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="carbon"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(110 120 135 / 0.08), 0 4px 16px rgb(110 120 135 / 0.06); }
+.dark[data-look="carbon"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(110 120 135 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(110 120 135 / 0.07); }
+
+/* sandstone — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="sandstone"] { --look-hue: rgb(205, 108, 70); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="sandstone"] { --look-hue: rgb(205, 108, 70); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="sandstone"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(205 108 70 / 0.08), 0 4px 16px rgb(205 108 70 / 0.06); }
+.dark[data-look="sandstone"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(205, 108, 70, 0.16), 0 0 16px rgba(205, 108, 70, 0.06); }
+
+/* blossom — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="blossom"] { --look-hue: rgb(230, 110, 150); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 72%, white), var(--look-hue) 5%); }
+.dark[data-look="blossom"] { --look-hue: rgb(230, 110, 150); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="blossom"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(230 110 150 / 0.08), 0 4px 16px rgb(230 110 150 / 0.06); }
+.dark[data-look="blossom"] [data-slot="card"] { box-shadow: 0 0 0 1px rgb(230 110 150 / 0.14), 0 8px 28px rgb(0 0 0 / 0.4), 0 0 16px rgb(230 110 150 / 0.07); }
+
+/* legacy — camada de cartões com a matiz do ambiente */
+:root:not(.dark)[data-look="legacy"] { --look-hue: rgb(153, 153, 255); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 70%, white), var(--look-hue) 6%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 70%, white), var(--look-hue) 6%); }
+.dark[data-look="legacy"] { --look-hue: rgb(153, 153, 255); --card: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); --popover: color-mix(in srgb, color-mix(in srgb, var(--background) 88%, white), var(--look-hue) 7%); }
+:root:not(.dark)[data-look="legacy"] [data-slot="card"] { box-shadow: 0 1px 2px rgb(153 153 255 / 0.08), 0 4px 16px rgb(153 153 255 / 0.06); }
+.dark[data-look="legacy"] [data-slot="card"] { box-shadow: 0 0 0 1px rgba(153, 153, 255, 0.25), 0 0 22px rgba(153, 153, 255, 0.12); }
+
+/* ═══ fim: [LOOK-CARDS-V283] ══════════════════════════════════════════════════ */
+
+/* ─── v2.111: MANUTENÇÃO + fundo flutuante — v2.163: a flutuação
+   decidiu ficar só na página de manutenção (bolhas) ─── */
+
+@keyframes carsai-rise {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  10% { opacity: 0.55; }
+  90% { opacity: 0.35; }
+  100% { transform: translateY(-52vh) scale(1.18); opacity: 0; }
+}
+.carsai-rise { animation: carsai-rise 16s linear infinite; will-change: transform, opacity; }
+
+@keyframes carsai-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+.carsai-wiggle { animation: carsai-wiggle 0.9s ease-in-out infinite; will-change: transform; }
+.group:hover .carsai-wiggle-hover { animation: carsai-wiggle 0.55s ease-in-out; }
+
+@keyframes carsai-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+.carsai-breathe { animation: carsai-breathe 3.4s ease-in-out infinite; will-change: transform; }
+
+/* ═════════════════════════════════════════════════════════════
+   v2.156 (CC) — ANIMAÇÕES PESADAS SÓ NO DESKTOP (regra nova:
+   «pode limitar animações pesadas para apenas desktop»)
+   Os loops INFINITOS decorativos (bolhas a subir, flutuações, pulo,
+   giro lento, respiração) deixam de correr abaixo de 1024px — no
+   telemóvel ficam ESTÁTICOS (poupa bateria/GPU na app Android) e no
+   desktop continuam. Animações LEVES (entrada de página, reveal ao
+   rolar, micro-interações) correm em todo o lado, como sempre.
+   A marca deslizante (marquee) no mobile vira fila COM ROLAGEM —
+   nenhum logótipo se perde sem o loop.
+   ═════════════════════════════════════════════════════════════ */
+@media (max-width: 1023.98px) {
+  .carsai-rise, .carsai-breathe, .carsai-wiggle {
+    animation: none !important;
+  }
+  [data-marquee] { overflow-x: auto !important; mask-image: none !important; -webkit-mask-image: none !important; }
+  [data-marquee] > [style*="carsai-marquee"] { animation: none !important; }
+}
+
+/* ═════════════════════════════════════════════════════════════
+   v2.163 (EF) — FUNDO «FLUIDO» PREMIUM (substitui o three.js)
+   100% CSS, zero bytes de JS: três manchas de gradiente radial da
+   marca + grão fino (textura à la Linear/Vercel). SEM filter:blur —
+   a suavidade vem do próprio gradiente radial (barato na GPU).
+   • Drift MUITO lento SÓ em ≥1024px (transform — compositado).
+   • Mobile, html.lite e prefers-reduced-motion: manchas ESTÁTICAS
+     (banhos de cor fixos — continuam premium sem qualquer custo).
+   ═════════════════════════════════════════════════════════════ */
+.carsai-fluid {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.carsai-fluid-blob {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+/* tone='ember' — laranja/rosa sobre fundo escuro (herói) */
+.carsai-fluid-ember .carsai-fluid-a {
+  width: 42rem; height: 42rem; left: -12%; top: -22%;
+  background: radial-gradient(circle at 38% 38%, rgba(249, 115, 22, 0.42), transparent 66%);
+}
+.carsai-fluid-ember .carsai-fluid-b {
+  width: 36rem; height: 36rem; right: -14%; top: 6%;
+  background: radial-gradient(circle at 60% 42%, rgba(244, 63, 94, 0.34), transparent 66%);
+}
+.carsai-fluid-ember .carsai-fluid-c {
+  width: 34rem; height: 34rem; left: 20%; bottom: -30%;
+  background: radial-gradient(circle at 50% 50%, rgba(225, 29, 72, 0.26), transparent 68%);
+}
+/* tone='light' — lavagens suaves da marca para fundos claros */
+.carsai-fluid-light .carsai-fluid-a {
+  width: 40rem; height: 40rem; left: -10%; top: -24%;
+  background: radial-gradient(circle at 40% 40%, rgba(249, 115, 22, 0.16), transparent 66%);
+}
+.carsai-fluid-light .carsai-fluid-b {
+  width: 36rem; height: 36rem; right: -12%; top: 4%;
+  background: radial-gradient(circle at 60% 42%, rgba(244, 63, 94, 0.12), transparent 66%);
+}
+.carsai-fluid-light .carsai-fluid-c {
+  width: 32rem; height: 32rem; left: 24%; bottom: -28%;
+  background: radial-gradient(circle at 50% 50%, rgba(13, 148, 136, 0.10), transparent 68%);
+}
+/* grão fino por cima (textura premium; opacidade baixa para não sujar) */
+.carsai-fluid-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes carsai-fluid-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(7%, 5%, 0) scale(1.09); }
+}
+@keyframes carsai-fluid-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(-6%, 8%, 0) scale(1); }
+}
+@keyframes carsai-fluid-drift-c {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(5%, -6%, 0) scale(1.12); }
+}
+@media (min-width: 1024px) {
+  .carsai-fluid-ember .carsai-fluid-a, .carsai-fluid-light .carsai-fluid-a { animation: carsai-fluid-drift-a 28s ease-in-out infinite alternate; }
+  .carsai-fluid-ember .carsai-fluid-b, .carsai-fluid-light .carsai-fluid-b { animation: carsai-fluid-drift-b 34s ease-in-out infinite alternate; }
+  .carsai-fluid-ember .carsai-fluid-c, .carsai-fluid-light .carsai-fluid-c { animation: carsai-fluid-drift-c 40s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carsai-fluid-blob { animation: none !important; }
+}
+html.lite .carsai-fluid-blob { animation: none !important; }
+
+/* ═══ v2.112.0: Herói em ECRÃ INTEIRO + aulas texto/HTML responsivas ═══════
+   Requisito: «hero deve ser do tipo página inteira (cobrindo a tela
+   inteira, em todos dispositivos)» — 100svh quando o navegador suporta
+   (correto em telemóveis com chrome dinâmico), 100vh como fallback.          */
+.carsai-hero-full { min-height: 100vh; }
+@supports (min-height: 100svh) { .carsai-hero-full { min-height: 100svh; } }
+
+/* v2.112: aulas do tipo texto/HTML SEMPRE responsivas (regra: «não têm
+   responsividade»). O .rich-html já limitava tabelas/imagens; faltava o
+   conteúdo COLADO de outras fontes com larguras fixas inline, os embeds de
+   vídeo do Quill (width/height fixos — ficavam distorcidos/no telémóvel) e
+   código comprido. !important vence estilos inline; aspect-ratio 16:9 dá
+   embeds proporcionais em qualquer largura. */
+.rich-html [style*="width"] { max-width: 100% !important; }
+.rich-html img[width], .rich-html img[height] { height: auto; }
+.rich-html iframe { width: 100% !important; max-width: 100%; aspect-ratio: 16 / 9; height: auto !important; border: 0; border-radius: 0.75rem; }
+.rich-html video { width: 100%; height: auto; }
+.rich-html pre { max-width: 100%; white-space: pre-wrap; word-break: break-word; }
+.rich-html code { word-break: break-word; }
+.rich-html ul, .rich-html ol { padding-inline-start: clamp(1.1rem, 5vw, 2.5rem); }
+.rich-html h1, .rich-html h2, .rich-html h3, .rich-html h4, .rich-html p { overflow-wrap: break-word; }
+
+/* ═══ v2.137: TABELAS DE AULAS HTML 100% CONTIDAS (regra: «aulas do tipo HTML
+   quebram a responsividade, principalmente as tabelas») ═══
+   O .table-wrap já rola horizontalmente, mas células que COLAM texto
+   (white-space: nowrap) e larguras mínimas inline (min-width colado do
+   Word/Notion) iam PARA ALÉM do próprio embrulho. No pequeno ecrã o texto
+   quebra, larguras fixas de atributo/style cedem ao max-width e nada força
+   o layout da página. */
+.rich-html .table-wrap { width: 100%; }
+@media (max-width: 640px) {
+  .rich-html td, .rich-html th { white-space: normal !important; word-break: break-word; vertical-align: top; }
+  .rich-html [style*="min-width"] { min-width: 0 !important; }
+  .rich-html table[width], .rich-html table[style*="width"] { width: auto !important; max-width: 100% !important; }
+}
+
+/* ═══ v2.113.0: ANÚNCIOS 100% RESPONSIVOS (JS, GIF, vídeo, imagem, HTML) ═══
+   Requisito: «melhore a renderização e responsividade de anúncios
+   (principalmente de JavaScript ou GIF, videos e imagens)». Todo o conteúdo
+   injectado dentro dos slots fica preso ao ecrã: nada de larguras fixas,
+   iframes proporcionais, imagens que escalam sem distorcer.                 */
+.carsai-ad-host { width: 100%; max-width: 100%; overflow-wrap: break-word; }
+.carsai-ad-host img, .carsai-ad-host video, .carsai-ad-host iframe,
+.carsai-ad-host canvas, .carsai-ad-host svg, .carsai-ad-host embed, .carsai-ad-host object {
+  max-width: 100% !important; height: auto;
+}
+.carsai-ad-host [style*="width"] { max-width: 100% !important; }
+.carsai-ad-host iframe { width: 100% !important; aspect-ratio: 16 / 9; height: auto !important; border: 0; border-radius: 0.5rem; }
+.carsai-ad-host table { max-width: 100%; overflow-x: auto; display: block; }
+
+.carsai-ad-html { width: 100%; max-width: 100%; overflow-wrap: break-word; }
+.carsai-ad-html img, .carsai-ad-html video {
+  max-width: 100% !important; height: auto; border-radius: 0.5rem;
+}
+.carsai-ad-html iframe {
+  width: 100% !important; max-width: 100%; aspect-ratio: 16 / 9;
+  height: auto !important; border: 0; border-radius: 0.5rem;
+}
+.carsai-ad-html [style*="width"] { max-width: 100% !important; }
+.carsai-ad-html table { max-width: 100%; }
+.carsai-ad-html .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* ═══ v2.119.0: RESPONSIVIDADE GLOBAL — todas as páginas ═════════════════
+   Requisito: «melhore a responsividade em todas páginas, todos
+   selectors, badges, botões, cards, dialogs, janelas de ads, etc.».
+   Camada de defesa: nada estica a página para os lados (decoração com
+   blur/larguras fixas incluída), palavras compridas (emails, URLs, nomes
+   colados) quebram em vez de abrirem scroll horizontal, gráficos Recharts
+   e embeds ficam presos ao ecrã e dialogs/selects compactam no telemóvel. */
+html, body { overflow-x: clip; }
+body { overflow-wrap: break-word; }
+img, video, iframe, embed, object, canvas, svg { max-width: 100%; }
+.recharts-wrapper, .recharts-surface, .recharts-responsive-container { max-width: 100%; }
+
+/* badges compridos nunca abrem linhas/cartões (mantêm 1 linha e cortam) */
+[data-slot="badge"] { max-width: 100%; min-width: 0; }
+
+/* botões: texto comprido quebra em vez de estourar o cartão/toolbar */
+[data-slot="button"] { max-width: 100%; }
+[data-slot="button"] span { overflow-wrap: anywhere; }
+
+/* selects e triggers: valor comprido corta (o popup completo continua legível) */
+[data-slot="select-trigger"] { max-width: 100%; }
+
+/* em ecrãs pequenos: dialogs e janelas de ads mais compactos (padding/radius)
+   e rodapés de botões quebram para 2 linhas em vez de transbordar */
+@media (max-width: 480px) {
+  [data-slot="dialog-content"] { padding: 1.1rem; gap: 0.85rem; border-radius: 0.8rem; }
+  [data-slot="dialog-footer"],
+  [data-slot="alert-dialog-footer"] { flex-wrap: wrap; }
+  .ad-slot { padding: 0.85rem; border-radius: 0.8rem; }
+}
+
+/* ─── v2.158 (DI): MODO LEVE — html.lite ──────────────────────────────────
+   Interruptor nas definições de aparência. Desliga transições/animações
+   (inclusive a cena three.js, gated no código) para o telemóvel ficar fluido
+   em redes lentas. Loaders (spinners) continuam a girar — progresso visível. */
+html.lite *, html.lite *::before, html.lite *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html.lite .animate-spin {
+  animation-duration: 1s !important;
+  animation-iteration-count: infinite !important;
+}
+
+/* ─── v2.161 (DW): ALVOS DE TOQUE ≥ 44px em ecrãs de toque ─────────────────
+   Directiva do dono («melhore design, responsividade e botões»). No telemóvel
+   (Android/iOS, pointer: coarse) botões, campos e selectores passam a ter
+   altura mínima de 2.75rem (44px — guideline Android/iOS de alvo táctil);
+   no desktop NADA muda (o rato não precisa). Switches só ganham área de
+   acerto via um pseudo-elemento transparente maior. Sem risco de layout:
+   só define ALTURA MÍNIMA, nunca largura nem posição. */
+@media (pointer: coarse) {
+  [data-slot="button"] { min-height: 2.75rem; }
+  [data-slot="input"],
+  [data-slot="select-trigger"],
+  [data-slot="textarea"] { min-height: 2.75rem; }
+  [data-slot="switch"] { position: relative; }
+  [data-slot="switch"]::after { content: ""; position: absolute; inset: -10px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v2.173 (EQ) — CAMADA DE DESIGN «CARSAI ACADEMY»
+   Redesign institucional premium: linguagem única da plataforma.
+   • Institucional/académico: serifa de display, eyebrows em versalete,
+     réguas finas, numeração de secções, superfícies de papel;
+   • Tecnológico: grelha «blueprint» discreta, halos da marca, números
+     tabulares, painéis com borda de gradiente hairline.
+   Tudo em CSS puro (0 JS) e desligado com prefers-reduced-motion.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Tipografia institucional («Papel & Coral» — serifa do dispositivo) ─ */
+/* Título de display — serifa editorial: pilha do dispositivo primeiro
+   (a página abre sempre, zero fontes remotas), Lora/Merriweather do
+   bundle como refinamento quando instaladas pelo seletor de fontes. */
+.carsai-display {
+  font-family: var(--font-editor-custom, Georgia, 'Iowan Old Style', 'Lora', 'Merriweather', serif);
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+/* Kicker institucional — versalete espaçado com a BARRA coral sólida
+   (assinatura do fio editorial aprovado) */
+.carsai-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
-.eyebrow::before, .carsai-eyebrow::before {
+.carsai-eyebrow::before {
   content: "";
-  width: 1.15rem;
+  width: 2.1rem;
   height: 3px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--primary);
-  flex: none;
+}
+/* Régua académica — o FIO editorial: hairline com segmento coral */
+.carsai-rule {
+  height: 1px;
+  width: 100%;
+  max-width: 4.5rem;
+  background: var(--primary);
+  border: 0;
 }
 
-/* números-herói em serif */
-.carsai-figure, .stat-num {
-  font-family: var(--font-display-stack);
-  font-weight: 700;
+/* ── Números tabulares (estatísticas, rankings, dashboards) — serifa ── */
+.carsai-stat-num {
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.ink-band .carsai-figure, .ink-band .stat-num { color: var(--primary); }
-
-.carsai-h1-hero {
-  font-family: var(--font-display-stack);
-  font-size: clamp(2.3rem, 1.2rem + 4.6vw, 4.2rem);
-  line-height: 1.04;
-  letter-spacing: -0.03em;
-  font-weight: 700;
-}
-.carsai-h2 {
-  font-family: var(--font-display-stack);
-  font-size: clamp(1.55rem, 1.1rem + 1.6vw, 2.2rem);
-  line-height: 1.14;
-  letter-spacing: -0.02em;
-  font-weight: 700;
 }
 
-/* grifo: marcador vermelho sob a palavra */
-.marker {
-  background-image: linear-gradient(var(--primary), var(--primary));
-  background-repeat: no-repeat;
-  background-size: 100% 0.16em;
-  background-position: 0 92%;
-  border-radius: 2px;
-}
-
-/* sublinhado varrido (links de navegação/texto) */
-.carsai-underline {
-  background-image: linear-gradient(var(--primary), var(--primary));
-  background-size: 0% 2px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size 0.28s var(--ease);
-  padding-bottom: 2px;
-}
-.carsai-underline:hover, .carsai-underline[data-active="true"] { background-size: 100% 2px; }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   RITMO DE PÁGINA
-   ═══════════════════════════════════════════════════════════════════════════ */
-.carsai-section { padding: clamp(3.5rem, 6vw, 6rem) 0; }
-.carsai-section-tight { padding: clamp(2.2rem, 4vw, 3.5rem) 0; }
-.carsai-mt { margin-top: clamp(2rem, 4vw, 3.25rem); }
-
-.carsai-page-in { animation: page-in 0.5s var(--ease) both; }
-@keyframes page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-
-.carsai-rise { animation: rise 0.55s var(--ease) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
-
-.carsai-pop { animation: pop 0.4s var(--ease) both; }
-@keyframes pop { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
-
-.carsai-press { transition: transform 0.16s var(--ease); }
-@media (hover: hover) and (pointer: fine) {
-  .carsai-press:active, .carsai-press-sm:active { transform: scale(0.972); }
-}
-.carsai-press-sm { transition: transform 0.16s var(--ease); }
-.carsai-breathe { animation: breathe 5.5s ease-in-out infinite; }
-@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
-.carsai-wiggle { animation: wiggle 0.5s var(--ease); }
-@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .carsai-page-in, .carsai-rise, .carsai-pop, .carsai-breathe, .carsai-wiggle { animation: none; }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   SUPERFÍCIES — papel, arco, selo
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* cartão de papel padrão (usado em toda a plataforma) */
-.paper-card, .carsai-surface {
-  background: var(--card);
-  color: var(--card-foreground);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-card);
-  position: relative;
-}
-
-/* assinatura de hover: SELO (barra vermelha curta à esquerda, como carimbo) */
-.carsai-surface::before {
-  content: "";
+/* ── Grelha «blueprint» (herói/CTA — visual tecnológico) ──────────────── */
+.carsai-blueprint {
   position: absolute;
-  left: -1px;
-  top: 1.15rem;
-  bottom: 1.15rem;
-  width: 3.5px;
-  border-radius: 0 999px 999px 0;
-  background: var(--primary);
-  transform: scaleY(0);
-  transform-origin: center;
-  transition: transform 0.26s var(--ease);
-  z-index: 1;
+  inset: 0;
   pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 30%, transparent 75%);
+          mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 30%, transparent 75%);
 }
-@media (hover: hover) and (pointer: fine) {
-  .carsai-surface:hover::before { transform: scaleY(1); }
-  .carsai-surface:hover, .carsai-surface-hover:hover { border-color: color-mix(in oklab, var(--primary) 30%, var(--border)); }
-  .carsai-surface-hover:hover, .carsai-card-lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+.dark .carsai-blueprint {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
 }
-.carsai-surface-hover { transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease), border-color 0.24s var(--ease); }
-.carsai-card-lift { transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease); }
-
-/* o antigo glow morre: foco limpo em vermelho */
-.carsai-card-glow { transition: box-shadow 0.24s var(--ease), border-color 0.24s var(--ease); }
-@media (hover: hover) and (pointer: fine) {
-  .carsai-card-glow:hover { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--primary) 38%, transparent), var(--shadow-lift); }
-}
-
-/* painel elevado de papel */
-.carsai-panel {
-  background: var(--card);
-  color: var(--card-foreground);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) + 4px);
-  box-shadow: var(--shadow-lift);
-}
-
-/* BANDA DE TINTA — sempre escura nos dois modos, texto creme EXPLÍCITO */
-.ink-band, .carsai-panel-ink, .carsai-strip {
-  background: var(--ink);
-  color: var(--ink-text);
-  border: 1px solid oklch(1 0 0 / 9%);
-  border-radius: calc(var(--radius) + 4px);
-}
-.carsai-strip { border-radius: 0; border-left: 0; border-right: 0; }
-.ink-band a:not([class]), .carsai-strip a:not([class]) { color: var(--ink-text); text-decoration: underline; text-underline-offset: 3px; }
-
-/* ARCO — a assinatura geométrica: topo em portal */
-.arch-card {
-  border-radius: 999px 999px var(--radius) var(--radius);
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-card);
-}
-.arch-top { border-radius: 999px 999px 0 0; }
-.arch-frame { border-radius: 999px 999px var(--radius) var(--radius); overflow: hidden; position: relative; }
-
-/* SELO — carimbo circular da marca */
-.seal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-display-stack);
-  font-weight: 700;
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent);
-  user-select: none;
-}
-.seal-outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  border: 2px solid var(--primary);
-  color: var(--primary);
-  font-family: var(--font-display-stack);
-  font-weight: 700;
-  background: transparent;
-}
-
-/* pílulas/chips */
-.carsai-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--muted-foreground);
-  font-size: 0.78rem;
-  font-weight: 500;
-}
-.carsai-pill--dark {
-  border-color: oklch(1 0 0 / 16%);
-  background: oklch(1 0 0 / 7%);
-  color: var(--ink-text);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   CHROME PÚBLICO — herói, bandas, navegação, rodapé
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* herói: papel com GRAIN quente + arcos desenhados (nada de grelha de consola) */
-.carsai-hero {
-  position: relative;
+/* Halo da marca — brilho âmbar/rosa atrás do herói (substitui as manchas
+   antigas em secções claras; no herói escuro complementa o fluid) */
+.carsai-halo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background:
-    radial-gradient(58rem 30rem at 108% -12%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 62%),
-    radial-gradient(46rem 26rem at -14% 108%, color-mix(in oklab, var(--gold) 9%, transparent), transparent 60%),
-    var(--background);
+    radial-gradient(42rem 42rem at 12% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 62%),
+    radial-gradient(38rem 38rem at 92% 12%, color-mix(in srgb, #f43f5e 8%, transparent), transparent 60%);
 }
-.carsai-hero-full { min-height: calc(100svh - 4rem); display: flex; align-items: center; }
 
-/* rodapé: SEMPRE tinta (claro e escuro), texto creme, acentos vermelhos */
-.carsai-footer {
-  background: var(--ink);
-  color: var(--ink-muted);
+/* ── Painel editorial — superfície plana com FIO (hairline). Sem sombra
+      em repouso: a elevação é do hover (ver a camada de acentos). ─────── */
+.carsai-panel {
   position: relative;
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--card);
+  border: 1px solid var(--border);
 }
-.carsai-footer h2, .carsai-footer h3, .carsai-footer h4 { color: var(--ink-text); }
-.carsai-footer a { color: var(--ink-muted); transition: color 0.2s var(--ease); }
-.carsai-footer a:hover { color: var(--ink-text); }
+/* Painel escuro institucional — a banda de TINTA do editorial: superfície
+   de tinta fixa (rodapé/citação) com texto de papel, nos dois temas. */
+.carsai-panel-ink {
+  background: #211E1A;
+  color: #F2EDE4;
+  border: 1px solid #211E1A;
+  border-radius: calc(var(--radius) + 2px);
+}
+.carsai-panel-ink .carsai-eyebrow { color: #A69E90; }
+.carsai-panel-ink .carsai-eyebrow::before { background: var(--primary); }
 
-/* banda de números em tinta */
-.carsai-strip { border-top: 1px solid oklch(1 0 0 / 8%); border-bottom: 1px solid oklch(1 0 0 / 8%); }
+/* ── Ritmo de secção fluido (responsividade: padding escala com o ecrã) ─ */
+.carsai-section { padding-block: clamp(2.75rem, 6vw, 4.5rem); }
+.carsai-section-tight { padding-block: clamp(2rem, 4.5vw, 3.25rem); }
 
-/* item de navegação com ponto-vermelho activo (novo indicador da casa) */
-.carsai-navlink { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; }
+/* ── Nav do header: estado activo com sublinhado que cresce ───────────── */
+.carsai-navlink { position: relative; }
 .carsai-navlink::after {
   content: "";
   position: absolute;
-  left: 50%;
-  bottom: -0.55rem;
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.25rem;
+  height: 2px;
+  border-radius: 2px;
   background: var(--primary);
-  transform: translateX(-50%) scale(0);
-  transition: transform 0.24s var(--ease);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.22s ease;
 }
-.carsai-navlink:hover::after, .carsai-navlink[data-active="true"]::after { transform: translateX(-50%) scale(1); }
-
-/* carril horizontal com snap (aulas, trilhos) */
-.carsai-rail {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.carsai-rail::-webkit-scrollbar { display: none; }
-.carsai-rail > * { scroll-snap-align: start; flex: 0 0 auto; }
-
-/* marquee com máscara suave */
-.carsai-marquee { mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent); }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   TEXTURAS & AMBIENTE — grain de papel, arcos flutuantes (tudo decorativo,
-   pintado no próprio elemento; nunca mexe em layout/scroll/sticky)
-   ═══════════════════════════════════════════════════════════════════════════ */
-.carsai-texture-bg {
-  background-image:
-    radial-gradient(color-mix(in oklab, var(--foreground) 4.5%, transparent) 1px, transparent 1.4px);
-  background-size: 22px 22px;
+.carsai-navlink[data-active="true"]::after,
+.carsai-navlink:hover::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  .carsai-navlink::after { transition: none; }
 }
 
-.carsai-pattern-bg { position: relative; overflow: hidden; }
-.carsai-pattern-bg::after {
-  content: "";
-  position: absolute;
-  inset: -30% -20%;
-  background-image: radial-gradient(color-mix(in oklab, var(--primary) 6%, transparent) 1.4px, transparent 2px);
-  background-size: 30px 30px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* arcos flutuantes — herdam a tinta da área, opacidade calma */
-.carsai-swoosh {
-  position: absolute;
-  border-radius: 999px 999px 0 0;
-  border: 2px solid var(--primary);
-  background: transparent;
-  opacity: 0.13;
-  z-index: 0;
-  pointer-events: none;
-}
-.carsai-swoosh-2 { border-color: var(--gold); opacity: 0.12; }
-
-/* palco para composições visuais: nicho em arco sobre tinta */
-.carsai-stage {
-  background: linear-gradient(180deg, var(--ink-soft), var(--ink) 78%);
-  border: 1px solid oklch(1 0 0 / 10%);
-  border-radius: 999px 999px var(--radius) var(--radius);
-  box-shadow: var(--shadow-lift);
-}
-
-/* ambiente fluido (blobs antigos → formas de papel calmas) */
-.carsai-fluid { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-.carsai-fluid-blob, .carsai-fluid-ember, .carsai-fluid-light {
-  position: absolute;
-  border-radius: 999px 999px 999px 999px;
-  filter: blur(60px);
-  opacity: 0.1;
-  pointer-events: none;
-}
-.carsai-fluid-blob { background: var(--primary); }
-.carsai-fluid-ember { background: var(--gold); }
-.carsai-fluid-light { background: var(--foreground); opacity: 0.05; }
-.carsai-fluid-grain {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1.4px);
-  background-size: 20px 20px;
-  pointer-events: none;
-  opacity: 0.5;
-}
-
-/* relíquias de designs anteriores: extintas */
-.carsai-blueprint { display: none; }
-.carsai-halo { opacity: 0; }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   MONETIZAÇÃO (slots de anúncio — neutros, nunca estilizados demais)
-   ═══════════════════════════════════════════════════════════════════════════ */
-.ad-slot, .carsai-ad-host { overflow: hidden; }
-.carsai-ad-host { border-radius: var(--radius); }
-.carsai-ad-html { text-align: center; }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   EDITORES & CONTEÚDO RICO
-   ═══════════════════════════════════════════════════════════════════════════ */
-.carsai-quill .ql-toolbar {
-  border: 1px solid var(--border);
-  border-radius: var(--radius) var(--radius) 0 0;
-  background: var(--muted);
-}
-.carsai-quill .ql-container {
-  border: 1px solid var(--border);
-  border-top: 0;
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--card);
-  font-family: var(--font-app);
-}
-.carsai-quill .ql-editor { min-height: 10rem; color: var(--foreground); }
-.carsai-quill .ql-editor.ql-blank::before { color: var(--muted-foreground); font-style: normal; }
-
-.rich-content, .rich-html, .cb-md, .prose {
-  color: var(--foreground);
-  line-height: 1.75;
-  font-size: 0.95rem;
-}
-.rich-content h1, .rich-html h1, .cb-md h1, .prose h1,
-.rich-content h2, .rich-html h2, .cb-md h2, .prose h2,
-.rich-content h3, .rich-html h3, .cb-md h3, .prose h3 {
-  font-family: var(--font-display-stack);
-  letter-spacing: -0.015em;
-  color: var(--foreground);
-  margin: 1.6em 0 0.6em;
-  line-height: 1.2;
-}
-.rich-content h1, .rich-html h1, .cb-md h1, .prose h1 { font-size: 1.7rem; }
-.rich-content h2, .rich-html h2, .cb-md h2, .prose h2 { font-size: 1.4rem; }
-.rich-content h3, .rich-html h3, .cb-md h3, .prose h3 { font-size: 1.15rem; }
-.rich-content p, .rich-html p, .cb-md p, .prose p { margin: 0.8em 0; }
-.rich-content a, .rich-html a, .cb-md a, .prose a {
-  color: var(--primary);
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-}
-.rich-content ul, .rich-html ul, .cb-md ul, .prose ul,
-.rich-content ol, .rich-html ol, .cb-md ol, .prose ol { margin: 0.8em 0; padding-left: 1.4em; }
-.rich-content ul, .rich-html ul, .cb-md ul, .prose ul { list-style: disc; }
-.rich-content ol, .rich-html ol, .cb-md ol, .prose ol { list-style: decimal; }
-.rich-content li, .rich-html li, .cb-md li, .prose li { margin: 0.3em 0; }
-.rich-content blockquote, .rich-html blockquote, .cb-md blockquote, .prose blockquote {
-  border-left: 3px solid var(--primary);
-  padding: 0.4em 1em;
-  margin: 1.2em 0;
-  color: var(--muted-foreground);
-  font-style: italic;
-}
-.rich-content img, .rich-html img, .cb-md img, .prose img { border-radius: var(--radius); max-width: 100%; }
-.rich-content pre, .rich-html pre, .cb-md pre, .prose pre {
-  background: var(--ink);
-  color: var(--ink-text);
-  border-radius: var(--radius);
-  padding: 1rem 1.2rem;
-  overflow-x: auto;
-  font-size: 0.85rem;
-}
-.rich-content :not(pre) > code, .rich-html :not(pre) > code, .cb-md :not(pre) > code, .prose :not(pre) > code {
-  background: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.1em 0.4em;
-  font-size: 0.85em;
-}
-.rich-content table, .rich-html table, .cb-md table, .prose table { width: 100%; border-collapse: collapse; margin: 1.2em 0; }
-.rich-content th, .rich-html th, .cb-md th, .prose th { text-align: left; font-weight: 600; border-bottom: 2px solid var(--border); padding: 0.55rem 0.75rem; }
-.rich-content td, .rich-html td, .cb-md td, .prose td { border-bottom: 1px solid var(--border); padding: 0.55rem 0.75rem; }
-.rich-content hr, .rich-html hr, .cb-md hr, .prose hr { border: 0; border-top: 1px solid var(--border); margin: 1.6em 0; }
-
-.recharts-wrapper { font-family: var(--font-app); }
-.recharts-cartesian-axis-tick-value, .recharts-legend-item-text { fill: var(--muted-foreground); }
-
-.doc-watermark {
-  position: absolute;
-  inset: 0;
-  display: flex;
+/* ── Chip institucional (badges de secção, meta) ──────────────────────── */
+.carsai-chip {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  font-family: var(--font-display-stack);
-  font-weight: 700;
-  color: color-mix(in oklab, var(--foreground) 8%, transparent);
-  font-size: clamp(2.5rem, 8vw, 6rem);
-  transform: rotate(-24deg);
-  user-select: none;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  color: var(--primary);
+  padding: 0.3rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
-.font-signature { font-family: 'Great Vibes', 'Segoe Script', cursive; }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   COSMÉTICOS (loja) — animações escolhíveis pelo utilizador
-   ═══════════════════════════════════════════════════════════════════════════ */
-.cos-anim-float { animation: cos-float 3s ease-in-out infinite; }
-@keyframes cos-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-.cos-anim-bounce { animation: cos-bounce 1.6s ease-in-out infinite; }
-@keyframes cos-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-.cos-anim-pulse { animation: cos-pulse 2s ease-in-out infinite; }
-@keyframes cos-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-.cos-anim-glow { animation: cos-glow 2.4s ease-in-out infinite; }
-@keyframes cos-glow { 0%, 100% { filter: drop-shadow(0 0 2px color-mix(in oklab, var(--gold) 60%, transparent)); } 50% { filter: drop-shadow(0 0 10px color-mix(in oklab, var(--gold) 90%, transparent)); } }
-.cos-anim-shine { position: relative; overflow: hidden; }
-.cos-anim-shine::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 30%, oklch(1 0 0 / 35%) 50%, transparent 70%);
-  transform: translateX(-120%);
-  animation: cos-shine 2.8s ease-in-out infinite;
-}
-@keyframes cos-shine { to { transform: translateX(120%); } }
-.cos-anim-rainbow { animation: cos-rainbow 6s linear infinite; }
-@keyframes cos-rainbow { to { filter: hue-rotate(360deg); } }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   MODO LITE (performance/bateria) — tudo o que é decorativo desliga
-   ═══════════════════════════════════════════════════════════════════════════ */
-.lite .carsai-fluid-blob, .lite .carsai-fluid-ember, .lite .carsai-fluid-light,
-.lite .carsai-fluid-grain, .lite .carsai-pattern-bg::after, .lite .carsai-swoosh,
-.lite .cos-anim-float, .lite .cos-anim-bounce, .lite .cos-anim-glow,
-.lite .cos-anim-shine::after, .lite .cos-anim-pulse, .lite .cos-anim-rainbow,
-.lite .carsai-breathe { display: none !important; }
-.lite .carsai-hero { background: var(--background); }
-.lite .paper-card, .lite .carsai-surface, .lite .carsai-panel { box-shadow: none; }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   IMPRESSÃO (certificados/documentos)
-   ═══════════════════════════════════════════════════════════════════════════ */
-@media print {
-  body { background: white; color: black; }
-  .no-print, header, nav, footer { display: none !important; }
-  .paper-card, .carsai-surface, .carsai-panel, .arch-card { box-shadow: none !important; border-color: #ddd !important; }
+/* ── Responsividade global fina ───────────────────────────────────────── */
+/* Títulos de secção nunca estouram em ecrãs estreitos (clamp fluido) */
+.carsai-h2 { font-size: clamp(1.5rem, 1.1rem + 2.2vw, 2.1rem); line-height: 1.15; }
+.carsai-h1-hero { font-size: clamp(2.1rem, 1.4rem + 4.4vw, 3.9rem); line-height: 1.08; }
+/* Grelhas de cards: no telemóvel, gap menor (aproveita o espaço) */
+@media (max-width: 640px) {
+  [data-slot="card"] { gap: 1rem; }
 }

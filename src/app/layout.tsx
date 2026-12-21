@@ -1,28 +1,48 @@
 import type { Metadata, Viewport } from "next";
-import "@/ui/styles.css";
-import NativeBridge from "@/platform/native-bridge";
-import AnalyticsScripts from "@/platform/analytics-scripts";
-import AdsNetworkScripts from "@/platform/ads-network-scripts"; // redes de monetização (nunca premium/admin)
-import SwRegister from "@/platform/sw-register"; // offline shell + push em todas as páginas
-import { Toaster } from "sonner";
+import "./globals.css";
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { ThemeProvider } from "@/components/theme-provider";
+import NativeBridge from "@/components/native-bridge";
+import AnalyticsScripts from "@/components/analytics-scripts";
+import AdsNetworkScripts from "@/components/ads-network-scripts"; // v2.134: redes de monetização (nunca a premium/admin)
+import SwRegister from "@/components/sw-register"; // v2.51: offline shell + push em todas as páginas
+import { FontsLink } from "@/components/layout/fonts-link"; // v2.158 (DC): fontes não-bloqueantes
 import Script from "next/script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { db } from "@/lib/server-db";
 import { headTagsFromHtml } from "@/lib/head-tags";
 import { connection } from "next/server";
 
-/** Inicialização mínima: modo leve (performance) respeitado antes da hidratação.
- *  Tema: claro/escuro/systema (carsai_theme) aplicado ANTES do primeiro paint —
- *  sem flash de página branca no escuro. */
-const bootInit = `(function(){try{
-if(localStorage.getItem('carsai_lite_mode')==='1'){document.documentElement.classList.add('lite')}
-var t=null;try{t=localStorage.getItem('carsai_theme')}catch(_){}
-if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
-document.documentElement.setAttribute('data-theme',t);
-} catch(_){document.documentElement.setAttribute('data-theme','light')}})()`;
+/** Aplica o tema guardado antes da hidratação (evita flash de tema errado).
+ *  v2.80.0: fontes PERSONALIZADAS — se a escolha não for integrada, o nome vem
+ *  do registo carsai_custom_fonts (a pilha inline é aplicada até o
+ *  ThemeProvider re-aplicar tudo após o @font-face sair da IndexedDB). */
+const themeInit = `(function(){try{
+var m=localStorage.getItem('carsai_theme_mode')||'system';
+var a=localStorage.getItem('carsai_theme_accent');
+var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+var e=document.documentElement;
+if(d){e.classList.add('dark');e.style.colorScheme='dark'}
+if(localStorage.getItem('carsai_lite_mode')==='1'){e.classList.add('lite')}
+if(a&&a!=='carsai'){e.setAttribute('data-theme',a)}
+var l=localStorage.getItem('carsai_theme_look');
+if(l&&l!=='classic'){e.setAttribute('data-look',l)}
+var B={inter:1,roboto:1,poppins:1,montserrat:1,nunito:1,opensans:1,merriweather:1,lora:1,firacode:1,jetbrains:1,robotomono:1};
+function pick(id){var R;try{R=JSON.parse(localStorage.getItem('carsai_custom_fonts')||'[]')}catch(_){return null}
+for(var i=0;i<R.length;i++){if(R[i].id===id)return R[i]}return null}
+function stack(cf){return "'"+String(cf.name).replace(/'/g,'')+"', ui-sans-serif, system-ui, sans-serif"}
+var f=localStorage.getItem('carsai_theme_font');
+if(f&&f!=='default'){if(B[f]){e.setAttribute('data-font',f)}else{var cf=pick(f);e.removeAttribute('data-font');if(cf){e.style.setProperty('--font-app',stack(cf))}}}
+var ef=localStorage.getItem('carsai_editor_font');
+if(ef&&ef!=='default'){if(B[ef]){e.setAttribute('data-editor-font',ef)}else{var cf2=pick(ef);e.setAttribute('data-editor-font','custom');if(cf2){e.style.setProperty('--font-editor-custom',stack(cf2))}}}
+}catch(_){}})()`;
 
-/** Polyfill MINÚSCULO de ResizeObserver (ES5) — WebViews Android antigos sem
- *  ResizeObserver rebentavam os gráficos; sondagem por interval só com alvos. */
+/** v2.87.1: polyfill MINÚSCULO de ResizeObserver (ES5, só instala se faltar).
+ *  WebViews Android antigos (Chrome < 64) não têm ResizeObserver e o
+ *  ResponsiveContainer do recharts faz `new ResizeObserver(...)` SEM guarda —
+ *  o useEffect lançava e os gráficos do admin morriam silenciosamente. A
+ *  sondagem por interval corre apenas enquanto houver elementos observados. */
 const roPolyfill = `(function(){
 if(typeof window==='undefined'||window.ResizeObserver)return;
 function RO(cb){this._cb=cb;this._m=new Map();this._t=null;this._s=false}
@@ -33,7 +53,7 @@ es.push({target:el,contentRect:{width:r.width,height:r.height,top:r.top,left:r.l
 if(es.length&&typeof this._cb==='function'){try{this._cb(es,this)}catch(_){}}};
 RO.prototype._loop=function(){var self=this;this._t=setTimeout(function(){self._fire();self._loop()},250)};
 RO.prototype.observe=function(el){if(!el||this._m.has(el))return;
-var r={w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height};this._m.set(el,r);
+var r=el.getBoundingClientRect();this._m.set(el,{w:r.width,h:r.height});
 if(!this._s){this._s=true;var self=this;setTimeout(function(){self._fire(true)},60);this._loop()}};
 RO.prototype.unobserve=function(el){this._m.delete(el)};
 RO.prototype.disconnect=function(){this._m.clear()};
@@ -44,7 +64,7 @@ export const metadata: Metadata = {
   title: "Carsai LMS — Aprende hoje, lidera amanhã",
   description:
     "A escola digital da Carsai Mozambique: formação online com certificado para Moçambique, a comunidade PALOP e o mundo — no navegador e na aplicação Android.",
-  keywords: ["Carsai", "Carsai LMS", "cursos online", "Moçambique", "PALOP", "formação", "educação digital"],
+  keywords: ["Carsai", "LMS", "cursos online", "Moçambique", "PALOP", "formação", "educação digital"],
   authors: [{ name: "Carsai Mozambique" }],
   manifest: "/manifest.json",
   icons: {
@@ -66,14 +86,19 @@ export const metadata: Metadata = {
   },
 };
 
+// v2.134: o layout lê site_settings a cada pedido no SITE (tags de verificação
+// do admin têm de sair no HTML — crawlers não executam JS). `connection()`
+// torna as páginas dinâmicas no deploy web sem a config `dynamic`, que quebraria
+// o export estático do bundle nativo (NEXT_PUBLIC_APP_BUNDLE=1 salta aqui e
+// o export prerrenderiza com head vazio — a app não precisa das tags).
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F7F3EC" },
-    { media: "(prefers-color-scheme: dark)", color: "#171410" },
-  ],
+  themeColor: "#ea580c",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  // v2.70: permite env(safe-area-inset-*) — a app Android (edge-to-edge) e o
+  // iPhone (notch/PWA) reportam os insets reais e o cabeçalho nunca fica
+  // escondido atrás da barra de estado
   viewportFit: "cover",
 };
 
@@ -112,9 +137,15 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // tags de verificação do admin servidas SERVER-SIDE (crawlers não executam JS)
+  // v2.134: tags de verificação (Monetag, AdSense, Search Console…) servidas
+  // SERVER-SIDE — crawlers não executam JavaScript. connection() garante
+  // pedido-a-pedido no site; no bundle nativo o salto permite o export estático.
   if (process.env.NEXT_PUBLIC_APP_BUNDLE !== "1") await connection();
   let adminHeadTags: React.ReactNode[] = [];
+  // v2.135: ads_html_tags entra na mesma lista — tags HTML de monetização
+  // adicionais do admin também são servidas no HTML bruto (crawlers incluem
+  // as de verificação); os <script> de TODOS estes snippets continuam a ser
+  // executados no cliente por AdsNetworkScripts (nunca a premium/admin).
   try {
     const { data } = await db()
       .from("site_settings")
@@ -125,34 +156,63 @@ export default async function RootLayout({
       adminHeadTags = adminHeadTags.concat(headTagsFromHtml(row.value, prefix));
     }
   } catch { /* head do admin é best-effort */ }
+  // v2.27: bundle da app nativa — cordova.js (plugins) + ponte nativa
   const isAppBundle = process.env.NEXT_PUBLIC_APP_BUNDLE === "1";
+  // v2.79.0: fontes da tela «Personalizar aparência» — carregadas de uma vez só (display=swap;
+  // quando o visitante não escolhe nenhuma, a pilha do sistema continua a ser usada)
+  // v2.80.0: +3 fontes mono do bundle do xcoder (Fira Code, JetBrains Mono, Roboto Mono)
+  const fontsHref = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Lora:wght@400;500;600;700&family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap";
   return (
     <html lang="pt" suppressHydrationWarning>
       <head>
-        <Script id="carsai-boot-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: bootInit }} />
+        <Script id="carsai-theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeInit }} />
         <Script id="carsai-ro-polyfill" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: roPolyfill }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* v2.158 (DC): folha das 11 famílias NÃO bloqueia o primeiro paint no
+            telemóvel (preload + media=print → all quando chega; noscript fallback) */}
+        <FontsLink href={fontsHref} />
         <Script id="ld-org" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrg) }} />
         <Script id="ld-site" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSite) }} />
+        {/* v2.136 (AD): feed RSS do blog descoberto pelos leitores/motores */}
         <link rel="alternate" type="application/rss+xml" title="RSS" href="/feed.xml" />
+        {/* v2.134: meta/link de verificação do admin — servidos no HTML bruto */}
         {adminHeadTags}
       </head>
-      <body>
-        {children}
-        {isAppBundle ? <NativeBridge /> : null}
-        {isAppBundle ? <Script src="cordova.js" strategy="beforeInteractive" /> : null}
-        <AnalyticsScripts />
-        <AdsNetworkScripts />
-        {!isAppBundle ? <SwRegister /> : null}
-        <Toaster
-          position="top-right"
-          offset={{
-            top: 'calc(env(safe-area-inset-top, 0px) + 16px)',
-            right: 'calc(env(safe-area-inset-right, 0px) + 16px)',
-            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)',
-            left: 'calc(env(safe-area-inset-left, 0px) + 16px)',
-          }}
-        />
-        <SpeedInsights />
+      <body className="antialiased bg-background text-foreground min-h-screen">
+        <ThemeProvider>
+          {children}
+          {isAppBundle ? <NativeBridge /> : null}
+          {isAppBundle ? <Script src="cordova.js" strategy="beforeInteractive" /> : null}
+          {/* v2.44: scripts de terceiros (GA/Google Tag/Firebase…) definidos pelo admin */}
+          <AnalyticsScripts />
+          {/* v2.134: scripts das redes de monetização — nunca a premium (VIP) nem admin */}
+          <AdsNetworkScripts />
+          {!isAppBundle ? <SwRegister /> : null}
+          <Toaster />
+          {/* v2.93: toasts NUNCA cortados por cima — as margens respeitam a
+              safe-area (barra de estado edge-to-edge da app Android / notch do
+              iPhone). Antes o offset fixo deixava o topo do toast atrás da
+              barra de estado no APK. */}
+          <Sonner
+            position="top-right"
+            richColors
+            closeButton
+            offset={{
+              top: 'calc(env(safe-area-inset-top, 0px) + 16px)',
+              right: 'calc(env(safe-area-inset-right, 0px) + 16px)',
+              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)',
+              left: 'calc(env(safe-area-inset-left, 0px) + 16px)',
+            }}
+            mobileOffset={{
+              top: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+              right: 'calc(env(safe-area-inset-right, 0px) + 12px)',
+              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
+              left: 'calc(env(safe-area-inset-left, 0px) + 12px)',
+            }}
+          />
+          <SpeedInsights />
+        </ThemeProvider>
       </body>
     </html>
   );

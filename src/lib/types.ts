@@ -737,6 +737,3 @@ export interface WithdrawOverview {
   methods: PayoutMethod[]
   withdrawals: Withdrawal[]
 }
-
-/** Moldura/cosmético equipado (loja) — contrato de dados partilhado */
-export type AvatarFrame = { color_from: string; color_to: string; shape?: string | null; animation?: string | null; media_url?: string | null }

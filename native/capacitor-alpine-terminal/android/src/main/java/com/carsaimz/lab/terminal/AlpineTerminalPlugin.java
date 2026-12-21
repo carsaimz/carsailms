@@ -45,13 +45,6 @@ import java.util.List;
  *
  * Acções: status, install, uninstall, start, write, stop.
  * Eventos: progress (instalação), output (dados), exit (código).
- *
- * v2.178 (fix ENOTDIR): o rootfs anterior extraía com nomes lixo
- * (�/�A0@�) e abortava com «open failed: ENOTDIR» — o parser tar não
- * saltava o padding de alinhamento de 512 bytes dos corpos (fix no
- * TarUtils). Aqui: o asset copiado é validado (magic gzip + tamanho)
- * antes de extrair, e qualquer falha apaga o estado parcial para que
- * o próximo «Instalar» comece limpo.
  */
 @CapacitorPlugin(name = "AlpineTerminal")
 public class AlpineTerminalPlugin extends Plugin {
@@ -154,7 +147,6 @@ public class AlpineTerminalPlugin extends Plugin {
                 File rootfsTgz = new File(cache, "alpine.rootfs");
                 copyAsset(rootfsAsset, rootfsTgz);
                 copyAsset("init-alpine.sh", new File(baseDir, "init-alpine.sh"));
-                verifyGzip(rootfsTgz);
 
                 // 2. extrair rootfs
                 progress("extract", 15, "Instalar Alpine Linux");
@@ -216,9 +208,6 @@ public class AlpineTerminalPlugin extends Plugin {
                 call.resolve(ret);
             } catch (Exception e) {
                 Log.e(TAG, "install falhou", e);
-                // limpar estado parcial — o próximo install tem de começar limpo
-                try { if (rootfsDir.exists()) deleteRecursive(rootfsDir); } catch (Exception ignore) {}
-                try { new File(baseDir, "cache/alpine.rootfs").delete(); } catch (Exception ignore) {}
                 call.reject("Instalação falhou: " + e.getMessage());
             }
         }, "alpine-install");
@@ -420,22 +409,6 @@ public class AlpineTerminalPlugin extends Plugin {
     private void writeText(File f, String content) throws IOException {
         try (OutputStreamWriter w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
             w.write(content);
-        }
-    }
-
-    /** v2.178: garante que o rootfs copiado é mesmo gzip antes de extrair. */
-    private void verifyGzip(File f) throws IOException {
-        long len = f.length();
-        try (FileInputStream in = new FileInputStream(f)) {
-            byte[] magic = new byte[2];
-            int n = in.read(magic);
-            if (n < 2 || magic[0] != 0x1f || magic[1] != (byte) 0x8b) {
-                throw new IOException("Rootfs corrompido (não é gzip): " + f.getName()
-                        + " — reinstale a app");
-            }
-        }
-        if (len < 1024) {
-            throw new IOException("Rootfs demasiado pequeno (" + len + " bytes) — reinstale a app");
         }
     }
 
