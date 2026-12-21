@@ -32,3 +32,15 @@ A escola como **publicação impressa**: papel mineral quente como superfície, 
 ## Verificação
 
 Ciclo git push → GitHub Actions → Vercel → capturas em 1440px e 390px após cada entrega. Rotas públicas, autenticação (registo + login), painel do estudante e documento de verificação testados ao vivo, sem erros de consola.
+
+## Correcção do dono (v3.0.0 — 2026-12-21)
+
+O dono apontou 7 falhas na ronda anterior. Correcções e decisões:
+
+1. **Nome**: o produto é e continua a chamar-se **Carsai LMS** — a variante «Academy» foi eliminada de toda a UI, metadata (title/OG/Twitter/JSON-LD) e dicionários; título oficial restaurado («Carsai LMS — Aprende hoje, lidera amanhã»).
+2. **Logotipo oficial**: os ficheiros de marca (`logo-black.png`, `logo-white.png`, `logo.png`) foram restaurados do histórico e o lockup usa a imagem real — preto em fundo claro, branco no modo escuro, vermelho sobre superfícies de tinta — sempre substituível pelo logo personalizado do admin (`site_settings.logo_base64`). O símbolo em SVG continua apenas como favicon/marca d'água secundária.
+3. **Informação oficial**: o herói voltou às chaves institucionais (`h.title`, `h.sub`, `h.phrases` com rotação, `h.eyebrow`), a secção «Porquê o Carsai LMS?» usa `h.why1-3`, e o CTA final usa `h.ctaTitle/h.ctaSub`. Estatísticas reais da vista `public_stats` (campo `published_courses`) na home e no Sobre — nunca valores decorativos.
+4. **Idioma**: o menu de idioma estava com dropdown vazio (o `Menu` ignorava `children`) — corrigido; as 577 chaves novas do front-end foram traduzidas para os 7 idiomas (en/es/fr/de/ar/sw/zh) e injectadas nos dicionários.
+5. **Modo escuro**: paleta «tinta & coral» nocturna (carvão quente + texto creme + coral de sinal), alternação no cabeçalho e nas definições (claro/escuro/sistema), aplicada antes do primeiro paint, `theme-color` adaptativo, contraste corrigido em botões/chips/banner/avatar/bolha do assistente.
+6. **Responsividade**: utilitário `.m-stack` colapsa as grelhas de duas colunas no telemóvel (≤980px, vence estilos inline); `.msg-split`/`.docs-grid` empilham; cabeçalho comprime sem overflow (acções de sessão vivem no hambúrguer); `overflow-wrap` global. Verificado: 0 overflow horizontal em 12 rotas públicas a 390px.
+7. **Backend intocado** — todas as correcções são de front-end.
