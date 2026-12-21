@@ -8,7 +8,7 @@ import {
   Radio, Copy, Megaphone, ListVideo, ShoppingBag, Package, BadgeCheck, Building2, Percent,
   Banknote, Smartphone, Landmark, Clock, CheckCircle2, Loader2, UsersRound, Medal,
   MessageCircleQuestion, Table2, TrendingUp, GraduationCap, Download, Send, Wand2, ThumbsUp, Printer,
-  Presentation, Settings, AlertTriangle, Lock, Repeat, Trophy, UserX,
+  Presentation, Settings, AlertTriangle, Lock, Repeat, Trophy, UserX, Check,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -286,7 +286,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
                     <div key={i} className="flex gap-2 items-center">
                       <Input value={s.lang} onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, lang: e.target.value.toLowerCase().slice(0, 5) } : x))} className="w-20" placeholder="pt" aria-label="lang" />
                       <Input value={s.label} onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, label: e.target.value } : x))} className="w-28" placeholder="Português" aria-label="label" />
-                      <Input value={s.src.startsWith('data:') ? '✓ ficheiro VTT' : s.src} disabled={s.src.startsWith('data:')}
+                      <Input value={s.src.startsWith('data:') ? 'Ficheiro VTT pronto' : s.src} disabled={s.src.startsWith('data:')}
                         onChange={(e) => setSubsList(subsList.map((x, xi) => xi === i ? { ...x, src: e.target.value } : x))} className="flex-1 font-mono text-xs" placeholder="URL .vtt ou ficheiro" aria-label="src" />
                       <Button type="button" size="icon" variant="ghost" className="text-rose-600" onClick={() => setSubsList(subsList.filter((_, xi) => xi !== i))}><Trash2 className="w-4 h-4" /></Button>
                     </div>
@@ -344,7 +344,7 @@ export function LessonDialogShared({ state, setState, quizzes, subsList, setSubs
             {state.lesson_type === 'pdf' && (
               <div><Label>{t('in.pdfFile')}</Label>
                 <label className="mt-1.5 flex items-center gap-2 border rounded-xl px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm">
-                  <Upload className="w-4 h-4" /><span className="truncate">{state.pdf_base64 ? '✓ PDF carregado' : 'PDF (máx. 10MB)'}</span>
+                  <Upload className="w-4 h-4" /><span className="truncate">{state.pdf_base64 ? 'PDF carregado' : 'PDF (máx. 10MB)'}</span>
                   <input type="file" accept="application/pdf" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setState({ ...state, pdf_base64: await fileToBase64(f) }) }} />
                 </label></div>
             )}
@@ -866,7 +866,7 @@ export function InstructorCourses() {
                   {/* v2.169 (EM): o tipo fica visível na lista do formador */}
                   {courseTypeOf(c) === 'live' && <Badge className="bg-violet-600 text-white text-[10px] gap-1 rounded-full"><Radio className="w-3 h-3" />{t('cty.liveBadge')}</Badge>}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">{c.category_name} · <span className="tnum">{c.total_lessons || 0}</span> {t('co.lessonsCount')} · <span className="tnum">{c.total_students || 0}</span> {t('co.students')} · ★ {c.rating || '—'}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{c.category_name} · <span className="tnum">{c.total_lessons || 0}</span> {t('co.lessonsCount')} · <span className="tnum">{c.total_students || 0}</span> {t('co.students')} · <Star className="inline h-3.5 w-3.5 text-[color:var(--gold)]" aria-hidden /> {c.rating || '—'}</p>
               </div>
               <Badge variant={c.status === 'published' ? 'default' : c.status === 'pending' ? 'secondary' : c.status === 'rejected' ? 'destructive' : 'outline'}
                 className={`rounded-full ${c.status === 'published' ? 'bg-emerald-600' : ''}`}>
@@ -1408,7 +1408,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         </div>
       </div>
 
-      {meta.status === 'published' && <p className="text-xs bg-emerald-500/10 text-emerald-600 rounded-full px-3.5 py-1.5 w-fit">✓ {t('s.published')} — {t('co.goToCourse')}</p>}
+      {meta.status === 'published' && <p className="text-xs bg-emerald-500/10 text-emerald-600 rounded-full px-3.5 py-1.5 w-fit"> {t('s.published')}{t('s.published')} — {t('co.goToCourse')}</p>}
 
       {/* v2.169 (EM): TIPO DE CURSO — a separação pedida: cursos normais têm aulas
           FIXAS (sem ao vivo); o tipo «ao vivo» só tem aulas AGENDADAS. Explicação
@@ -1514,7 +1514,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
         </div>
         <div><Label>{t('in.courseThumb')}</Label>
           <label className="mt-1.5 flex items-center gap-2 border rounded-xl px-3 py-2.5 cursor-pointer hover:bg-secondary/50 text-sm w-full sm:w-96">
-            <Upload className="w-4 h-4" /><span className="truncate">{thumb ? '✓ imagem carregada' : 'PNG, JPG (máx. 2MB)'}</span>
+            <Upload className="w-4 h-4" /><span className="truncate">{thumb ? 'Imagem carregada' : 'PNG, JPG (máx. 2MB)'}</span>
             <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setThumb(await fileToBase64(f, 900)) }} />
           </label>
           {thumb && <img src={thumb} alt="thumb" className="mt-2 w-40 rounded-xl arch-frame" />}
@@ -2221,7 +2221,7 @@ export function InstructorStudents() {
     downloadCSV(`alunos-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(
       data.map((e) => ({
         name: e.student_name || '', email: e.student_email || '', course: e.course_title || '',
-        progress: `${e.progress}%`, status: e.is_completed ? '✓' : t('s.active'), enrolled: fmtDate(e.created_at),
+        progress: `${e.progress}%`, status: e.is_completed ? t('s.completed') || 'OK' : t('s.active'), enrolled: fmtDate(e.created_at),
       })),
       [
         { key: 'name', label: t('c.name') }, { key: 'email', label: 'Email' }, { key: 'course', label: t('n.courses') },
@@ -2322,7 +2322,7 @@ export function InstructorStudents() {
                   <td className="px-4 py-3 max-w-[180px]"><p className="font-medium truncate">{e.student_name}</p><p className="text-xs text-muted-foreground truncate">{e.student_email}</p></td>
                   <td className="px-4 py-3 max-w-[180px]"><span className="line-clamp-2">{e.course_title}</span></td>
                   <td className="px-4 py-3 w-40"><Progress value={e.progress} /><span className="text-xs text-muted-foreground tnum">{e.progress}%</span></td>
-                  <td className="px-4 py-3"><Badge variant={e.is_completed ? 'default' : 'secondary'} className={`rounded-full ${e.is_completed ? 'bg-emerald-600' : ''}`}>{e.is_completed ? '✓' : t('s.active')}</Badge></td>
+                  <td className="px-4 py-3"><Badge variant={e.is_completed ? 'default' : 'secondary'} className={`rounded-full ${e.is_completed ? 'bg-emerald-600' : ''}`}>{e.is_completed ? <Check className="h-3.5 w-3.5" /> : t('s.active')}</Badge></td>
                   <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap tnum">{fmtDate(e.created_at)}</td>
                   <td className="px-4 py-3 text-end">
                     <Button
@@ -2452,7 +2452,7 @@ export function InstructorGradebook() {
                     <td className="px-4 py-3 max-w-[200px]"><p className="font-medium truncate">{st.name}</p><p className="text-xs text-muted-foreground truncate">{st.email}</p></td>
                     <td className="px-4 py-3 w-36"><Progress value={st.progress} /><span className="text-xs text-muted-foreground tnum">{st.progress}%</span></td>
                     <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap tnum">{fmtTime(st.time_spent)}</td>
-                    <td className="px-4 py-3">{st.certificate ? <Badge className="bg-emerald-600 rounded-full">✓</Badge> : <span className="text-muted-foreground">—</span>}</td>
+                    <td className="px-4 py-3">{st.certificate ? <Badge className="bg-emerald-600 rounded-full"><Check className="h-3.5 w-3.5" /></Badge> : <span className="text-muted-foreground">—</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -2494,7 +2494,7 @@ export function InstructorGradebook() {
                   })}
                   <td className="px-4 py-3 w-32"><Progress value={st.progress} /><span className="text-xs text-muted-foreground tnum">{st.progress}%</span></td>
                   <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap tnum">{fmtTime(st.time_spent)}</td>
-                  <td className="px-4 py-3 text-center">{st.certificate ? <Badge className="bg-emerald-600 rounded-full">✓</Badge> : <span className="text-muted-foreground">—</span>}</td>
+                  <td className="px-4 py-3 text-center">{st.certificate ? <Badge className="bg-emerald-600 rounded-full"><Check className="h-3.5 w-3.5" /></Badge> : <span className="text-muted-foreground">—</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -3491,7 +3491,7 @@ export function InstructorProfile() {
                   <div className="flex-1 min-w-40">
                     <p className="text-sm font-medium line-clamp-1">{c.title}</p>
                     <p className="text-xs text-muted-foreground mt-0.5 tnum">
-                      {c.total_students ?? 0} {t('n.students').toLowerCase()} · {(c.total_lessons ?? 0)} {t('n.lessons').toLowerCase()} · ★ {c.rating ?? 0}
+                      {c.total_students ?? 0} {t('n.students').toLowerCase()} · {(c.total_lessons ?? 0)} {t('n.lessons').toLowerCase()} · <Star className="inline h-3.5 w-3.5 text-[color:var(--gold)]" aria-hidden /> {c.rating ?? 0}
                     </p>
                   </div>
                   <Badge variant={c.status === 'published' ? 'default' : 'secondary'} className={`rounded-full shrink-0 ${c.status === 'published' ? 'bg-emerald-600' : ''}`}>{t(`s.${c.status || 'draft'}`)}</Badge>
@@ -3728,7 +3728,7 @@ export function InstructorReports() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium truncate">{c.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      {t('rp.thEnrollments')}: {c.enrollments} · {t('rp.thCompleted')}: {c.completed} · ★ {c.avg_rating ?? '—'} ({c.reviews_count})
+                      {t('rp.thEnrollments')}: {c.enrollments} · {t('rp.thCompleted')}: {c.completed} · <Star className="inline h-3.5 w-3.5 text-[color:var(--gold)]" aria-hidden /> {c.avg_rating ?? '—'} ({c.reviews_count})
                       {c.satisfaction != null && <span className="inline-flex items-center gap-0.5 text-emerald-600" title={t('rp.thSatisfaction')}> · <ThumbsUp className="w-3 h-3" /> {c.satisfaction}%</span>}
                     </p>
                   </div>

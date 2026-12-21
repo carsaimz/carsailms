@@ -2903,7 +2903,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
           <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
           {/* v2.131: BARRA DE GRADIENTE laranja→dourado (paridade com o PDF) */}
-          <div className="h-[3px] w-36 mx-auto mt-1.5 rounded-full bg-gradient-to-r from-orange-500 to-[#C9962E]" />
+          <div className="h-[3px] w-36 mx-auto mt-1.5 rounded-full bg-primary" />
         </div>
         <div className="relative">
           {/* v2.127: fundo do cartão — logo de volta + mapa de lado (paridade com o PDF) */}
