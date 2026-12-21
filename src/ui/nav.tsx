@@ -1,4 +1,4 @@
-// Carsai Academy — configuração de navegação das áreas (dados puros).
+// Carsai LMS — configuração de navegação das áreas (dados puros).
 // Rotas idênticas às do router; agrupamento editorial: Principal, Formação,
 // Comunidade, Recompensas, Conta — o percurso lê-se de cima para baixo.
 'use client'

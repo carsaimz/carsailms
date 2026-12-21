@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// Carsai Academy — raiz da aplicação (nova arquitectura de front-end)
+// Carsai LMS — raiz da aplicação (nova arquitectura de front-end)
 // ─────────────────────────────────────────────────────────────────────────────
 // Router com URLs reais (History API) sobre a MESMA base de dados/backend:
 // sessão, settings e cosméticos chegam da store. Tudo o que se vê é novo —
@@ -318,9 +318,9 @@ function useOAuthCallback() {
           if (!alive0) return
           if (j.session) {
             try { window.localStorage.setItem('carsai:app-oauth-session', j.session) } catch { /* ignore */ }
-            document.title = 'Carsai Academy — sessão entregue'
-          } else document.title = 'Carsai Academy — falha ao entregar a sessão'
-        } catch { document.title = 'Carsai Academy — falha ao entregar a sessão' }
+            document.title = 'Carsai LMS — sessão entregue'
+          } else document.title = 'Carsai LMS — falha ao entregar a sessão'
+        } catch { document.title = 'Carsai LMS — falha ao entregar a sessão' }
       })()
       return () => { alive0 = false }
     }

@@ -1,4 +1,4 @@
-// Carsai Academy — peças de curso partilhadas (capa tipográfica, cartão, preço)
+// Carsai LMS — peças de curso partilhadas (capa tipográfica, cartão, preço)
 // A capa é COMPOSIÇÃO tipográfica (papel + inicial serif + bloco de categoria):
 // nenhuma imagem de reserva, nenhuma fotografia genérica.
 'use client'
@@ -25,6 +25,7 @@ export interface CourseLite {
   rating?: number | null
   reviews_count?: number
   is_featured?: boolean
+  instructor_id?: string
   course_type?: string | null
   duration?: number | null
 }

@@ -1,4 +1,4 @@
-// Carsai Academy — controlo: analytics da plataforma e administração de base
+// Carsai LMS — controlo: analytics da plataforma e administração de base
 'use client'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -53,7 +53,7 @@ export function DatabaseAdmin() {
   }, [sel])
   const view = rows.filter((r) => !q.trim() || JSON.stringify(r).toLowerCase().includes(q.toLowerCase()))
   const del = async (id: string) => {
-    if (!await confirm(t('db.deleteRow') || 'Apagar esta linha?', undefined, true)) return
+    if (!await confirm({ title: t('db.deleteRow') || 'Apagar esta linha?', danger: true })) return
     try {
       await api.adminDb('delete', { table: sel, id })
       setRows(rows.filter((r) => String(r.id) !== id))

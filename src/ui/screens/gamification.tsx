@@ -1,4 +1,4 @@
-// Carsai Academy — gamificação: ranking do estudante e conquistas
+// Carsai LMS — gamificação: ranking do estudante e conquistas
 'use client'
 import React, { useEffect, useState } from 'react'
 import { api } from '@/lib/client'
@@ -48,7 +48,7 @@ export function GamificationPage() {
         <Stat n={me?.streak ?? 0} label={t('gb.streak') || 'Sequência'} tone="olive" hint={me?.best_streak ? `${t('gb.best') || 'máx.'} ${me.best_streak}` : undefined} />
         <Stat n={me?.completed ?? 0} label={t('st.completedCount') || 'Concluídos'} tone="lav" />
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', alignItems: 'start' }}>
         <Panel title={t('gb.top') || 'Ranking geral'}>
           {lb.length === 0 ? <Empty title={t('rk.empty')} icon={<Trophy size={26} />} /> : (
             <div className="stack" style={{ gap: 0 }}>

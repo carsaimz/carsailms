@@ -1,5 +1,4 @@
-// Carsai Academy — configurações da conta (idioma, modo leve, dados locais)
-// O sistema editorial é canónico: sem troca de tema — a identidade é uma só.
+// Carsai LMS — configurações da conta (aparência, idioma, modo leve, dados locais)
 'use client'
 import React, { useState } from 'react'
 import { toast } from 'sonner'
@@ -8,14 +7,29 @@ import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { APP_VERSION } from '@/lib/version'
 import { Btn, Chip, Fio, Panel, Check, Field, Input, cx } from '@/ui/pieces'
-import { Globe, Zap, Database, Info } from 'lucide-react'
+import { Globe, Zap, Database, Info, SunMoon } from 'lucide-react'
 
 export function SettingsPage({ area }: { area?: string }) {
   const { t, lang, setLang } = useI18n()
   const { profile } = useApp()
   const [lite, setLite] = useState(typeof window !== 'undefined' && localStorage.getItem('carsai_lite_mode') === '1')
+  const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>(typeof window !== 'undefined' ? ((() => { const s = localStorage.getItem('carsai_theme'); return s === 'light' || s === 'dark' ? s : 'system' })()) : 'system')
   const [emailNotif, setEmailNotif] = useState(true)
   const [busy, setBusy] = useState(false)
+
+  const setTheme = (v: 'light' | 'dark' | 'system') => {
+    setThemeState(v)
+    let next: 'light' | 'dark' = v === 'dark' ? 'dark' : 'light'
+    if (v === 'system') {
+      try { localStorage.removeItem('carsai_theme') } catch { /* ignore */ }
+      next = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    } else {
+      try { localStorage.setItem('carsai_theme', v) } catch { /* ignore */ }
+    }
+    document.documentElement.setAttribute('data-theme', next)
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#171410' : '#F7F3EC')
+  }
 
   const savePrefs = async (prefs: Record<string, unknown>) => {
     if (!profile) return
@@ -32,6 +46,17 @@ export function SettingsPage({ area }: { area?: string }) {
         <div><span className="t-meta">{t('n.settings')}</span><h1 className="t-h1">{t('set.title') || 'Configurações'}</h1></div>
       </div>
       <div className="stack-lg" style={{ maxWidth: 640 }}>
+        <Panel title={t('set.appearance') || 'Aparência'} icon={<SunMoon size={15} />} tight>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: 4 }}>
+            {([
+              { v: 'light', label: t('st.lightMode') || 'Modo claro' },
+              { v: 'dark', label: t('st.darkMode') || 'Modo escuro' },
+              { v: 'system', label: t('st.systemMode') || 'Seguir o sistema' },
+            ] as const).map((o) => (
+              <Chip key={o.v} on={theme === o.v} onClick={() => setTheme(o.v)}>{o.label}</Chip>
+            ))}
+          </div>
+        </Panel>
         <Panel title={t('set.language') || 'Idioma'} icon={<Globe size={15} />} tight>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: 4 }}>
             {LANGS.map((l) => (
@@ -75,7 +100,7 @@ export function SettingsPage({ area }: { area?: string }) {
         </Panel>
         <Panel title={t('set.about') || 'Sobre'} icon={<Info size={15} />} tight>
           <div style={{ padding: 4 }}>
-            <p className="t-small">Carsai Academy · v{APP_VERSION}</p>
+            <p className="t-small">Carsai LMS · v{APP_VERSION}</p>
             <p className="t-tiny mt-1">{t('set.aboutBody') || 'A escola digital da Carsai Mozambique — formação com certificado, de Moçambique para o mundo.'}</p>
           </div>
         </Panel>

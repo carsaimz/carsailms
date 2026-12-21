@@ -1,4 +1,4 @@
-// Carsai Academy — sala de imprensa (logo, declaração, contactos)
+// Carsai LMS — sala de imprensa (logo, declaração, contactos)
 'use client'
 import React from 'react'
 import Link from 'next/link'
@@ -21,7 +21,7 @@ export default function PressPage() {
       </div>
       <main className="wrap band wrap-narrow" style={{ flex: 1 }}>
         <div className="fio"><span style={{ width: 34, height: 3, background: 'var(--coral)' }} /><h1 className="fio-title">Sala de imprensa</h1></div>
-        <p className="t-lead mt-3">A Carsai Academy é a escola digital da Carsai Mozambique: formação prática com certificado, de Moçambique para a comunidade PALOP e o mundo.</p>
+        <p className="t-lead mt-3">A Carsai LMS é a escola digital da Carsai Mozambique: formação prática com certificado, de Moçambique para a comunidade PALOP e o mundo.</p>
         <div className="panel mt-6"><div className="panel-body">
           <h2 className="t-h3 mb-2">Declaração oficial</h2>
           <p className="t-body">«A aprendizagem muda o trabalho quando sai da teoria. Construímos percursos curtos e práticos para que qualquer pessoa aprenda uma ideia e a experimente no mesmo dia.» — equipa Carsai</p>

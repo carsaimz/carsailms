@@ -1,4 +1,4 @@
-// Carsai Academy — primitivas da interface (todas novas, sem biblioteca de
+// Carsai LMS — primitivas da interface (todas novas, sem biblioteca de
 // componentes por baixo: o sistema editorial é desenhado aqui de raiz).
 'use client'
 import React, { useEffect, useRef, useState, useCallback } from 'react'
@@ -125,17 +125,21 @@ export function Fio({ idx, title, side, id }: { idx?: string; title: React.React
 }
 
 /* ─── painel ─────────────────────────────────────────────────────────────── */
-export function Panel({ title, sub, actions, foot, tight, children, className }: {
+export function Panel({ title, sub, actions, foot, tight, children, className, icon, style }: {
   title?: React.ReactNode; sub?: string; actions?: React.ReactNode; foot?: React.ReactNode
   tight?: boolean; children: React.ReactNode; className?: string
+  icon?: React.ReactNode; style?: React.CSSProperties
 }) {
   return (
-    <section className={cx('panel', className)}>
+    <section className={cx('panel', className)} style={style}>
       {(title || actions) && (
         <div className="panel-head">
-          <div>
-            {title && <h3 className="panel-title">{title}</h3>}
-            {sub && <div className="t-small" style={{ marginTop: 2 }}>{sub}</div>}
+          <div className="row" style={{ gap: 10 }}>
+            {icon && <span style={{ color: 'var(--coral-ink)', display: 'inline-flex' }}>{icon}</span>}
+            <div>
+              {title && <h3 className="panel-title">{title}</h3>}
+              {sub && <div className="t-small" style={{ marginTop: 2 }}>{sub}</div>}
+            </div>
           </div>
           {actions && <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>{actions}</div>}
         </div>
@@ -245,10 +249,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 }
 
 /* ─── menu flutuante ─────────────────────────────────────────────────────── */
-export function Menu({ trigger, items, align = 'right' }: {
+export function Menu({ trigger, items, align = 'right', children }: {
   trigger: React.ReactNode
-  items: Array<{ label: React.ReactNode; icon?: React.ReactNode; onClick?: () => void; danger?: boolean; sep?: boolean } | 'sep'>
+  items?: Array<{ label: React.ReactNode; icon?: React.ReactNode; onClick?: () => void; danger?: boolean; sep?: boolean } | 'sep'>
   align?: 'right' | 'left'
+  children?: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -266,13 +271,16 @@ export function Menu({ trigger, items, align = 'right' }: {
     <div className="menu-anchor" ref={ref}>
       <span onClick={() => setOpen((v) => !v)} style={{ display: 'inline-flex' }}>{trigger}</span>
       {open && (
-        <div className={cx('menu-pop', align === 'right' ? 'menu-right' : 'menu-left')} role="menu">
-          {items.map((it, i) => it === 'sep' ? <div key={i} className="menu-sep" /> : (
-            <button key={i} role="menuitem" className={cx('menu-item', it.danger && 'danger')}
-              onClick={() => { setOpen(false); it.onClick?.() }}>
-              {it.icon}{it.label}
-            </button>
-          ))}
+        <div className={cx('menu-pop', align === 'right' ? 'menu-right' : 'menu-left')} role="menu"
+          onClick={() => setOpen(false)}>
+          {children
+            ? children
+            : items?.map((it, i) => it === 'sep' ? <div key={i} className="menu-sep" /> : (
+              <button key={i} role="menuitem" className={cx('menu-item', it.danger && 'danger')}
+                onClick={() => { setOpen(false); it.onClick?.() }}>
+                {it.icon}{it.label}
+              </button>
+            ))}
         </div>
       )}
     </div>

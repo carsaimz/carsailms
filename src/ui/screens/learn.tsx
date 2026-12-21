@@ -1,4 +1,4 @@
-// Carsai Academy — sala de aprendizagem
+// Carsai LMS — sala de aprendizagem
 // Palco à esquerda (aula actual), percurso à direita (lista com degraus
 // concluídos). Notas pessoais, perguntas e testes vivem sob o palco.
 'use client'
@@ -293,7 +293,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
 
         {/* notas / perguntas */}
         <div style={{ padding: '20px 20px 48px' }}>
-          <Tabs on={tab} onChange={setTab} tabs={[
+          <Tabs on={tab} onChange={(id) => setTab(id as 'notes' | 'qa' | 'activity')} tabs={[
             { id: 'notes', label: <span className="row" style={{ gap: 6 }}><StickyNote size={13} />{t('ln.title') || 'Notas'}</span> },
             { id: 'qa', label: <span className="row" style={{ gap: 6 }}><MessageCircleQuestion size={13} />{t('qa.title') || 'Perguntas'} ({qa.length})</span> },
           ]} />

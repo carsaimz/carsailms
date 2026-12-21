@@ -1,4 +1,4 @@
-// Carsai Academy — leitor offline (aulas guardadas no dispositivo)
+// Carsai LMS — leitor offline (aulas guardadas no dispositivo)
 // Guardado pelo service worker / IndexedDB do modo offline; apenas apresenta.
 'use client'
 import React, { useEffect, useState } from 'react'

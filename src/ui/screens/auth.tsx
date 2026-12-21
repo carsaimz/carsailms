@@ -1,4 +1,4 @@
-// Carsai Academy — entrada na escola: autenticação completa com desenho novo.
+// Carsai LMS — entrada na escola: autenticação completa com desenho novo.
 // Split-screen: banda de tinta com a voz da marca (desktop) + formulário sobre papel.
 // Fluxos: login, registo (com código de convite), esqueceu, confirmação de
 // e-mail, 2.º passo TOTP (com códigos de recuperação) e provedores OAuth.
@@ -144,8 +144,8 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
       })
       if (res.mfa_required) { setMfaToken(res.mfa_token || ''); setMfaStep(true); return }
       if (res.needsConfirm) { setMode('verifyEmail'); return }
-      let p = res.profile
-      if (!p) { await loadSession(); p = useApp.getState().profile }
+      let p = res.profile ?? undefined
+      if (!p) { await loadSession(); p = useApp.getState().profile ?? undefined }
       await finishLogin(p)
     } catch (e) {
       setError(e instanceof Error ? e.message : (t('c.error') || 'Erro'))
@@ -159,8 +159,8 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
     setBusy(true)
     try {
       const res = await api.auth('mfa_login_verify', { code: mfaCode.trim(), recovery: mfaRec, ...(mfaToken ? { mfa_token: mfaToken } : {}) })
-      let p = res.profile
-      if (!p) { await loadSession(); p = useApp.getState().profile }
+      let p = res.profile ?? undefined
+      if (!p) { await loadSession(); p = useApp.getState().profile ?? undefined }
       await finishLogin(p)
     } catch (e) {
       const msg = e instanceof Error ? e.message : ''
@@ -209,7 +209,7 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
             {t('au.pitch') || 'Cursos práticos com certificado, trilhas orientadas e uma comunidade que aprende fazendo.'}
           </p>
         </div>
-        <p style={{ position: 'relative', fontSize: '0.75rem', color: 'var(--on-ink-mute)' }}>© {new Date().getFullYear()} Carsai Academy</p>
+        <p style={{ position: 'relative', fontSize: '0.75rem', color: 'var(--on-ink-mute)' }}>© {new Date().getFullYear()} Carsai LMS</p>
       </aside>
 
       {/* formulário */}

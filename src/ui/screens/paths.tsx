@@ -1,4 +1,4 @@
-// Carsai Academy — trilhas de aprendizagem (público, aluno e administração)
+// Carsai LMS — trilhas de aprendizagem (público, aluno e administração)
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -6,7 +6,7 @@ import { api } from '@/lib/client'
 import { useI18n } from '@/lib/i18n'
 import { useApp, urlFor } from '@/store/app'
 import { fmtDate } from '@/ui/data'
-import { Btn, Chip, Fio, Empty, Loading, Panel, Meter, Seal, Field, Input, Textarea, Select, cx } from '@/ui/pieces'
+import { Btn, Chip, Fio, Empty, Loading, Panel, Meter, Seal, Field, Input, Textarea, Select, cx, useConfirm } from '@/ui/pieces'
 import { CourseCard, type CourseLite } from '@/ui/course-bits'
 import { Award, Route as RouteIc, Check } from 'lucide-react'
 
@@ -180,7 +180,7 @@ export function PathsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const remove = async (r: PathRow) => {
-    if (!await confirm(t('lp.deleteQ') || `Apagar «${r.title}»?`, undefined, true)) return
+    if (!await confirm({ title: t('lp.deleteQ') || `Apagar «${r.title}»?`, danger: true })) return
     try {
       await api.data({ op: 'delete', table: 'learning_paths', filters: [{ op: 'eq', col: 'id', val: r.id }] })
       load()
@@ -235,7 +235,7 @@ export function PathCertificatePrintPage({ serial }: { serial: string }) {
     <div className="wrap band" style={{ display: 'block' }}>
       <div className="no-print mb-3"><Btn v="out" sm onClick={() => window.print()}>{t('c.print') || 'Imprimir'}</Btn></div>
       <div className="panel" style={{ padding: 'clamp(32px,6vw,64px)', textAlign: 'center', borderTop: '4px solid var(--coral)' }}>
-        <div className="t-meta">{t('cert.pathTitle') || 'Certificado de trilha'} · Carsai Academy</div>
+        <div className="t-meta">{t('cert.pathTitle') || 'Certificado de trilha'} · Carsai LMS</div>
         <h1 className="t-h1 mt-4">{cert.student_name}</h1>
         <p className="t-lead mt-3">{t('cert.completedPath') || 'concluiu a trilha'}</p>
         <h2 className="t-h2 mt-3">{cert.path_title}</h2>

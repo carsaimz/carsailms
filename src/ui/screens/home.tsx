@@ -1,4 +1,4 @@
-// Carsai Academy — aterragem editorial («atlas de aprendizagem»)
+// Carsai LMS — aterragem editorial («atlas de aprendizagem»)
 // Estrutura: hero assimétrico → fios numerados (destaques, trilhas, categorias,
 // testemunhos) → banda de tinta com a voz da marca → blogue → chamada final.
 'use client'
@@ -13,11 +13,11 @@ import { ArrowRight, Star } from 'lucide-react'
 
 interface HomeStats {
   students?: number
-  courses?: number
+  published_courses?: number
   certificates?: number
   instructors?: number
-  lessons?: number
-  countries?: number
+  enrollments?: number
+  testimonials?: number
 }
 interface PathLite {
   id: string
@@ -54,6 +54,14 @@ export function HomePage() {
   const [paths, setPaths] = useState<PathLite[] | null>(null)
   const [posts, setPosts] = useState<PostLite[] | null>(null)
   const [voices, setVoices] = useState<TestimonialLite[] | null>(null)
+  // frases institucionais oficiais (h.phrases: «A|B|C») — rotação a cada 4 s
+  const phrases = (t('h.phrases', '') || '').split('|').filter(Boolean)
+  const [phraseIdx, setPhraseIdx] = useState(0)
+  useEffect(() => {
+    if (phrases.length < 2) return
+    const id = window.setInterval(() => setPhraseIdx((i) => (i + 1) % phrases.length), 4000)
+    return () => window.clearInterval(id)
+  }, [phrases.length])
 
   useEffect(() => {
     api.view<{ data: CourseLite[] }>('courses_public').then((r) => setCourses((r.data as unknown as CourseLite[]) || [])).catch(() => setCourses([]))
@@ -76,19 +84,24 @@ export function HomePage() {
           <div>
             <div className="hero-kicker">
               <span className="bar" />
-              <span className="t-meta">{t('h.kicker') || 'Carsai Academy'}</span>
+              <span className="t-meta">{t('h.eyebrow') || 'Plataforma académica de Moçambique'}</span>
             </div>
-            <h1 className="t-display">{VOICE.claim}</h1>
+            <h1 className="t-display">{t('h.title') || 'Formação de excelência, de Moçambique para o mundo'}</h1>
             <p className="t-lead" style={{ maxWidth: 480, marginTop: 20 }}>
-              {t('h.sub') || 'Cursos práticos com certificado, formadores que fazem o trabalho avançar e um percurso claro do zero ao feito.'}
+              {t('h.sub') || 'A plataforma de aprendizagem online da Carsai Mozambique: cursos com certificado, formadores qualificados e tecnologia pensada para Moçambique, a comunidade PALOP e o mundo.'}
             </p>
+            {phrases.length > 0 && (
+              <p className="t-meta" key={phraseIdx} style={{ marginTop: 14, color: 'var(--coral-ink)', animation: 'fadeIn 400ms ease' }}>
+                {phrases[phraseIdx % phrases.length]}
+              </p>
+            )}
             <div className="hero-cta">
-              <Btn v="coral" lg onClick={() => navigate('courses')} icon={<ArrowRight size={16} />}>{t('h.ctaPrimary') || 'Explorar cursos'}</Btn>
-              <Btn v="out" lg onClick={() => navigate('become-instructor')}>{t('h.ctaTeach') || 'Ensinar na Carsai'}</Btn>
+              <Btn v="coral" lg onClick={() => navigate('courses')} icon={<ArrowRight size={16} />}>{t('h.cta1') || 'Explorar cursos'}</Btn>
+              <Btn v="out" lg onClick={() => navigate('auth', { tab: 'register' })}>{t('h.cta2') || 'Criar conta grátis'}</Btn>
             </div>
             <div className="hero-metrics">
-              <div className="hero-metric"><b>{stats?.students ?? '—'}</b><span>{t('h.mStudents') || 'estudantes'}</span></div>
-              <div className="hero-metric"><b>{stats?.courses ?? '—'}</b><span>{t('h.mCourses') || 'cursos'}</span></div>
+              <div className="hero-metric"><b>{stats?.students ?? (courses || []).length}</b><span>{t('h.mStudents') || 'estudantes'}</span></div>
+              <div className="hero-metric"><b>{stats?.published_courses ?? (courses || []).length}</b><span>{t('h.mCourses') || 'cursos'}</span></div>
               <div className="hero-metric"><b>{stats?.certificates ?? '—'}</b><span>{t('h.mCerts') || 'certificados'}</span></div>
               <div className="hero-metric"><b>{stats?.instructors ?? '—'}</b><span>{t('h.mInstructors') || 'formadores'}</span></div>
             </div>
@@ -129,11 +142,30 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ─── 02 trilhas ─── */}
+      {/* ─── 02 porquê (cartões oficiais h.why1-3) ─── */}
+      <section className="band-tight">
+        <div className="wrap">
+          <Fio idx="02" title={t('h.whyTitle') || 'Porquê o Carsai LMS?'} />
+          <div className="grid grid-3">
+            {[
+              { t: t('h.why1t') || 'Aprende ao teu ritmo', d: t('h.why1d') || '' },
+              { t: t('h.why2t') || 'Certificado verificável', d: t('h.why2d') || '' },
+              { t: t('h.why3t') || 'Feita para África, aberta ao mundo', d: t('h.why3d') || '' },
+            ].map((w) => (
+              <div key={w.t} className="card card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <h3 className="t-h3">{w.t}</h3>
+                <p className="t-small" style={{ color: 'var(--ink-soft)', margin: 0 }}>{w.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 03 trilhas ─── */}
       {paths && paths.length > 0 && (
         <section className="band-tight">
           <div className="wrap">
-            <Fio idx="02" title={t('h.pathsTitle') || 'Trilhas de aprendizagem'}
+            <Fio idx="03" title={t('h.pathsTitle') || 'Trilhas de aprendizagem'}
               side={<Btn v="ghost" sm onClick={() => navigate('paths')}>{t('c.seeAll') || 'Ver tudo'} →</Btn>} />
             <div className="grid grid-3">
               {paths.slice(0, 3).map((p) => (
@@ -167,7 +199,7 @@ export function HomePage() {
       {cats.length > 0 && (
         <section className="band-tight">
           <div className="wrap">
-            <Fio idx="03" title={t('h.categories') || 'Explora por área'} />
+            <Fio idx="04" title={t('h.categories') || 'Explora por área'} />
             <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
               {cats.slice(0, 12).map((c) => (
                 <Chip key={c} onClick={() => navigate(`courses?cat=${encodeURIComponent(c)}`)}>
@@ -183,7 +215,7 @@ export function HomePage() {
       {voices && voices.length > 0 && (
         <section className="band-tight">
           <div className="wrap">
-            <Fio idx="04" title={t('h.voices') || 'Quem aprendeu, recomenda'}
+            <Fio idx="05" title={t('h.voices') || 'Quem aprendeu, recomenda'}
               side={<Btn v="ghost" sm onClick={() => navigate('testimonials')}>{t('c.seeAll') || 'Ver tudo'} →</Btn>} />
             <div className="grid grid-3">
               {voices.map((v) => (
@@ -205,7 +237,7 @@ export function HomePage() {
       {posts && posts.length > 0 && (
         <section className="band-tight">
           <div className="wrap">
-            <Fio idx="05" title={t('h.blog') || 'Do blogue'}
+            <Fio idx="06" title={t('h.blog') || 'Do blogue'}
               side={<Btn v="ghost" sm onClick={() => navigate('blog')}>{t('c.seeAll') || 'Ver tudo'} →</Btn>} />
             <div>
               {posts.slice(0, 4).map((p) => (
@@ -227,12 +259,12 @@ export function HomePage() {
         <div className="wrap">
           <div className="panel" style={{ padding: 'clamp(28px, 5vw, 48px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
             <div>
-              <h2 className="t-h2">{t('h.finalTitle') || 'O teu próximo passo começa num curso'}</h2>
-              <p className="t-body mt-1" style={{ maxWidth: 460 }}>{t('h.finalBody') || 'Escolhe uma área, entra na primeira aula e experimenta a ideia ainda hoje.'}</p>
+              <h2 className="t-h2">{t('h.ctaTitle') || 'Pronto para começar a sua jornada?'}</h2>
+              <p className="t-body mt-1" style={{ maxWidth: 460 }}>{t('h.ctaSub') || 'Crie a sua conta gratuita e junte-se aos estudantes que já aprendem aqui.'}</p>
             </div>
             <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-              <Btn v="ink" lg onClick={() => navigate('courses')}>{t('h.ctaPrimary') || 'Explorar cursos'}</Btn>
-              <Btn v="out" lg onClick={() => navigate('about')}>{t('n.about') || 'Sobre'}</Btn>
+              <Btn v="ink" lg onClick={() => navigate('auth', { tab: 'register' })}>{t('h.cta2') || 'Criar conta grátis'}</Btn>
+              <Btn v="out" lg onClick={() => navigate('courses')}>{t('h.cta1') || 'Explorar cursos'}</Btn>
             </div>
           </div>
         </div>

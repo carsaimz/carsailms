@@ -2649,7 +2649,7 @@ export const PT: Dict = {
   'landing.noCourses': 'Ainda não há cursos em destaque — volta em breve.',
 
   // ═══ chaves do front-end novo (Papel & Coral) — faltavam no dicionário ═══
-  'ab.body1': 'A Carsai Academy nasce em Moçambique com uma convicção simples: aprende-se fazendo. Cada curso é um percurso curto e concreto — aulas curtas, prática guiada e um certificado que valida o trabalho.',
+  'ab.body1': 'O Carsai LMS nasce em Moçambique com uma convicção simples: aprende-se fazendo. Cada curso é um percurso curto e concreto — aulas curtas, prática guiada e um certificado que valida o trabalho.',
   'ab.body2': 'Abrimos a sala de aula a formadores de todas as áreas — da informática às línguas, da gestão às artes — para que qualquer pessoa encontre o próximo passo da sua trajetória.',
   'ab.team': 'Equipa',
   'ac.instructor': 'Formador',
@@ -2826,7 +2826,7 @@ export const PT: Dict = {
   'h.blog': 'Do blogue',
   'h.categories': 'Explora por área',
   'h.claim': 'Aprende uma ideia. Experimenta-a hoje.',
-  'h.kicker': 'Carsai Academy',
+  'h.kicker': 'Carsai LMS',
   'h.note': 'Avança ao teu ritmo: aulas curtas, prática guiada e um selo de conclusão em cada curso.',
   'h.quote': 'Uma plataforma de formação feita em Moçambique, para quem aprende fazendo.',
   'h.voices': 'Quem aprendeu, recomenda',
@@ -2934,12 +2934,9 @@ export const PT: Dict = {
   'nf.send': 'Enviar',
   'nf.title': 'Notificações',
   'nf.unread': 'não lidas',
-  'off.hint': 'Nas aulas, usa «Guardar offline» para ler sem rede.',
   'off.list': 'Guardadas',
   'off.nav': 'Modo offline',
   'off.none': 'Nada guardado',
-  'off.remove': 'Remover',
-  'off.saved': 'Guardada',
   'off.title2': 'Leitura offline',
   'org.audits': 'Actividade',
   'org.comm': 'Comunicar aos membros',
@@ -3282,4 +3279,10 @@ export const PT: Dict = {
   'docs.offline.h2': 'Sincronizar o progresso',
   'docs.offline.b2': 'Quando a internet volta, o progresso e as notas feitas offline sincronizam automaticamente com a tua conta — nada se perde.',
   'blog.searchPh': 'Pesquisar no blog…',
+
+/* modo escuro (novo front-end v3) */
+  'set.appearance': 'Aparência',
+  'st.darkMode': 'Modo escuro',
+  'st.lightMode': 'Modo claro',
+  'st.systemMode': 'Seguir o sistema',
 }

@@ -1,4 +1,4 @@
-// Carsai Academy — páginas públicas: catálogo, curso, blogue, institucional.
+// Carsai LMS — páginas públicas: catálogo, curso, blogue, institucional.
 // Novo desenho: fios editoriais, cartões de linha, painel de acção lateral.
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -115,6 +115,8 @@ export function CoursesPage() {
    Página do curso
    ═══════════════════════════════════════════════════════════════════════════ */
 interface DetailCourse extends CourseLite {
+  thumbnail_base64?: string | null
+
   description?: string | null
   language?: string
   instructor_id?: string
@@ -481,7 +483,7 @@ export function AboutPage() {
           <h1 className="t-display" style={{ fontSize: 'clamp(2rem,4.4vw,3.2rem)' }}>{t('ab.title') || 'Uma escola feita de percursos'}</h1>
           <p className="t-lead mt-3" style={{ maxWidth: 480 }}>{VOICE.claim}</p>
           <div className="t-body mt-3" style={{ maxWidth: 520 }}>
-            <p>{t('ab.body1') || 'A Carsai Academy nasce em Moçambique com uma convicção simples: aprende-se fazendo. Cada curso é um percurso curto e concreto — aulas curtas, prática guiada e um certificado que valida o trabalho.'}</p>
+            <p>{t('ab.body1') || 'A Carsai LMS nasce em Moçambique com uma convicção simples: aprende-se fazendo. Cada curso é um percurso curto e concreto — aulas curtas, prática guiada e um certificado que valida o trabalho.'}</p>
             <p style={{ marginTop: 14 }}>{t('ab.body2') || 'Abrimos a sala de aula a formadores de todas as áreas — da informática às línguas, da gestão às artes — para que qualquer pessoa encontre o próximo passo da sua trajetória.'}</p>
           </div>
           <div className="hero-cta">
@@ -491,7 +493,7 @@ export function AboutPage() {
         </div>
         <div className="stat-row" style={{ gridTemplateColumns: '1fr 1fr' }}>
           <div className="stat"><div className="stat-num">{stats?.students ?? '—'}</div><div className="stat-label">{t('h.mStudents') || 'estudantes'}</div></div>
-          <div className="stat s-olive"><div className="stat-num">{stats?.courses ?? '—'}</div><div className="stat-label">{t('h.mCourses') || 'cursos'}</div></div>
+          <div className="stat s-olive"><div className="stat-num">{stats?.published_courses ?? '—'}</div><div className="stat-label">{t('h.mCourses') || 'cursos'}</div></div>
           <div className="stat s-lav"><div className="stat-num">{stats?.instructors ?? '—'}</div><div className="stat-label">{t('h.mInstructors') || 'formadores'}</div></div>
           <div className="stat s-amber"><div className="stat-num">{stats?.certificates ?? '—'}</div><div className="stat-label">{t('h.mCerts') || 'certificados'}</div></div>
         </div>

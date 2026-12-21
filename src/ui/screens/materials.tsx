@@ -1,4 +1,4 @@
-// Carsai Academy — materiais: mercado do estudante, gestão do formador, admin
+// Carsai LMS — materiais: mercado do estudante, gestão do formador, admin
 'use client'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -148,7 +148,7 @@ export function MaterialsAdmin() {
   }
   useEffect(() => { load() }, [])
   const remove = async (m: Material) => {
-    if (!await confirm(t('mt.deleteQ') || `Apagar «${m.title}»?`, undefined, true)) return
+    if (!await confirm({ title: t('mt.deleteQ') || `Apagar «${m.title}»?`, danger: true })) return
     try {
       await api.data({ op: 'delete', table: 'materials', filters: [{ op: 'eq', col: 'id', val: m.id }] })
       load()

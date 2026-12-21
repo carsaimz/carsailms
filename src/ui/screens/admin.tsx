@@ -1,4 +1,4 @@
-// Carsai Academy — área de administração (todas as páginas de gestão).
+// Carsai LMS — área de administração (todas as páginas de gestão).
 // Base: vistas /api/views existentes + operações /api/data; nada de lógica nova
 // no servidor. Componentes partilhados: AdminHead, DataTable, CrudEditor.
 'use client'
@@ -8,6 +8,7 @@ import { api } from '@/lib/client'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { fmtDate, fmtDateTime, fmtMoney, selectRows, insertRow, updateRows, deleteRows } from '@/ui/data'
+import type { CourseLite } from '@/ui/course-bits'
 import {
   Btn, Chip, Empty, Loading, Panel, Stat, Field, Input, Textarea, Select, SearchBox,
   Tabs, useConfirm, Modal, cx, Avatar, Pager, Meter,
@@ -121,7 +122,7 @@ export function UsersAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const remove = async (id: string, email: string) => {
-    if (!await confirm(t('au.deleteQ') || `Apagar a conta de ${email}?`, t('au.deleteHint') || 'Esta acção remove o acesso e os dados pessoais.', true)) return
+    if (!await confirm({ title: t('au.deleteQ') || `Apagar a conta de ${email}?`, body: t('au.deleteHint') || 'Esta acção remove o acesso e os dados pessoais.', danger: true })) return
     try {
       await deleteRows('profiles', [{ op: 'eq', col: 'id', val: id }])
       load()
@@ -249,7 +250,7 @@ export function CoursesAdmin() {
     try { await updateRows('courses', [{ op: 'eq', col: 'id', val: id }], { status }); load() } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const remove = async (id: string, title: string) => {
-    if (!await confirm(t('ac.deleteQ') || `Apagar «${title}»?`, undefined, true)) return
+    if (!await confirm({ title: t('ac.deleteQ') || `Apagar «${title}»?`, danger: true })) return
     try { await deleteRows('courses', [{ op: 'eq', col: 'id', val: id }]); load() } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   if (loading) return <Loading />
@@ -402,7 +403,7 @@ export function PaymentsAdmin() {
 export function CouponsAdmin() {
   const { t } = useI18n()
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([])
-  const [edit, setEdit] = useState<Partial<{ code: string; percent: number; active: boolean }> | null>(null)
+  const [edit, setEdit] = useState<Partial<{ id: string; code: string; percent: number; active: boolean }> | null>(null)
   const load = () => {
     api.view<typeof rows>('coupons_admin').then((r) => setRows((r.data as typeof rows) || [])).catch(() => setRows([]))
   }
@@ -511,7 +512,7 @@ export function PostsAdmin() {
     } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   const remove = async (id: string, title: string) => {
-    if (!await confirm(t('apost.deleteQ') || `Apagar «${title}»?`, undefined, true)) return
+    if (!await confirm({ title: t('apost.deleteQ') || `Apagar «${title}»?`, danger: true })) return
     try { await deleteRows('posts', [{ op: 'eq', col: 'id', val: id }]); load() } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   if (loading) return <Loading />
@@ -543,7 +544,7 @@ export function CommentsAdmin() {
     api.view<typeof rows>('comments_admin').then((r) => setRows((r.data as typeof rows) || [])).catch(() => setRows([])).finally(() => setLoading(false))
   }, [])
   const remove = async (id: string) => {
-    if (!await confirm(t('acm.deleteQ') || 'Apagar o comentário?', undefined, true)) return
+    if (!await confirm({ title: t('acm.deleteQ') || 'Apagar o comentário?', danger: true })) return
     try { await deleteRows('comments', [{ op: 'eq', col: 'id', val: id }]); setRows(rows.filter((r) => r.id !== id)) } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   if (loading) return <Loading />
@@ -880,7 +881,7 @@ export function TicketsAdmin() {
   return (
     <>
       <AdminHead k={t('n.tickets')} title={t('tk.admin') || 'Pedidos de suporte'} />
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', alignItems: 'start' }}>
         <DataTable
           rows={rows.slice(0, 60)}
           empty={<Empty title={t('tk.none') || 'Sem pedidos'} icon={<Mail size={26} />} />}
@@ -1000,7 +1001,7 @@ export function AdminMessages() {
   }
   if (loading) return <Loading />
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '300px minmax(0,1fr)', border: '1px solid var(--line)', borderRadius: 'var(--r2)', overflow: 'hidden', minHeight: '60vh', background: 'var(--paper-raised)' }}>
+    <div className="msg-split" style={{ display: 'grid', gridTemplateColumns: '300px minmax(0,1fr)', border: '1px solid var(--line)', borderRadius: 'var(--r2)', overflow: 'hidden', minHeight: '60vh', background: 'var(--paper-raised)' }}>
       <div style={{ borderRight: '1px solid var(--line)', overflowY: 'auto', maxHeight: '68vh' }}>
         {convs.length === 0 && <div className="t-small" style={{ padding: 16 }}>—</div>}
         {convs.map((c) => (
@@ -1157,7 +1158,7 @@ export function SettingsAdmin() {
   return (
     <>
       <AdminHead k={t('n.settings')} title={t('as.title') || 'Configurações da plataforma'} />
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
         <Panel title={t('as.brand') || 'Marca'}>
           <Field label={t('wz.schoolName')} className="mb-2"><Input value={form.school_name} onChange={(e) => setForm({ ...form, school_name: e.target.value })} /></Field>
           <Field label={t('wz.claim')} className="mb-2"><Textarea value={form.school_claim} onChange={(e) => setForm({ ...form, school_claim: e.target.value })} /></Field>
@@ -1185,7 +1186,7 @@ export function ProfilePage() {
     if (profile) setForm({
       full_name: profile.full_name || '', email: profile.email || '',
       bio: String((profile.preferences as Record<string, unknown>)?.bio || profile.bio || ''),
-      title: String(profile.title || ''), username: String(profile.username || ''),
+      title: String((profile as unknown as Record<string, unknown>)?.title || ''), username: String(profile.username || ''),
     })
   }, [profile])
   const save = async () => {

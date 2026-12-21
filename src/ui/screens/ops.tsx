@@ -1,4 +1,4 @@
-// Carsai Academy — anúncios (admin), relatórios (admin) e base de conhecimento RAG
+// Carsai LMS — anúncios (admin), relatórios (admin) e base de conhecimento RAG
 'use client'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'

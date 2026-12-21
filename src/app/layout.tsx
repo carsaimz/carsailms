@@ -12,10 +12,14 @@ import { headTagsFromHtml } from "@/lib/head-tags";
 import { connection } from "next/server";
 
 /** Inicialização mínima: modo leve (performance) respeitado antes da hidratação.
- *  A identidade «Papel & Coral» é canónica — sem troca de tema/acentos/fontes. */
+ *  Tema: claro/escuro/systema (carsai_theme) aplicado ANTES do primeiro paint —
+ *  sem flash de página branca no escuro. */
 const bootInit = `(function(){try{
 if(localStorage.getItem('carsai_lite_mode')==='1'){document.documentElement.classList.add('lite')}
-}catch(_){}})()`;
+var t=null;try{t=localStorage.getItem('carsai_theme')}catch(_){}
+if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t);
+} catch(_){document.documentElement.setAttribute('data-theme','light')}})()`;
 
 /** Polyfill MINÚSCULO de ResizeObserver (ES5) — WebViews Android antigos sem
  *  ResizeObserver rebentavam os gráficos; sondagem por interval só com alvos. */
@@ -37,10 +41,10 @@ window.ResizeObserver=RO})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://carsailms.vercel.app"),
-  title: "Carsai Academy — Aprende uma ideia. Experimenta-a hoje.",
+  title: "Carsai LMS — Aprende hoje, lidera amanhã",
   description:
-    "A escola digital da Carsai Mozambique: formação prática com certificado para Moçambique, a comunidade PALOP e o mundo.",
-  keywords: ["Carsai", "Carsai Academy", "cursos online", "Moçambique", "PALOP", "formação", "educação digital"],
+    "A escola digital da Carsai Mozambique: formação online com certificado para Moçambique, a comunidade PALOP e o mundo — no navegador e na aplicação Android.",
+  keywords: ["Carsai", "Carsai LMS", "cursos online", "Moçambique", "PALOP", "formação", "educação digital"],
   authors: [{ name: "Carsai Mozambique" }],
   manifest: "/manifest.json",
   icons: {
@@ -48,22 +52,25 @@ export const metadata: Metadata = {
     apple: "/apple-touch-icon.png",
   },
   openGraph: {
-    title: "Carsai Academy",
-    description: "Aprende uma ideia. Experimenta-a hoje. — de Moçambique para o mundo",
-    siteName: "Carsai Academy",
+    title: "Carsai LMS",
+    description: "A escola digital da Carsai Mozambique — de Moçambique para a comunidade PALOP e o mundo",
+    siteName: "Carsai LMS",
     type: "website",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Carsai Academy" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Carsai LMS" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Carsai Academy",
-    description: "Formação prática com certificado — de Moçambique para o mundo",
+    title: "Carsai LMS",
+    description: "A escola digital da Carsai Mozambique — de Moçambique para a comunidade PALOP e o mundo",
     images: ["/og.png"],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F7F3EC",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F7F3EC" },
+    { media: "(prefers-color-scheme: dark)", color: "#171410" },
+  ],
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -91,7 +98,7 @@ const jsonLdOrg = {
 const jsonLdSite = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: 'Carsai Academy',
+  name: 'Carsai LMS',
   url: 'https://carsailms.vercel.app',
   potentialAction: {
     '@type': 'SearchAction',

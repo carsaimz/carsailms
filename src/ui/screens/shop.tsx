@@ -1,4 +1,4 @@
-// Carsai Academy — loja de cosméticos (aluno) + administração da loja
+// Carsai LMS — loja de cosméticos (aluno) + administração da loja
 'use client'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -61,7 +61,7 @@ export function ShopPage() {
         <div><span className="t-meta">{t('n.shop')}</span><h1 className="t-h1">{t('shop.title') || 'Loja'}</h1></div>
         <Chip tone="amber"><Sparkles size={12} />{points} pts</Chip>
       </div>
-      <Tabs on={tab} onChange={setTab} tabs={[
+      <Tabs on={tab} onChange={(id) => setTab(id as 'frame' | 'tag' | 'bundle')} tabs={[
         { id: 'tag', label: t('shop.tags') || 'Etiquetas' },
         { id: 'frame', label: t('shop.frames') || 'Molduras' },
         { id: 'bundle', label: t('shop.bundles') || 'Pacotes' },

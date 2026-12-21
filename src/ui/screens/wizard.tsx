@@ -1,4 +1,4 @@
-// Carsai Academy — assistente de arranque (setup inicial da plataforma)
+// Carsai LMS — assistente de arranque (setup inicial da plataforma)
 // Passos: identidade da escola → categorias → pagamento → contas → concluído.
 'use client'
 import React, { useEffect, useState } from 'react'
@@ -41,7 +41,7 @@ export function WizardPage() {
     setBusy(true)
     try {
       await api.saveSettings({
-        school_name: schoolName || 'Carsai Academy',
+        school_name: schoolName || 'Carsai LMS',
         school_claim: claim,
         payment_methods: method,
         support_contact: contact,
@@ -73,7 +73,7 @@ export function WizardPage() {
             <>
               <Fio title={t('wz.brand') || 'A tua escola'} />
               <p className="t-small mb-3">{t('wz.brandHint') || 'Como se chama a escola e o que promete a quem chega.'}</p>
-              <Field label={t('wz.schoolName') || 'Nome da escola'} className="mb-2"><Input value={schoolName} onChange={(e) => setSchoolName(e.target.value)} placeholder="Carsai Academy" /></Field>
+              <Field label={t('wz.schoolName') || 'Nome da escola'} className="mb-2"><Input value={schoolName} onChange={(e) => setSchoolName(e.target.value)} placeholder="Carsai LMS" /></Field>
               <Field label={t('wz.claim') || 'Frase da marca'}><Textarea value={claim} onChange={(e) => setClaim(e.target.value)} placeholder="Aprende uma ideia. Experimenta-a hoje." /></Field>
             </>
           )}

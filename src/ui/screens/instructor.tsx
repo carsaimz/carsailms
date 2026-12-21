@@ -1,4 +1,4 @@
-// Carsai Academy — área do formador: painel, cursos, editor, aulas, avaliações,
+// Carsai LMS — área do formador: painel, cursos, editor, aulas, avaliações,
 // estudantes, livro de notas, relatórios, ganhos, saques, avaliações, mensagens.
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -35,7 +35,7 @@ export function InstructorDashboard() {
         <Stat n={d.earnings != null ? fmtMoney(Number(d.earnings)) : '—'} label={t('id.earnings') || 'Ganhos'} tone="lav" />
         <Stat n={d.rating ? Number(d.rating).toFixed(1) : '—'} label={t('id.rating') || 'Avaliação'} tone="amber" />
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', alignItems: 'start' }}>
         <div>
           <Fio2 title={t('id.myCourses') || 'Os meus cursos'} side={<Btn v="ghost" sm onClick={() => navigate('instructor/courses')}>{t('c.seeAll')} →</Btn>} />
           {(d.courses_list || []).length === 0
@@ -114,7 +114,7 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     if (courseId) {
       api.data<Record<string, unknown>[]>({ op: 'select', table: 'courses', filters: [{ op: 'eq', col: 'id', val: courseId }], single: true })
         .then((r) => {
-          const c = (r.data as Record<string, unknown>) || null
+          const c = (r.data as unknown as Record<string, unknown>) || null
           if (c) setForm({ ...form, ...(c as typeof form), price: Number(c.price || 0) })
         }).catch(() => {})
     }
@@ -137,9 +137,9 @@ export function CourseEditorPage({ courseId }: { courseId?: string }) {
     <>
       <div className="page-head">
         <div><span className="t-meta">{t('n.coursesMgmt')}</span><h1 className="t-h1">{isNew ? (t('ic.new') || 'Novo curso') : (form.title || t('ic.editing') || 'A editar')}</h1></div>
-        {!isNew && <Btn v="out" onClick={() => navigate('instructor/lessons', { course: courseId })}>{t('ic.lessons') || 'Aulas'} →</Btn>}
+        {!isNew && <Btn v="out" onClick={() => courseId && navigate('instructor/lessons', { course: courseId })}>{t('ic.lessons') || 'Aulas'} →</Btn>}
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
         <Panel title={t('ic.details') || 'Detalhes'}>
           <Field label={t('ic.title')} className="mb-2"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={t('ic.titlePh') || 'Ex.: Contabilidade prática para pequenas empresas'} /></Field>
           <Field label={t('ic.short') || 'Descrição curta'} className="mb-2"><Textarea value={form.short_description} onChange={(e) => setForm({ ...form, short_description: e.target.value })} style={{ minHeight: 60 }} /></Field>

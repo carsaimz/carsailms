@@ -1,4 +1,4 @@
-// Carsai Academy — erro da raiz (error.tsx é CLIENT + recebe error/reset).
+// Carsai LMS — erro da raiz (error.tsx é CLIENT + recebe error/reset).
 // Fora do AppRoot: lê o idioma de localStorage sobre DICTS (leve).
 'use client'
 
@@ -17,7 +17,7 @@ function pick(key: string, fallback: string): string {
 export default function RootError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const [txt, setTxt] = useState({ title: 'Algo correu mal', body: 'Ocorreu um erro inesperado ao abrir esta página. Tenta de novo — se continuar, volta ao início.', again: 'Tentar de novo', home: 'Voltar ao início' })
   useEffect(() => {
-    console.error('Carsai Academy — erro de renderização:', error)
+    console.error('Carsai LMS — erro de renderização:', error)
     setTxt({ title: pick('err.errorTitle', txt.title), body: pick('err.errorBody', txt.body), again: pick('err.tryAgain', txt.again), home: pick('err.goHome', 'Voltar ao início') })
   }, [error])
 

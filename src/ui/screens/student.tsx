@@ -1,4 +1,4 @@
-// Carsai Academy — área do estudante: painel, prazos, pagamentos, checkout,
+// Carsai LMS — área do estudante: painel, prazos, pagamentos, checkout,
 // certificados, notas, mensagens, suporte, notificações, referências,
 // trabalhos, calendário, aulas ao vivo e certificados impressos.
 'use client'
@@ -88,7 +88,7 @@ export function StudentDashboard() {
         <Stat n={data.certificates} label={t('n.certificates') || 'Certificados'} tone="amber" hint={points != null ? `${points} pts` : undefined} />
       </div>
 
-      <div className="grid mt-6" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', alignItems: 'start' }}>
+      <div className="grid mt-6 m-stack" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', alignItems: 'start' }}>
         {/* em curso */}
         <div>
           <Fio title={t('st.inProgress') || 'A decorrer'} />
@@ -372,7 +372,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
     <div className="wrap band" style={{ display: 'block' }}>
       <div className="no-print mb-3"><Btn v="out" sm onClick={() => window.print()} icon={<Download size={13} />}>{t('c.print') || 'Imprimir / PDF'}</Btn></div>
       <div className="panel" style={{ padding: 'clamp(32px, 6vw, 64px)', textAlign: 'center', borderTop: '4px solid var(--coral)' }}>
-        <div className="t-meta">{t('cert.title') || 'Certificado'} · Carsai Academy</div>
+        <div className="t-meta">{t('cert.title') || 'Certificado'} · Carsai LMS</div>
         <h1 className="t-h1 mt-4">{cert.student_name}</h1>
         <p className="t-lead mt-3">{t('cert.completed') || 'concluiu com sucesso o curso'}</p>
         <h2 className="t-h2 mt-3">{cert.course_title}</h2>
@@ -611,7 +611,7 @@ export function SupportPage() {
   return (
     <>
       <div className="page-head"><div><span className="t-meta">{t('n.support')}</span><h1 className="t-h1">{t('tk.title') || 'Suporte'}</h1></div></div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', alignItems: 'start' }}>
         <Panel title={t('tk.new') || 'Novo pedido'}>
           <Field label={t('ct.subject')} className="mb-2"><Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></Field>
           <Field label={t('ct.message')}><Textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></Field>
@@ -685,6 +685,7 @@ function NotificationList({ testid }: { testid?: string }) {
   )
 }
 export function StudentNotifications() {
+  const { t } = useI18n()
   return (
     <>
       <div className="page-head"><div><span className="t-meta">{t('n.notifications') || 'Notificações'}</span><h1 className="t-h1">{t('nf.title') || 'Notificações'}</h1></div></div>
@@ -693,6 +694,7 @@ export function StudentNotifications() {
   )
 }
 export function NotificationsPage() {
+  const { t } = useI18n()
   return (
     <>
       <div className="page-head"><div><span className="t-meta">{t('n.notifications') || 'Notificações'}</span><h1 className="t-h1">{t('nf.title') || 'Notificações'}</h1></div></div>

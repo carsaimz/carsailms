@@ -1,4 +1,4 @@
-// Carsai Academy — confiança: verificações KYC, instituições, comissões e saques
+// Carsai LMS — confiança: verificações KYC, instituições, comissões e saques
 'use client'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -127,7 +127,7 @@ export function InstructorWithdrawals() {
       <div className="stat-row mb-6">
         <Stat n={fmtMoney(balance)} label={t('wd.available') || 'Disponível'} />
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
         <Panel title={t('wd.request') || 'Novo pedido'}>
           <Field label={t('pa.amount')} className="mb-2"><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
           <Field label={t('pa.method')} className="mb-2">
@@ -279,7 +279,7 @@ export function WithdrawalsAdmin() {
   }
   useEffect(() => { load() }, [])
   const act = async (r: Record<string, unknown>, status: string) => {
-    if (status === 'paid' && !await confirm(t('wd.confirmPay') || 'Marcar como pago?', undefined)) return
+    if (status === 'paid' && !await confirm({ title: t('wd.confirmPay') || 'Marcar como pago?' })) return
     try { await api.data({ op: 'update', table: 'withdrawals', filters: [{ op: 'eq', col: 'id', val: String(r.id) }], payload: { status } }); load() } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
   }
   if (loading) return <Loading />

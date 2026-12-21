@@ -1,4 +1,4 @@
-// Carsai Academy — página de download das aplicações (Android/Windows/Linux).
+// Carsai LMS — página de download das aplicações (Android/Windows/Linux).
 // Standalone (fora das shells): cabeçalho mínimo, cartões por plataforma com
 // botões empilhados (regra do produto) e novidades da última versão.
 'use client'

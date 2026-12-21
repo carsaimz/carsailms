@@ -1,4 +1,4 @@
-// Carsai Academy — área do parceiro (afiliados e promoção)
+// Carsai LMS — área do parceiro (afiliados e promoção)
 'use client'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -164,7 +164,7 @@ export function PartnerPlaybook() {
     <div className="wrap band wrap-narrow" style={{ display: 'block' }}>
       <div className="no-print mb-3"><Btn v="out" sm onClick={() => window.print()}>{t('c.print')}</Btn></div>
       <div className="panel" style={{ padding: 'clamp(28px,5vw,48px)', borderTop: '4px solid var(--coral)' }}>
-        <div className="t-meta">{t('pb.title') || 'Playbook do parceiro'} · Carsai Academy</div>
+        <div className="t-meta">{t('pb.title') || 'Playbook do parceiro'} · Carsai LMS</div>
         <h1 className="t-h1 mt-3">{t('pb.headline') || 'Promover com método'}</h1>
         <ol className="stack mt-6" style={{ gap: 14, listStyle: 'decimal', paddingLeft: 22 }}>
           {steps.map((s, i) => <li key={i} className="t-body">{s}</li>)}

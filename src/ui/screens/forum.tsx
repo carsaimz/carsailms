@@ -1,4 +1,4 @@
-// Carsai Academy — fórum da comunidade
+// Carsai LMS — fórum da comunidade
 'use client'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'

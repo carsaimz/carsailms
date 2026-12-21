@@ -1,4 +1,4 @@
-// Carsai Academy — social: amigos, grupos e perfil público
+// Carsai LMS — social: amigos, grupos e perfil público
 'use client'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -50,7 +50,7 @@ export function FriendsPage() {
   return (
     <>
       <div className="page-head"><div><span className="t-meta">{t('n.friends')}</span><h1 className="t-h1">{t('fr.title') || 'Amigos'}</h1></div></div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)', alignItems: 'start' }}>
         <div className="stack" style={{ gap: 20 }}>
           {requests.length > 0 && (
             <Panel title={t('fr.requests') || 'Pedidos'}>
@@ -137,7 +137,7 @@ export function GroupsPage() {
   return (
     <>
       <div className="page-head"><div><span className="t-meta">{t('n.groups')}</span><h1 className="t-h1">{t('grp.title') || 'Grupos'}</h1></div></div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid m-stack" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', alignItems: 'start' }}>
         <Panel title={t('grp.discover') || 'Descobrir'}>
           {all.length === 0 ? <Empty title={t('grp.none') || 'Sem grupos públicos'} icon={<Users size={26} />} /> : all.map((g) => (
             <div key={g.id} className="list-row">

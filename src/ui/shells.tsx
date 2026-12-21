@@ -1,4 +1,4 @@
-// Carsai Academy — shells: cabeçalho/rodapé públicos e a moldura das áreas.
+// Carsai LMS — shells: cabeçalho/rodapé públicos e a moldura das áreas.
 // Estrutura nova: o cabeçalho é uma faixa de leitura com fio inferior; a área
 // interna usa margem editorial (sidebar de papel, sem caixas escuras).
 'use client'
@@ -12,8 +12,32 @@ import { Btn, BtnIcon, Menu, cx } from './pieces'
 import { PUBLIC_NAV, type AreaNavItem, type AreaKey } from './nav'
 import {
   Menu as MenuIcon, X, Globe, Bell, ExternalLink, LogOut, User as UserIcon,
-  Settings as SettingsIcon, ChevronDown, Mail,
+  Settings as SettingsIcon, ChevronDown, Mail, Sun, Moon,
 } from 'lucide-react'
+
+/* ─── alternância de tema (claro/escuro; omissão segue o sistema) ────────── */
+export function ThemeToggle() {
+  const { t } = useI18n()
+  const [theme, setThemeState] = useState<'light' | 'dark'>('light')
+  useEffect(() => {
+    setThemeState(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
+  }, [])
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setThemeState(next)
+    try { localStorage.setItem('carsai_theme', next) } catch { /* privado */ }
+    document.documentElement.setAttribute('data-theme', next)
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#171410' : '#F7F3EC')
+  }
+  return (
+    <BtnIcon aria-label={theme === 'dark' ? (t('st.lightMode') || 'Modo claro') : (t('st.darkMode') || 'Modo escuro')}
+      title={theme === 'dark' ? (t('st.lightMode') || 'Modo claro') : (t('st.darkMode') || 'Modo escuro')}
+      onClick={toggle}>
+      {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+    </BtnIcon>
+  )
+}
 
 /* ─── selector de idioma (nativo — sem bandeiras: o nome próprio basta) ───── */
 export function LangPicker({ compact }: { compact?: boolean }) {
@@ -69,7 +93,7 @@ export function SiteHeader() {
   return (
     <header className="site-head no-print">
       <div className="wrap site-head-in">
-        <a href={urlFor('home')} aria-label="Carsai Academy — início" onClick={(e) => { e.preventDefault(); navigate('home') }}>
+        <a href={urlFor('home')} aria-label="Carsai LMS — início" onClick={(e) => { e.preventDefault(); navigate('home') }}>
           <Brand />
         </a>
         <nav className="site-nav" aria-label={t('c.mainNav') || 'navegação principal'}>
@@ -81,6 +105,7 @@ export function SiteHeader() {
             onClick={(e) => { e.preventDefault(); navigate('verify') }}>{t('verify.title') || 'Verificar'}</a>
         </nav>
         <div className="head-actions">
+          <ThemeToggle />
           <LangPicker compact />
           {profile
             ? <Btn v="ink" sm onClick={() => navigate(areaForRole(profile.role))}>{t('n.dashboard') || 'Painel'}</Btn>
@@ -232,8 +257,9 @@ export function AreaShell({ area, items, children, wide }: {
             <BtnIcon className="area-burger" aria-label="abrir menu" aria-expanded={open} onClick={() => setOpen(true)}>
               <MenuIcon size={18} />
             </BtnIcon>
-            <span className="t-meta grow" style={{ letterSpacing: '0.14em' }}>{AREA_TITLE[area]} · Carsai Academy</span>
+            <span className="t-meta grow" style={{ letterSpacing: '0.14em' }}>{AREA_TITLE[area]} · Carsai LMS</span>
             <div className="row" style={{ gap: 6 }}>
+              <ThemeToggle />
               <LangPicker compact />
               {notifPath && (
                 <BtnIcon aria-label={t('n.notifications')} onClick={() => navigate(notifPath)}>
@@ -330,7 +356,7 @@ export function ChatbotWidget() {
       <button
         className="no-print"
         aria-label={t('chat.title') || 'assistente'}
-        onClick={() => { setOpen((v) => !v); if (!profile) setIntro(false) }}
+        onClick={() => setOpen((v) => !v)}
         style={{
           position: 'fixed', right: 16, bottom: 16, zIndex: 70, width: 52, height: 52, borderRadius: '50%',
           background: 'var(--ink)', color: 'var(--on-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center',

@@ -1,4 +1,4 @@
-// Carsai Academy — vigia de actualizações da APP (plataforma, UI nova)
+// Carsai LMS — vigia de actualizações da APP (plataforma, UI nova)
 // PT: Nas apps (Electron/Android) verifica actualizações AO ABRIR (em segundo
 //     plano, 8 s depois do arranque) e DEPOIS A CADA 30 MINUTOS (regra: «assim
 //     que houver, deve notificar (através de um diálogo)… verificação periódica

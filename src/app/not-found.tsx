@@ -1,4 +1,4 @@
-// Carsai Academy — 404 global (fora do AppRoot; lê o idioma da localStorage)
+// Carsai LMS — 404 global (fora do AppRoot; lê o idioma da localStorage)
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'

@@ -1,4 +1,4 @@
-// Carsai Academy — páginas públicas complementares: ferramentas, ranking,
+// Carsai LMS — páginas públicas complementares: ferramentas, ranking,
 // premium, FAQ, documentação, laboratório, factura e manutenção.
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -130,7 +130,7 @@ export function FaqPage() {
       }
       return ''
     }
-    const data = (FAQ_DATA || []) as Array<Record<string, unknown>>
+    const data = (FAQ_DATA || []) as unknown as Array<Record<string, unknown>>
     return data.map((d) => ({ q: L(d.q ?? d.question), a: L(d.a ?? d.answer) }))
       .filter((d) => d.q)
       .filter((d) => !q.trim() || `${d.q} ${d.a}`.toLowerCase().includes(q.toLowerCase()))

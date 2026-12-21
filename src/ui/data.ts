@@ -1,4 +1,4 @@
-// Carsai Academy — camada de dados: hooks de leitura/escrita sobre o cliente API
+// Carsai LMS — camada de dados: hooks de leitura/escrita sobre o cliente API
 // existente (mesma base de backend; interface nova por cima).
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'

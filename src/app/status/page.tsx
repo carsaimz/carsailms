@@ -1,4 +1,4 @@
-// Carsai Academy — página pública de ESTADO DA PLATAFORMA (/status)
+// Carsai LMS — página pública de ESTADO DA PLATAFORMA (/status)
 // Institucional e honesta: componentes do sistema, latência real da BD medida
 // no servidor, versão actual e estatísticas públicas — sem dados pessoais.
 // i18n ×8 via ?lang= (prioridade) ou Accept-Language; ilha cliente repete a
@@ -68,16 +68,16 @@ export async function generateMetadata({ searchParams }: {
   const lang = pickLang(typeof sp.lang === 'string' ? sp.lang : null, h.get('accept-language'))
   const t = makeT(lang)
   return {
-    title: `${t('sts.title')} — Carsai Academy`,
+    title: `${t('sts.title')} — Carsai LMS`,
     description: t('sts.sub'),
     alternates: { canonical: `${BASE}/status` },
     openGraph: {
-      title: `${t('sts.title')} — Carsai Academy`,
+      title: `${t('sts.title')} — Carsai LMS`,
       description: t('sts.sub'),
       url: `${BASE}/status`,
-      siteName: 'Carsai Academy',
+      siteName: 'Carsai LMS',
       type: 'website',
-      images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Carsai Academy' }],
+      images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Carsai LMS' }],
     },
   }
 }
@@ -122,10 +122,10 @@ export default async function StatusPage({ searchParams }: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'WebPage',
-        name: `${t('sts.title')} — Carsai Academy`,
+        name: `${t('sts.title')} — Carsai LMS`,
         url: `${BASE}/status`,
         description: t('sts.sub'),
-        isPartOf: { '@type': 'WebSite', name: 'Carsai Academy', url: BASE },
+        isPartOf: { '@type': 'WebSite', name: 'Carsai LMS', url: BASE },
       }) }} />
 
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 16px 64px' }}>
@@ -134,7 +134,7 @@ export default async function StatusPage({ searchParams }: {
             <g stroke="#F06A4E" strokeWidth="11.6"><path d="M 75.84 64.92 A 29.84 29.84 0 0 1 35.08 75.84" /><path d="M 30.56 77.76 A 33.89 33.89 0 0 1 30.56 22.24" /><path d="M 31.03 17.15 A 37.94 37.94 0 0 1 82.85 31.03" /></g>
           </svg>
           <div>
-            <p className="t-meta" style={{ color: 'var(--coral-ink)' }}>Carsai Academy</p>
+            <p className="t-meta" style={{ color: 'var(--coral-ink)' }}>Carsai LMS</p>
             <h1 style={{ fontFamily: 'var(--serif)', fontSize: '1.8rem', margin: 0 }}>{t('sts.title')}</h1>
           </div>
         </header>
