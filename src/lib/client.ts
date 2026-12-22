@@ -240,8 +240,8 @@ export const api = {
   /** v2.53 — V-3: comprar um pacote de cosméticos com desconto */
   shopBundle: (bundleId: string) =>
     post<{ ok: boolean; bundle?: boolean; granted?: number; error?: string }>('/api/shop', { action: 'purchase_bundle', bundle_id: bundleId }),
-  /** v2.31: descarrego seguro de ficheiros (material comprado / documento KYC) */
-  file: (kind: 'material' | 'kyc', id: string, field?: 'doc' | 'id_front' | 'id_back' | 'cert' | 'cv' | 'photo') =>
+  /** v2.31: descarrego seguro de ficheiros (material/KYC) + anexos privados sob pedido */
+  file: (kind: 'material' | 'kyc' | 'assignment' | 'lesson', id: string, field?: 'doc' | 'id_front' | 'id_back' | 'cert' | 'cv' | 'photo') =>
     post<{ file_base64: string; file_name: string; title?: string }>('/api/file', { kind, id, field }),
   /** v2.35: push Web (VAPID) — gerar chaves / estado (admin) */
   push: (action: 'generate_vapid' | 'status') =>

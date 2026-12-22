@@ -2,6 +2,8 @@
 // O file_base64 nunca sai em listagens — só por aqui, com permissão verificada:
 //  · material → comprador com compra aprovada, vendedor, ou admin
 //  · kyc      → dono da submissão ou admin (revisão)
+//  · assignment → autor da entrega, formador do curso, ou admin
+//  · lesson   → estudante matriculado, formador do curso, ou admin
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
@@ -63,6 +65,39 @@ export async function POST(req: NextRequest) {
       const b64 = k[col] as string | null
       if (!b64) return NextResponse.json({ error: 'Este documento não foi anexado' }, { status: 404 })
       return NextResponse.json({ file_base64: b64, file_name: (k[nameCol] as string) || 'documento.pdf' })
+    }
+
+    if (kind === 'assignment') {
+      const sr = await db().from('assignment_submissions').select('id, assignment_id, user_id, file_base64, file_name').eq('id', String(id)).maybeSingle()
+      const s = sr.data as unknown as { id: string; assignment_id: string; user_id: string; file_base64: string | null; file_name?: string | null } | null
+      if (!s) return NextResponse.json({ error: 'Entrega não encontrada' }, { status: 404 })
+      const ar = await db().from('assignments').select('id, course_id, title').eq('id', s.assignment_id).maybeSingle()
+      const a = ar.data as unknown as { id: string; course_id: string; title: string } | null
+      if (!a) return NextResponse.json({ error: 'Trabalho não encontrado' }, { status: 404 })
+      let allowed = isAdmin || s.user_id === uid
+      if (!allowed) {
+        const cr = await db().from('courses').select('instructor_id').eq('id', a.course_id).maybeSingle()
+        allowed = (cr.data as unknown as { instructor_id?: string } | null)?.instructor_id === uid
+      }
+      if (!allowed) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+      if (!s.file_base64) return NextResponse.json({ error: 'Esta entrega não tem anexo' }, { status: 404 })
+      return NextResponse.json({ file_base64: s.file_base64, file_name: s.file_name || `${a.title}.bin`, title: a.title })
+    }
+
+    if (kind === 'lesson') {
+      const lr = await db().from('lessons').select('id, course_id, title, pdf_base64').eq('id', String(id)).maybeSingle()
+      const lesson = lr.data as unknown as { id: string; course_id: string; title: string; pdf_base64: string | null } | null
+      if (!lesson) return NextResponse.json({ error: 'Aula não encontrada' }, { status: 404 })
+      let allowed = isAdmin
+      const cr = await db().from('courses').select('instructor_id').eq('id', lesson.course_id).maybeSingle()
+      if (!allowed) allowed = (cr.data as unknown as { instructor_id?: string } | null)?.instructor_id === uid
+      if (!allowed) {
+        const er = await db().from('enrollments').select('id').eq('course_id', lesson.course_id).eq('student_id', uid).limit(1)
+        allowed = !!((er.data as unknown as { id: string }[]) || []).length
+      }
+      if (!allowed) return NextResponse.json({ error: 'Sem acesso a esta aula' }, { status: 403 })
+      if (!lesson.pdf_base64) return NextResponse.json({ error: 'Esta aula não tem PDF' }, { status: 404 })
+      return NextResponse.json({ file_base64: lesson.pdf_base64, file_name: `${lesson.title}.pdf`, title: lesson.title })
     }
 
     return NextResponse.json({ error: 'Tipo desconhecido' }, { status: 400 })

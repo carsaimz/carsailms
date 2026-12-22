@@ -448,7 +448,10 @@ async function handleViews(req: NextRequest) {
         const done = new Set(lp.filter((l) => l.user_id === uid && l.course_id === course.id && l.is_completed).map((l) => l.lesson_id as string))
         const data = {
           course, enrollment: enr || null,
-          lessons: (lessons as unknown as Lesson[]).filter((l) => l.course_id === course.id).sort((a, b) => a.sort_order - b.sort_order),
+          lessons: (lessons as unknown as Lesson[]).filter((l) => l.course_id === course.id).sort((a, b) => a.sort_order - b.sort_order).map((lesson) => {
+            const { pdf_base64: _pdf, ...safeLesson } = lesson
+            return { ...safeLesson, has_pdf: Boolean(_pdf) }
+          }),
           completed: [...done],
         }
         return NextResponse.json({ data })
@@ -524,7 +527,8 @@ async function handleViews(req: NextRequest) {
         const [asgs, subs] = await Promise.all([all('assignments'), all('assignment_submissions')])
         const asg = (asgs as unknown as Row[]).find((a) => a.lesson_id === params.lesson_id) || null
         const my = asg ? (subs as unknown as Row[]).find((s) => s.assignment_id === asg.id && s.user_id === uid) || null : null
-        return NextResponse.json({ data: { assignment: asg, submission: my } })
+        const submission = my ? (({ file_base64: _file, ...rest }) => ({ ...rest, has_file: Boolean(_file), file_name: (my as Row).file_name || null }))(my) : null
+        return NextResponse.json({ data: { assignment: asg, submission } })
       }
 
       // página "Trabalhos" do estudante: tudo o que tem pendente/entregue nos cursos inscritos
@@ -1075,7 +1079,8 @@ async function handleViews(req: NextRequest) {
           .filter((s) => s.assignment_id === asgId)
           .map((s): Row => {
             const p = profiles.find((x) => x.id === s.user_id)
-            return { ...s, user_name: p?.full_name || '—', avatar_base64: p?.avatar_base64 || null, user_email: p?.email || '', frame: fm.get(String(s.user_id)) || null }
+            const { file_base64: _file, ...safe } = s
+            return { ...safe, has_file: Boolean(_file), file_name: s.file_name || null, user_name: p?.full_name || '—', avatar_base64: p?.avatar_base64 || null, user_email: p?.email || '', frame: fm.get(String(s.user_id)) || null }
           })
           .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1))
         return NextResponse.json({ data: { assignment: asg, submissions: data } })

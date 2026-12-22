@@ -8,6 +8,10 @@
   --carsai-line: #dcdcd6;
   --carsai-muted: #64645f;
   --carsai-focus: #c8101e;
+  --carsai-contrast-bg: #171717;
+  --carsai-contrast-fg: #f6f6f3;
+  --carsai-media-bg: #171717;
+  --carsai-media-fg: #f6f6f3;
   --carsai-shadow: 0 12px 30px -24px rgb(23 23 23 / 45%);
   --carsai-radius: 14px;
 }
@@ -17,6 +21,10 @@
   --carsai-surface: #1b1b1a;
   --carsai-line: #383835;
   --carsai-muted: #b1b1aa;
+  --carsai-contrast-bg: #0d0d0d;
+  --carsai-contrast-fg: #f2f2ed;
+  --carsai-media-bg: #0d0d0d;
+  --carsai-media-fg: #f2f2ed;
   --carsai-shadow: 0 14px 34px -26px rgb(0 0 0 / 80%);
 }
 html { scroll-behavior: smooth; }
@@ -55,7 +63,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .carsai-hero-note > span:first-child { width: 7px; height: 7px; border-radius: 50%; background: var(--carsai-red); }
 .carsai-hero-note-rule { width: 28px; height: 1px; background: var(--carsai-line); }
 .carsai-hero-object { position: relative; display: grid; place-items: center; min-height: 320px; }
-.carsai-hero-object-mark { position: relative; display: grid; place-items: center; gap: 16px; width: min(340px, 86%); aspect-ratio: 1 / .86; border: 0; border-radius: 18px; background: var(--carsai-red); color: #fff; box-shadow: 18px 18px 0 var(--carsai-ink); font: 700 .72rem ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; perspective: 900px; }
+.carsai-hero-object-mark { position: relative; display: grid; place-items: center; gap: 16px; width: min(340px, 86%); aspect-ratio: 1 / .86; border: 0; border-radius: 18px; background: var(--carsai-red); color: #fff; box-shadow: 18px 18px 0 var(--carsai-contrast-bg); font: 700 .72rem ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; perspective: 900px; }
 .carsai-hero-object-mark::before { content: '01 / LAB'; position: absolute; left: 22px; top: 18px; color: rgb(255 255 255 / 68%); font-size: .6rem; letter-spacing: .12em; }
 .carsai-hero-3d-logo { display: block; width: min(190px, 62%); height: auto; object-fit: contain; filter: drop-shadow(14px 18px 12px rgb(23 23 23 / 22%)); transform: translateZ(24px) rotateX(2deg) rotateY(-4deg); transform-style: preserve-3d; transition: transform 240ms cubic-bezier(.23, 1, .32, 1), filter 240ms ease; }
 .carsai-hero-object-mark svg { width: 78px; height: 78px; color: #fff; stroke-width: 1.2; }
@@ -89,7 +97,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .carsai-course-card { display: flex; min-height: 440px; flex-direction: column; overflow: hidden; border: 1px solid var(--carsai-line); border-radius: var(--carsai-radius); background: var(--carsai-surface); box-shadow: var(--carsai-shadow); }
 .carsai-course-card:hover { border-color: var(--carsai-red); }
 .carsai-course-thumb { aspect-ratio: 16 / 9; overflow: hidden; background: var(--carsai-ink); }
-.carsai-course-thumb .carsai-course-fallback { background: #161616; background-image: linear-gradient(90deg, rgb(255 255 255 / 7%) 1px, transparent 1px), linear-gradient(rgb(255 255 255 / 7%) 1px, transparent 1px); background-size: 24px 24px; }
+.carsai-course-thumb .carsai-course-fallback { background: var(--carsai-media-bg); background-image: linear-gradient(135deg, transparent 0 48%, rgb(200 16 30 / 18%) 48% 49%, transparent 49% 100%), linear-gradient(90deg, rgb(255 255 255 / 7%) 1px, transparent 1px), linear-gradient(rgb(255 255 255 / 7%) 1px, transparent 1px); background-size: auto, 24px 24px, 24px 24px; }
 .carsai-course-card-top, .carsai-course-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .carsai-course-card-top { padding: 16px 18px 0; }
 .carsai-course-number { color: var(--carsai-red); font: 800 1.15rem ui-monospace, monospace; }
@@ -104,9 +112,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .carsai-empty-panel, .carsai-skeleton { min-height: 200px; border: 1px solid var(--carsai-line); border-radius: var(--carsai-radius); background: var(--carsai-paper); }
 .carsai-empty-panel { display: grid; place-items: center; padding: 30px; color: var(--carsai-muted); text-align: center; }
 .carsai-skeleton { opacity: .65; }
-.carsai-lab-section { background: var(--carsai-ink); color: var(--carsai-paper); }
+.carsai-lab-section { background: var(--carsai-contrast-bg); color: var(--carsai-contrast-fg); }
 .carsai-lab-frame { display: grid; grid-template-columns: .82fr 1.18fr; align-items: center; gap: 60px; }
-.carsai-lab-copy h2 { color: var(--carsai-paper); }
+.carsai-lab-copy h2 { color: var(--carsai-contrast-fg); }
 .carsai-lab-copy p { max-width: 470px; margin: 22px 0 28px; color: rgb(246 246 243 / 68%); line-height: 1.7; }
 .carsai-lab-console { overflow: hidden; border: 1px solid rgb(246 246 243 / 20%); border-radius: var(--carsai-radius); background: #181818; }
 .carsai-window-bar { display: flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 11px; border-bottom: 1px solid rgb(255 255 255 / 9%); color: #85857f; font: 600 .58rem ui-monospace, monospace; }
@@ -119,7 +127,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .carsai-console-footer { display: flex; justify-content: space-between; padding: 10px 16px; border-top: 1px solid rgb(255 255 255 / 9%); color: #85857f; font: .62rem ui-monospace, monospace; }
 .carsai-console-ok { display: inline-flex; align-items: center; gap: 6px; color: #7dcc91; }.carsai-console-ok svg { width: 13px; }
 .carsai-post-card, .carsai-proof-card { min-height: 300px; padding: 20px; border: 1px solid var(--carsai-line); border-radius: var(--carsai-radius); background: var(--carsai-surface); }
-.carsai-editorial-thumb { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--carsai-ink); }.carsai-thumb-fallback { display: grid; place-items: center; color: rgb(255 255 255 / 68%); font: .65rem ui-monospace, monospace; letter-spacing: .08em; }
+.carsai-editorial-thumb { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--carsai-media-bg); }.carsai-thumb-fallback { display: grid; place-items: center; color: var(--carsai-media-fg); background: var(--carsai-media-bg); background-image: linear-gradient(135deg, transparent 0 48%, rgb(200 16 30 / 18%) 48% 49%, transparent 49% 100%), linear-gradient(90deg, rgb(255 255 255 / 6%) 1px, transparent 1px), linear-gradient(rgb(255 255 255 / 6%) 1px, transparent 1px); background-size: auto, 24px 24px, 24px 24px; font: .65rem ui-monospace, monospace; letter-spacing: .08em; }
 .carsai-post-card .carsai-editorial-thumb { margin: -20px -20px 20px; width: calc(100% + 40px); }.carsai-post-card h3 { margin-top: 18px; font-size: 1.45rem; }.carsai-post-card p:not(.carsai-kicker) { color: var(--carsai-muted); font-size: .86rem; line-height: 1.6; }.carsai-post-card .carsai-text-link { margin-top: 12px; font-size: .8rem; }.carsai-proof-card > svg { width: 27px; height: 27px; margin: 30px 0 22px; color: var(--carsai-red); }.carsai-proof-card p { margin: 10px 0 0; color: var(--carsai-muted); line-height: 1.65; font-size: .88rem; }
 .carsai-home-cta { padding: 78px 0; background: var(--carsai-red); color: #fff; }.carsai-home-cta-inner { display: flex; align-items: end; justify-content: space-between; gap: 30px; }.carsai-home-cta h2 { color: #fff; }.carsai-home-cta p { max-width: 570px; margin: 18px 0 0; color: rgb(255 255 255 / 74%); }.carsai-home-cta .carsai-action-primary { background: #fff !important; color: var(--carsai-red) !important; }
 .carsai-area-shell { background: var(--carsai-paper); }.carsai-area-shell aside { border-color: var(--carsai-line) !important; background: var(--carsai-surface) !important; }.carsai-area-shell header { border-color: var(--carsai-line) !important; background: var(--carsai-surface) !important; }.carsai-area-shell main { background: var(--carsai-paper); }

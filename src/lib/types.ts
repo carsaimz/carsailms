@@ -99,6 +99,7 @@ export interface Lesson {
   content?: string | null
   video_url?: string | null
   pdf_base64?: string | null
+  has_pdf?: boolean
   quiz_id?: string | null
   duration?: number | null
   is_free: boolean
@@ -385,6 +386,8 @@ export interface AssignmentSubmission {
   user_id: string
   body?: string | null
   file_base64?: string | null
+  has_file?: boolean
+  file_name?: string | null
   grade?: number | null
   feedback?: string | null
   // v2.36: pontos por critério (snapshot gravado no momento da correcção)

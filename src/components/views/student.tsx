@@ -532,6 +532,14 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
   }, [profile, courseId])
 
   const lesson = data?.lessons.find((l) => l.id === currentId)
+  const [lessonPdf, setLessonPdf] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    setLessonPdf(null)
+    if (!lesson || lesson.lesson_type !== 'pdf' || lesson.has_pdf === false) return () => { alive = false }
+    api.file('lesson', lesson.id).then((r) => { if (alive) setLessonPdf(r.file_base64) }).catch(() => { if (alive) setLessonPdf(null) })
+    return () => { alive = false }
+  }, [lesson?.id, lesson?.lesson_type, lesson?.has_pdf])
   // v2.72 (Z): leitura offline — aula de texto guardada/removida no dispositivo
   const [offSaved, setOffSaved] = useState(false)
   useEffect(() => {
@@ -544,14 +552,14 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     let alive = true
     Promise.resolve().then(() => {
       if (!alive) return
-      if (lesson?.lesson_type === 'pdf' && lesson.pdf_base64) {
+      if (lesson?.lesson_type === 'pdf' && lessonPdf) {
         listOfflinePdfs().then((l) => { if (alive) setPdfOffSaved(l.some((p) => p.id === lesson.id)) }).catch(() => { if (alive) setPdfOffSaved(false) })
       } else setPdfOffSaved(false)
     })
     return () => { alive = false }
-  }, [lesson])
+  }, [lesson, lessonPdf])
   const toggleOfflinePdf = async () => {
-    if (!lesson?.pdf_base64) return
+    if (!lesson || !lessonPdf) return
     if (pdfOffSaved) {
       await removeOfflinePdf(lesson.id)
       setPdfOffSaved(false)
@@ -560,7 +568,7 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     }
     const ok = await saveOfflinePdf({
       id: lesson.id, course: data?.course.title || '', title: lesson.title,
-      pdf: lesson.pdf_base64, size: Math.floor((lesson.pdf_base64.length * 3) / 4), savedAt: Date.now(),
+      pdf: lessonPdf, size: Math.floor((lessonPdf.length * 3) / 4), savedAt: Date.now(),
     })
     if (!ok) { toast.error(t('off.pdfTooBig')); return }
     setPdfOffSaved(true)
@@ -602,10 +610,10 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
     try { setPdfSave(localStorage.getItem(`carsai_pdf_offline_${lesson.id}`) === '1' ? 'saved' : 'idle') } catch { setPdfSave('idle') }
   }, [lesson?.id])
   const savePdfOffline = async () => {
-    if (!lesson?.pdf_base64) return
+    if (!lesson || !lessonPdf) return
     setPdfSave('saving')
     try {
-      await savePdfToDevice(`aula-${lesson.id.slice(0, 8)}.pdf`, lesson.pdf_base64)
+      await savePdfToDevice(`aula-${lesson.id.slice(0, 8)}.pdf`, lessonPdf)
       try { localStorage.setItem(`carsai_pdf_offline_${lesson.id}`, '1') } catch { /* ignore */ }
       setPdfSave('saved')
     } catch { setPdfSave('err') }
@@ -1173,12 +1181,12 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
               )}
               {lesson.lesson_type === 'pdf' && (
                 <>
-                  {lesson.pdf_base64 && (
+                  {lessonPdf && (
                     <div className="flex flex-wrap items-center gap-2" data-testid="pdf-actions">
                       {/* web: descarregar; app nativa (Cordova): guardar no dispositivo para uso offline */}
                       {!isNativeApp() ? (
                         <>
-                          <a href={lesson.pdf_base64} download={`aula-${lesson.id.slice(0, 8)}.pdf`}
+                          <a href={lessonPdf} download={`aula-${lesson.id.slice(0, 8)}.pdf`}
                             className="inline-flex items-center gap-1.5 text-sm border rounded-lg px-3 py-1.5 hover:bg-secondary/60 transition-colors">
                             <Download className="w-4 h-4" /> {t('pdf.download')}
                           </a>
@@ -1198,8 +1206,8 @@ export function LearnPage({ courseId, initialLessonId }: { courseId?: string; in
                       {pdfSave === 'saved' && <span className="text-xs text-muted-foreground">{t('pdf.savedHint')}</span>}
                     </div>
                   )}
-                  {lesson.pdf_base64
-                    ? <iframe src={lesson.pdf_base64} title={lesson.title} className="w-full min-h-[32rem]" />
+                  {lessonPdf
+                    ? <iframe src={lessonPdf} title={lesson.title} className="w-full min-h-[32rem]" />
                     : <div className="aspect-video flex flex-col items-center justify-center gap-3 bg-secondary/40"><FileText className="w-10 h-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">Material PDF em preparação</p></div>}
                 </>
               )}

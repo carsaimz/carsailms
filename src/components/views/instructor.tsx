@@ -346,6 +346,17 @@ export function GradingDialogShared({ state, setState, t, onSaved }: {
   const [form, setForm] = useState<{ grade: string; feedback: string; scores: Record<string, string> }>({ grade: '', feedback: '', scores: {} })
   const rubric = state?.assignment.rubric || []
   const close = () => { setState(null); setSel(null) }
+  const openAttachment = async (submission: AssignmentSubmission) => {
+    try {
+      const r = await api.file('assignment', submission.id)
+      const link = document.createElement('a')
+      link.href = r.file_base64
+      link.download = r.file_name || submission.file_name || 'entrega'
+      link.target = '_blank'
+      link.rel = 'noreferrer'
+      link.click()
+    } catch (e) { toast.error(e instanceof Error ? e.message : t('c.error')) }
+  }
   // total de pontos da rubrica + soma atribuída + nota calculada (0-100)
   const totalMax = rubric.reduce((s, c) => s + (Number(c.max) || 0), 0)
   const sumScores = rubric.reduce((s, c) => s + Math.max(0, Math.min(Number(c.max) || 0, Number(form.scores[c.id]) || 0)), 0)
@@ -407,10 +418,10 @@ export function GradingDialogShared({ state, setState, t, onSaved }: {
                 {sel?.id === s.id && (
                   <div className="px-3 pb-3 space-y-3 border-t pt-3">
                     {s.body && <RichContent html={s.body} className="text-sm bg-secondary/40 rounded-lg p-3" />}
-                    {s.file_base64 && (
-                      <a href={s.file_base64} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline">
+                    {s.has_file && (
+                      <button type="button" onClick={() => void openAttachment(s)} className="inline-flex items-center gap-1.5 text-xs text-orange-600 hover:underline">
                         <FileText className="w-3.5 h-3.5" /> {t('asg.openAttachment')}
-                      </a>
+                      </button>
                     )}
                     {rubric.length > 0 && totalMax > 0 ? (
                       <div className="space-y-2 border rounded-xl p-3 bg-secondary/30" data-testid="rubric-grading">
