@@ -2,7 +2,7 @@
 // Cada área tem o SEU header e a sua sidebar (offcanvas no mobile) — não partilha
 // o header/rodapé públicos. Identidade visual distinta por área.
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   ShieldCheck, Presentation, BookOpen, Globe, LogOut, Bell, ChevronDown, Menu, X,
   Building2, Handshake, WifiOff, PanelLeftClose, PanelLeftOpen,
@@ -103,11 +103,16 @@ export function AreaShell({ area, items, children }: {
   const { route, navigate, profile, logout, cosmetics } = useApp()
   const [open, setOpen] = useState(false)
   const [notifCount, setNotifCount] = useState(0)
+  const menuBtnRef = useRef<HTMLButtonElement>(null)
+  const mobileAsideRef = useRef<HTMLElement>(null)
   // v2.167 (EK): sidebar FIXA no desktop — rola sozinha (independente do
   // conteúdo) e pode ENCOLHER para só-ícones. O estado sobrevive à sessão.
   const [mini, setMini] = useState(false)
   useEffect(() => {
-    try { setMini(localStorage.getItem('carsai:area-sidebar-mini') === '1') } catch { /* storage indisponível */ }
+    const id = window.setTimeout(() => {
+      try { setMini(localStorage.getItem('carsai:area-sidebar-mini') === '1') } catch { /* storage indisponível */ }
+    }, 0)
+    return () => window.clearTimeout(id)
   }, [])
   const toggleMini = () => {
     setMini((m) => {
@@ -125,23 +130,32 @@ export function AreaShell({ area, items, children }: {
   const [offline, setOffline] = useState(false)
   useEffect(() => {
     const upd = () => setOffline(!navigator.onLine)
-    upd()
+    const id = window.setTimeout(upd, 0)
     window.addEventListener('online', upd)
     window.addEventListener('offline', upd)
-    return () => { window.removeEventListener('online', upd); window.removeEventListener('offline', upd) }
+    return () => { window.clearTimeout(id); window.removeEventListener('online', upd); window.removeEventListener('offline', upd) }
   }, [])
   const isVip = cosmetics?.vip_until ? new Date(cosmetics.vip_until) > new Date() : false
 
   // navega e fecha o offcanvas (handler-based, sem setState em efeito)
   const go = (path: string) => { setOpen(false); navigate(path) }
 
-  // offcanvas aberto: bloqueia scroll do body + tecla Escape
+  // offcanvas aberto: bloqueia scroll do body, gere inert/focus + tecla Escape
   useEffect(() => {
+    const aside = mobileAsideRef.current
+    if (aside) aside.inert = !open
     if (!open) return
+    const prevFocus = document.activeElement as HTMLElement | null
+    const triggerBtn = menuBtnRef.current
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+    aside?.querySelector<HTMLElement>('button, a')?.focus()
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+      ;(triggerBtn || prevFocus)?.focus?.()
+    }
   }, [open])
 
   // contador de notificações não lidas
@@ -236,6 +250,7 @@ export function AreaShell({ area, items, children }: {
               const isActive = current === it.path
               return (
                 <button key={it.path} onClick={() => go(it.path)} aria-current={isActive ? 'page' : undefined}
+                  aria-label={miniMode ? t(it.key) : undefined}
                   title={miniMode ? t(it.key) : undefined}
                   className={cn('relative flex items-center rounded-xl text-sm font-medium transition-colors',
                     miniMode ? 'w-full justify-center px-0 py-2.5' : 'w-full gap-3 px-3 py-2.5',
@@ -252,11 +267,11 @@ export function AreaShell({ area, items, children }: {
 
       {/* rodapé da sidebar */}
       <div className={cn('border-t space-y-1', miniMode ? 'p-2' : 'p-3')}>
-        <button onClick={() => go('home')} title={t('n.backToSite')}
+        <button onClick={() => go('home')} title={t('n.backToSite')} aria-label={miniMode ? t('n.backToSite') : undefined}
           className={cn('flex items-center rounded-xl text-sm text-foreground/70 hover:bg-secondary', miniMode ? 'w-full justify-center px-0 py-2.5' : 'w-full gap-3 px-3 py-2.5')}>
           <Globe className="w-[18px] h-[18px] shrink-0" /> {!miniMode && t('n.backToSite')}
         </button>
-        <button onClick={logout} title={t('c.logout')}
+        <button onClick={logout} title={t('c.logout')} aria-label={miniMode ? t('c.logout') : undefined}
           className={cn('flex items-center rounded-xl text-sm text-rose-600 hover:bg-rose-500/10', miniMode ? 'w-full justify-center px-0 py-2.5' : 'w-full gap-3 px-3 py-2.5')}>
           <LogOut className="w-[18px] h-[18px] shrink-0" /> {!miniMode && t('c.logout')}
         </button>
@@ -268,14 +283,14 @@ export function AreaShell({ area, items, children }: {
     // v2.167 (EK): no desktop a janela NÃO rola a página inteira — o header fica
     // no topo, a sidebar tem rolagem PRÓPRIA (independente) e só o conteúdo
     // principal rola. Abaixo de lg tudo continua como era (página + offcanvas).
-    <div className="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden carsai-area-editorial">
+    <div className="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
       {/* ── Header da área (não partilha o header público) ── */}
-      <header className="sticky top-0 z-50 border-b bg-background pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
         <div className={cn('h-0.5 bg-gradient-to-r', theme.glow)} />
         <div className="px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* hamburger (offcanvas) — apenas mobile */}
-            <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')}>
+            <Button ref={menuBtnRef} variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setOpen(true)} aria-label={t('n.myArea')} aria-expanded={open} aria-controls="area-sidebar-drawer">
               <Menu className="w-5 h-5" />
             </Button>
             <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0', theme.chip)}>
@@ -378,8 +393,8 @@ export function AreaShell({ area, items, children }: {
         <div className={cn('fixed inset-0 z-40 bg-black/50 lg:hidden transition-opacity duration-200',
           open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
           onClick={() => setOpen(false)} aria-hidden="true" />
-        <aside aria-label={t(theme.titleKey)}
-          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background border-r flex flex-col transition-transform duration-200 lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+        <aside id="area-sidebar-drawer" ref={mobileAsideRef} aria-label={t(theme.titleKey)} aria-hidden={!open}
+          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background/95 backdrop-blur-xl border-r flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
             open ? 'translate-x-0' : '-translate-x-full')}>
           <Button variant="ghost" size="icon"
             className="absolute top-[calc(env(safe-area-inset-top)+12px)] right-3"

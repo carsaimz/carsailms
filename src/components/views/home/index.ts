@@ -1,0 +1,10 @@
+// Carsai LMS — Barrel da landing page modular (v3.1.0)
+export { HomePage } from './home-page'
+export { SponsorsStrip } from './sponsors-strip'
+export { HeroSection } from './hero-section'
+export { StatsBand } from './stats-band'
+export { Ecosystem3DSection } from './ecosystem-3d'
+export { FeaturedCoursesSection } from './featured-courses'
+export { LatestPostsSection } from './latest-posts'
+export { WhySection } from './why-section'
+export { CtaBand } from './cta-band'

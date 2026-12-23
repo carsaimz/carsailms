@@ -1,8 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-/* v3.0.0: acentos capulana do redesign — CASADOS com o chrome original,
-   todas as cores ligadas às variáveis de tema (ver src/styles/unique-design-3.css) */
-@import "../styles/unique-design-3.css";
+/* v3.0.0: CSS 100% unificado neste ficheiro (sem ficheiros CSS separados) —
+   todas as cores ligadas às variáveis de tema da plataforma. */
 
 @custom-variant dark (&:is(.dark *));
 
@@ -47,82 +46,77 @@
 }
 
 :root {
-  /* v3.0.0 «PAPEL & CORAL» — o design editorial aprovado pelo dono entra
-     CASADO com o chrome original: a paleta padrão é o papel mineral quente
-     com tinta escura e CORAL como única cor de sinal (acções, rotas,
-     progresso). Os seletores data-theme/data-look continuam no controlo
-     (escolher tema/ambiente continua a funcionar por cima disto). */
-  --radius: 0.25rem; /* cantos quase retos — o arco/píldora fica para chips e selos */
-  --background: #F7F3EC;   /* papel mineral quente */
-  --foreground: #201D19;   /* tinta para leitura */
-  --card: #FBF8F2;         /* papel elevado */
-  --card-foreground: #201D19;
-  --popover: #FBF8F2;
-  --popover-foreground: #201D19;
-  /* Primária = CORAL #F06A4E — a cor de sinal do design aprovado (acção) */
-  --primary: #F06A4E;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EFE9DD;    /* papel afundado */
-  --secondary-foreground: #201D19;
-  --muted: #EFE9DD;
-  --muted-foreground: #6E675C;
-  --accent: #EFE9DD;
-  --accent-foreground: #201D19;
-  --destructive: #C14E36;  /* coral profundo — perigo sem azul de fábrica */
-  --border: #E2DACB;       /* fio (hairline) do papel */
-  --input: #CDC4B2;
-  --ring: #F06A4E;         /* foco sempre coral */
-  --chart-1: #F06A4E;      /* coral */
-  --chart-2: #7C8F52;      /* oliva — sucesso */
-  --chart-3: #201D19;      /* tinta */
-  --chart-4: #B98A2F;      /* âmbar — reputação */
-  --chart-5: #8B7DB8;      /* lavanda — equilíbrio */
-  --sidebar: #FBF8F2;
-  --sidebar-foreground: #201D19;
-  --sidebar-primary: #F06A4E;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EFE9DD;
-  --sidebar-accent-foreground: #201D19;
-  --sidebar-border: #E2DACB;
-  --sidebar-ring: #F06A4E;
+  --radius: 0.75rem; /* v2.173 (EQ): raio premium — cantos mais suaves em toda a plataforma */
+  /* v2.173 (EQ): papel académico — branco com o mínimo calor (não amarelo) */
+  --background: oklch(0.988 0.003 95);
+  --foreground: oklch(0.17 0.008 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.17 0.008 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.17 0.008 260);
+  /* Primária = vermelho da marca Carsai (botões principais legíveis em ambos os temas) */
+  --primary: oklch(0.577 0.245 27.325);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.912 0.006 95);
+  --input: oklch(0.912 0.006 95);
+  --ring: oklch(0.63 0.2 27);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.577 0.245 27.325);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.63 0.2 27);
   color-scheme: light;
 }
 
 .dark {
-  /* «tinta & coral» à noite — carvão quente (o papel escurece), a tinta
-     passa a luz e o CORAL mantém-se como sinal. Idêntico ao modo escuro
-     aprovado do design editorial. */
-  --background: #171410;
-  --foreground: #EFE9DD;
-  --card: #1E1A15;
-  --card-foreground: #EFE9DD;
-  --popover: #1E1A15;
-  --popover-foreground: #EFE9DD;
-  --primary: #F06A4E;
-  --primary-foreground: #FFFFFF;
-  --secondary: #2C2823;
-  --secondary-foreground: #EFE9DD;
-  --muted: #2C2823;
-  --muted-foreground: #A69E90;
-  --accent: #2C2823;
-  --accent-foreground: #EFE9DD;
-  --destructive: #E07B5F;
-  --border: #2D2922;
-  --input: #3D372D;
-  --ring: #F06A4E;
-  --chart-1: #F06A4E;
-  --chart-2: #9FB06B;
-  --chart-3: #EFE9DD;
-  --chart-4: #D9A94F;
-  --chart-5: #A99BD0;
-  --sidebar: #1E1A15;
-  --sidebar-foreground: #EFE9DD;
-  --sidebar-primary: #F06A4E;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #2C2823;
-  --sidebar-accent-foreground: #EFE9DD;
-  --sidebar-border: #2D2922;
-  --sidebar-ring: #F06A4E;
+  /* v2.173 (EQ): tinta tecnológica — azul-escuro profundo, não cinza puro */
+  --background: oklch(0.155 0.014 260);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0.016 260);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0.016 260);
+  --popover-foreground: oklch(0.985 0 0);
+  /* Primária no escuro = vermelho mais claro, sempre com texto branco */
+  --primary: oklch(0.637 0.237 25.331);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.637 0.237 25.331);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
   color-scheme: dark;
 }
 
@@ -370,25 +364,6 @@ html[data-editor-font='robotomono'] textarea, html[data-editor-font='robotomono'
   }
 }
 
-/* ─── v3.0.0 «PAPEL & CORAL»: tipografia editorial ───────────────────────
-   TÍTULOS em serifa (Georgia/Iowan — pilha do dispositivo, zero fontes
-   remotas), interface em sans. A regra SÓ se aplica quando nenhuma fonte
-   foi escolhida nas definições: com data-font presente (ou personalizada),
-   o seletor de fontes do dono mantém o controlo total — funcionalidade
-   intacta. Números de destaque (stats) também em serifa tabular. */
-html:not([data-font]) h1,
-html:not([data-font]) h2,
-html:not([data-font]) h3,
-html:not([data-font]) h4,
-html:not([data-font]) .font-display {
-  font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
-  letter-spacing: -0.01em;
-}
-html:not([data-font]) .font-num {
-  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ─── HTML cru dentro do chat (CarsaiBot) ─────────────────── */
 .cb-md img { max-width: 100%; height: auto; border-radius: 0.5rem; }
 .cb-md h1, .cb-md h2, .cb-md h3 { font-weight: 700; margin: 0.5rem 0 0.25rem; }
@@ -595,14 +570,30 @@ pre {
 /* v2.110: marquee também corre com reduced-motion (dono quer ver animações) */
 
 /* ═════════════════════════════════════════════════════════════
-   v2.163 (EF) — REVEAL AO ROLAR REMOVIDO (pedido do produto:
-   «remover animações desnecessárias — só deixar de carregamentos»).
-   Os elementos com data-reveal ficam SEMPRE visíveis (sem estado
-   escondido, sem transição de entrada/saída); o componente Reveal
-   continua a existir e o observador mantém-se inofensivo. A página
-   ganha firmeza: o conteúdo está lá quando o ecrã o atinge.
+   v3.1.0 — REVEAL 3D AO ROLAR (aparecer/desaparecer suave, GPU-only)
+   Usa exclusivamente transform + opacity. Em reduced-motion ou html.lite
+   todo o conteúdo fica imediatamente visível e estático.
    ═════════════════════════════════════════════════════════════ */
-[data-reveal] { opacity: 1; transform: none; transition: none; }
+[data-reveal] {
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-reveal="up"]    { transform: translate3d(0, 28px, 0) scale(0.985); }
+[data-reveal="down"]  { transform: translate3d(0, -24px, 0) scale(0.985); }
+[data-reveal="left"]  { transform: translate3d(-30px, 0, 0) rotateY(4deg); }
+[data-reveal="right"] { transform: translate3d(30px, 0, 0) rotateY(-4deg); }
+[data-reveal="zoom"]  { transform: translate3d(0, 14px, 0) scale(0.94); }
+[data-reveal][data-visible] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1) rotateY(0deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+html.lite [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
 
 /* ═════════════════════════════════════════════════════════════
    v2.106 — TRANSIÇÃO ENTRE PÁGINAS (Requisito: «adicione
@@ -1295,6 +1286,12 @@ html.lite .animate-spin {
   [data-slot="textarea"] { min-height: 2.75rem; }
   [data-slot="switch"] { position: relative; }
   [data-slot="switch"]::after { content: ""; position: absolute; inset: -10px; }
+  [data-testid="site-banner-close"],
+  footer a[aria-label],
+  .carsai-touch-target {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1307,46 +1304,42 @@ html.lite .animate-spin {
    Tudo em CSS puro (0 JS) e desligado com prefers-reduced-motion.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* ── Tipografia institucional («Papel & Coral» — serifa do dispositivo) ─ */
-/* Título de display — serifa editorial: pilha do dispositivo primeiro
-   (a página abre sempre, zero fontes remotas), Lora/Merriweather do
-   bundle como refinamento quando instaladas pelo seletor de fontes. */
+/* ── Tipografia institucional ─────────────────────────────────────────── */
+/* Título de display — serifa académica (Lora/Merriweather já no bundle de fontes) */
 .carsai-display {
-  font-family: var(--font-editor-custom, Georgia, 'Iowan Old Style', 'Lora', 'Merriweather', serif);
+  font-family: var(--font-editor-custom, 'Lora', 'Merriweather', Georgia, serif);
   letter-spacing: -0.015em;
   font-weight: 600;
 }
-/* Kicker institucional — versalete espaçado com a BARRA coral sólida
-   (assinatura do fio editorial aprovado) */
+/* Kicker institucional — versalete espaçado acima dos títulos de secção */
 .carsai-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--primary);
 }
 .carsai-eyebrow::before {
   content: "";
-  width: 2.1rem;
-  height: 3px;
-  border-radius: 0;
-  background: var(--primary);
+  width: 1.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--primary), transparent);
 }
-/* Régua académica — o FIO editorial: hairline com segmento coral */
+/* Régua académica — linha dupla fina sob títulos de secção */
 .carsai-rule {
-  height: 1px;
-  width: 100%;
-  max-width: 4.5rem;
-  background: var(--primary);
-  border: 0;
+  height: 5px;
+  width: 4.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  border-radius: 2px;
 }
 
-/* ── Números tabulares (estatísticas, rankings, dashboards) — serifa ── */
+/* ── Números tabulares (estatísticas, rankings, dashboards) ───────────── */
 .carsai-stat-num {
-  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.02em;
 }
@@ -1379,24 +1372,35 @@ html.lite .animate-spin {
     radial-gradient(38rem 38rem at 92% 12%, color-mix(in srgb, #f43f5e 8%, transparent), transparent 60%);
 }
 
-/* ── Painel editorial — superfície plana com FIO (hairline). Sem sombra
-      em repouso: a elevação é do hover (ver a camada de acentos). ─────── */
+/* ── Painel premium — superfície com borda hairline de gradiente ──────── */
 .carsai-panel {
   position: relative;
-  border-radius: calc(var(--radius) + 2px);
+  border-radius: calc(var(--radius) + 8px);
   background: var(--card);
   border: 1px solid var(--border);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 12px 32px -16px color-mix(in srgb, var(--primary) 18%, rgb(0 0 0 / 0.16));
 }
-/* Painel escuro institucional — a banda de TINTA do editorial: superfície
-   de tinta fixa (rodapé/citação) com texto de papel, nos dois temas. */
+.carsai-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 35%, transparent), transparent 42%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+}
+/* Painel escuro institucional (CTA/hero cards) */
 .carsai-panel-ink {
-  background: #211E1A;
-  color: #F2EDE4;
-  border: 1px solid #211E1A;
-  border-radius: calc(var(--radius) + 2px);
+  background:
+    linear-gradient(150deg, oklch(0.21 0.03 260), oklch(0.155 0.022 260), oklch(0.19 0.028 275));
+  color: oklch(0.97 0.005 260);
+  border: 1px solid oklch(1 0 0 / 12%);
 }
-.carsai-panel-ink .carsai-eyebrow { color: #A69E90; }
-.carsai-panel-ink .carsai-eyebrow::before { background: var(--primary); }
 
 /* ── Ritmo de secção fluido (responsividade: padding escala com o ecrã) ─ */
 .carsai-section { padding-block: clamp(2.75rem, 6vw, 4.5rem); }
@@ -1446,46 +1450,280 @@ html.lite .animate-spin {
   [data-slot="card"] { gap: 1rem; }
 }
 
-/* ════════════════════════════════════════════════════════════════════════
-   ÁREAS AUTENTICADAS — «Papel & Coral» em toda a app (v3.0.0)
-   O escopo é a shell das áreas (AreaShell: admin/formador/estudante/
-   instituição/parceiro). As páginas públicas já usam as assinaturas
-   (.carsai-display, .carsai-eyebrow, …) no JSX; aqui a mesma linguagem
-   editorial chega às áreas SEM tocar no JSX de cada página:
-   • títulos h1-h3 em serifa institucional (mesma pilha do .carsai-display)
-   • números de display (tabular-nums ≥ text-2xl) em serifa com dígitos
-     tabulares — estatísticas e carteira leem-se como números impressos
-   • parágrafos de lead (primeiro <p> após h1) em tom de papel/antigo
-   Tudo em CSS puro: zero JSX, zero risco funcional.
-   ════════════════════════════════════════════════════════════════════════ */
-.carsai-area-editorial h1,
-.carsai-area-editorial h2,
-.carsai-area-editorial h3 {
-  font-family: var(--font-editor-custom, Georgia, 'Iowan Old Style', 'Lora', 'Merriweather', serif);
-  letter-spacing: -0.015em;
+/* ═════════════════════════════════════════════════════════════════════
+   v3.1.0 — ACENTOS CAPULANA INTEGRADOS (unificados em globals.css —
+   zero ficheiros CSS separados, 100% ligados às variáveis do tema)
+   ═════════════════════════════════════════════════════════════════════ */
+.carsai-texture-bg {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--primary) 5%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
 }
-.carsai-area-editorial h1 { font-weight: 700; }
-.carsai-area-editorial h2 { font-weight: 600; }
-.carsai-area-editorial h3 { font-weight: 600; }
-/* Números de estatística em tamanho de display → serifa editorial
-   (inclui <p> grandes: streak, medalhas, preços, carteira) */
-.carsai-area-editorial p.text-2xl,
-.carsai-area-editorial p.text-3xl,
-.carsai-area-editorial p.text-4xl,
-.carsai-area-editorial p.text-5xl,
-.carsai-area-editorial .text-2xl.tabular-nums,
-.carsai-area-editorial .text-3xl.tabular-nums,
-.carsai-area-editorial .text-4xl.tabular-nums,
-.carsai-area-editorial .text-5xl.tabular-nums {
-  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-  font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.02em;
+
+.carsai-swoosh {
+  position: absolute;
+  border-radius: 50% 50% 40% 60% / 60% 40% 60% 40%;
+  background: linear-gradient(135deg, var(--primary), var(--chart-1));
+  opacity: 0.15;
+  z-index: 0;
+  pointer-events: none;
 }
-/* O parágrafo de entrada (logo a seguir ao h1) ganha o tom de «lead» editorial */
-.carsai-area-editorial h1 + p {
-  color: var(--muted-foreground);
+
+.carsai-swoosh-2 {
+  background: linear-gradient(135deg, var(--chart-2), var(--primary));
+  opacity: 0.1;
 }
-/* No modo escuro a serifa mantém o contraste do papel sobre tinta */
-.dark .carsai-area-editorial h1,
-.dark .carsai-area-editorial h2,
-.dark .carsai-area-editorial h3 { color: inherit; }
+
+.carsai-pattern-bg {
+  position: relative;
+  overflow: hidden;
+}
+
+.carsai-pattern-bg::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background-image: radial-gradient(var(--primary) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.carsai-reveal-text {
+  background: linear-gradient(90deg, var(--primary), var(--chart-1), var(--primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-size: 200% auto;
+  animation: carsai-shine 3s linear infinite;
+}
+
+@keyframes carsai-shine {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+.carsai-card-lift {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.carsai-card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--primary) 30%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+}
+
+.carsai-card-glow {
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.carsai-card-glow:hover {
+  box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--primary) 30%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carsai-card-lift, .carsai-card-lift:hover { transition: none; transform: none; }
+  .carsai-card-glow, .carsai-card-glow:hover { transition: none; }
+  .carsai-reveal-text { animation: none; }
+}
+
+/* ═════════════════════════════════════════════════════════════════════
+   v3.1.0 — MOTOR 3D MINIMALISTA ORIENTADO AO SCROLL (GPU-ONLY)
+   • Elementos educativos/tech (código, web, sistemas, certificação)
+     que acompanham, se afastam, giram, transformam forma e aparecem/
+     desaparecem com o scroll através de CSS custom properties.
+   • ZERO WebGL pesado, ZERO cores novas fora do tema.
+   • Em mobile (<1024px), html.lite ou reduced-motion: estático e limpo.
+   ═════════════════════════════════════════════════════════════════════ */
+.carsai-scroll-rail {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  background: transparent;
+}
+.carsai-scroll-rail-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--carsai-scroll-p, 0));
+  background: linear-gradient(90deg, var(--primary), var(--chart-1), var(--primary));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--primary) 60%, transparent);
+  will-change: transform;
+}
+
+/* Palco 3D com perspectiva real */
+.carsai-stage-3d {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+.carsai-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Escultura 3D do herói — recorte radial suave sobre fundo escuro */
+.carsai-hero-3d-wrap {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.carsai-hero-3d-media {
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, black 56%, transparent 94%);
+          mask-image: radial-gradient(circle at 50% 50%, black 56%, transparent 94%);
+  mix-blend-mode: lighten;
+}
+
+/* Anéis orbitais minimalistas 3D */
+@keyframes carsai-orbit-spin {
+  from { transform: rotateX(68deg) rotateZ(0deg); }
+  to   { transform: rotateX(68deg) rotateZ(360deg); }
+}
+@keyframes carsai-orbit-spin-rev {
+  from { transform: rotateX(72deg) rotateY(-18deg) rotateZ(360deg); }
+  to   { transform: rotateX(72deg) rotateY(-18deg) rotateZ(0deg); }
+}
+@keyframes carsai-float-3d {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50%      { transform: translate3d(0, -10px, 0); }
+}
+.carsai-orbit-ring {
+  position: absolute;
+  inset: -8%;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, transparent);
+  pointer-events: none;
+  transform: rotateX(68deg) rotateZ(0deg);
+}
+.carsai-orbit-ring-2 {
+  inset: -16%;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--chart-1) 30%, transparent);
+  transform: rotateX(72deg) rotateY(-18deg) rotateZ(0deg);
+}
+.carsai-float-3d {
+  will-change: transform;
+}
+@media (min-width: 1024px) {
+  .carsai-orbit-ring   { animation: carsai-orbit-spin 26s linear infinite; }
+  .carsai-orbit-ring-2 { animation: carsai-orbit-spin-rev 38s linear infinite; }
+  .carsai-float-3d     { animation: carsai-float-3d 6.5s ease-in-out infinite; }
+}
+
+/* Chips flutuantes de vidro fosco (educação, código, sistemas) */
+.carsai-glass-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, oklch(0.18 0.014 260) 72%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 12px 32px -12px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+.carsai-glass-chip-light {
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--foreground);
+  box-shadow:
+    0 10px 28px -12px color-mix(in srgb, var(--primary) 24%, rgba(0, 0, 0, 0.16));
+}
+
+/* Camada ambiental 3D lateral (companion elements no scroll) */
+.carsai-companion-node {
+  will-change: transform, opacity, border-radius;
+  transition: border-color 0.3s ease;
+}
+
+/* Cartão 3D com inclinação suave e brilho especular da primária */
+.carsai-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease,
+    border-color 0.32s ease;
+  will-change: transform;
+}
+.carsai-tilt-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    240px circle at var(--tilt-x, 50%) var(--tilt-y, 50%),
+    color-mix(in srgb, var(--primary) 16%, transparent),
+    transparent 65%
+  );
+}
+.carsai-tilt-card:hover::after {
+  opacity: 1;
+}
+.carsai-tilt-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+  box-shadow: 0 22px 44px -20px color-mix(in srgb, var(--primary) 32%, rgba(0, 0, 0, 0.28));
+}
+
+/* Rodapé — ondulação dupla orgânica com profundidade sutil */
+.carsai-wave-footer {
+  position: relative;
+  overflow: hidden;
+}
+.carsai-wave-layer {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Moldura escura coesa para imagens 3D dos pilares */
+.carsai-obsidian-frame {
+  background: #0c0a09;
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, rgba(255, 255, 255, 0.08));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carsai-orbit-ring,
+  .carsai-orbit-ring-2,
+  .carsai-float-3d,
+  .carsai-companion-node {
+    animation: none !important;
+    transform: none !important;
+  }
+  .carsai-tilt-card,
+  .carsai-tilt-card::after {
+    transition: none !important;
+    transform: none !important;
+  }
+  .carsai-scroll-rail-fill {
+    transition: none !important;
+  }
+}
+html.lite .carsai-orbit-ring,
+html.lite .carsai-orbit-ring-2,
+html.lite .carsai-float-3d,
+html.lite .carsai-companion-node {
+  animation: none !important;
+  transform: none !important;
+}
+html.lite .carsai-tilt-card {
+  transform: none !important;
+  transition: none !important;
+}

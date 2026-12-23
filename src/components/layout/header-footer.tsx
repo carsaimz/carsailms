@@ -3,7 +3,7 @@
 // pesquisa, tema, idiomas e notificações vivem na sidebar offcanvas pública (à direita).
 // v2.25: sidebar com ícones em todas as opções + mais opções (termos/privacidade/versão).
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   Menu, X, Bell, User, LogOut, LayoutDashboard, Search, FlaskConical, MessageSquare, Facebook, Instagram, Youtube, Github, Linkedin, Twitter,
   Home, BookOpen, Route, Crown, Wrench, MessageSquareQuote, Handshake, Heart, Info, Mail, ScrollText, ShieldCheck, Newspaper, GraduationCap, Trophy, BadgeCheck, MessageCircleQuestion, MessagesSquare, ChevronDown, Megaphone, Scale, Cookie, Phone,
@@ -42,13 +42,17 @@ export function Logo({ light = false }: { light?: boolean }) {
   const { settings } = useApp()
   const name = (settings.site_name as string) || 'Carsai LMS'
   return (
-    <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => useApp.getState().navigate('home')}>
+    <button
+      type="button"
+      className="flex items-center gap-2.5 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-lg"
+      onClick={() => useApp.getState().navigate('home')}
+    >
       <BrandMark variant={light ? 'red' : 'black'} className="h-9 w-auto" />
       <div className="leading-tight">
         <span className={cn('font-bold text-lg tracking-tight', light ? 'text-white' : '')}>{name}</span>
         <p className={cn('text-[10px] text-muted-foreground hidden sm:block')}>{(settings.site_tagline as string) || ''}</p>
       </div>
-    </div>
+    </button>
   )
 }
 
@@ -57,6 +61,8 @@ export function Header() {
   const { profile, navigate, route, logout, cosmetics } = useApp()
   const [open, setOpen] = useState(false)
   const [notifCount, setNotifCount] = useState(0)
+  const menuBtnRef = useRef<HTMLButtonElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
   // v2.18: moldura/tag equipada + VIP (loja)
   const frame = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_frame_id) as ShopItem | undefined
   const tag = (cosmetics?.items || []).find((i) => i.id === cosmetics?.equipped_tag_id) as ShopItem | undefined
@@ -80,13 +86,23 @@ export function Header() {
     return () => { alive = false; clearInterval(iv) }
   }, [profile])
 
-  // offcanvas aberto: bloqueia scroll + Escape fecha
+  // offcanvas aberto: bloqueia scroll, focus management + Escape fecha
   useEffect(() => {
+    const aside = sidebarRef.current
+    if (aside) aside.inert = !open
     if (!open) return
+    const prevFocus = document.activeElement as HTMLElement | null
+    const triggerBtn = menuBtnRef.current
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+    const firstBtn = aside?.querySelector<HTMLElement>('button, a, [tabindex]:not([tabindex="-1"])')
+    firstBtn?.focus()
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+      ;(triggerBtn || prevFocus)?.focus?.()
+    }
   }, [open])
 
   // v2.25: ícones em todas as opções da sidebar + mais opções
@@ -211,7 +227,7 @@ export function Header() {
         </div>
 
         {/* navegação do site */}
-        <nav className="px-3 py-3 space-y-1" aria-label="Principal">
+        <nav className="px-3 py-3 space-y-1" aria-label={t('navg.main')}>
           {sideNav.map((n) => (
             <button key={n.path} onClick={() => go(n.path)}
               className={cn('flex w-full items-center gap-3 text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-secondary',
@@ -275,13 +291,13 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b bg-background pt-[env(safe-area-inset-top)]">
-        {/* v2.173 (EQ): hairline institucional da marca — assinatura do redesign */}
-        <div aria-hidden className="h-[3px] w-full bg-gradient-to-r from-primary via-rose-500 to-primary opacity-80" />
+      <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-xl pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        {/* hairline institucional da marca — ligado às variáveis do tema */}
+        <div aria-hidden className="h-[2px] w-full bg-gradient-to-r from-primary via-chart-1 to-primary opacity-85" />
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
           <Logo />
 
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Principal">
+          <nav className="hidden lg:flex items-center gap-1" aria-label={t('navg.main')}>
             {nav.map((n) => (
               <button key={n.path} onClick={() => go(n.path)}
                 data-active={route.path === n.path}
@@ -318,7 +334,7 @@ export function Header() {
           <div className="flex items-center gap-1.5">
             {/* pesquisa vive no ⌘K e na sidebar — header limpo */}
             <CommandPalette buttonless />
-            <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" data-testid="public-menu-btn">
+            <Button ref={menuBtnRef} variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Menu" aria-expanded={open} aria-controls="public-sidebar-drawer" data-testid="public-menu-btn">
               <Menu className="w-5 h-5" />
             </Button>
           </div>
@@ -326,18 +342,19 @@ export function Header() {
       </header>
 
       {/* overlay + sidebar offcanvas pública (direita) — FORA do <header>:
-          o overlay tem z-40 e o cabeçalho z-50 — o cabeçalho fica VISÍVEL
-          (fundo sólido, sem backdrop-filter: o blur + scroll-lock do Radix
-          fazia o cabeçalho desaparecer no telemóvel — relatório do dono) */}
+          o backdrop-blur do header torna-o containing block dos fixed descendentes */}
       <div
-        className={cn('fixed inset-0 z-40 bg-black/50 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
+        className={cn('fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
         onClick={() => setOpen(false)}
         aria-hidden="true"
       />
       <aside
+        id="public-sidebar-drawer"
+        ref={sidebarRef}
         aria-label="Menu"
+        aria-hidden={!open}
         data-testid="public-sidebar"
-        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background border-l shadow-2xl flex flex-col transition-transform duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background/95 backdrop-blur-xl border-l shadow-2xl flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)]',
           open ? 'translate-x-0' : 'translate-x-full')}
       >
         {sidebar}
@@ -484,22 +501,36 @@ export function Footer() {
     },
   ]
   return (
-    <footer className="relative mt-auto bg-stone-950 text-stone-300 carsai-pattern-bg overflow-hidden">
-      {/* v2.156 (CB): a FORMA ONDULADA do limite do rodapé volta — pedido esclarecido:
-          «tire pequenas ondulações» tirava só a camada de dentinhos animados, não a
-          curva. Uma ÚNICA onda SUAVE e ESTÁTICA (recorte da cor da página), sem
-          animação, sem dentes, sem camada laranja — o limite ondulado em ambas as
-          direcções, custo zero (SVG só com fill). */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-10 md:h-14 overflow-hidden" aria-hidden>
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 56" preserveAspectRatio="none">
-          <path fill="var(--background)" d="M0,0h1440v14c-180,26-360,34-540,24S540,10,360,20,90,44,0,28Z" />
+    <footer className="carsai-wave-footer mt-auto bg-stone-950 text-stone-300 carsai-pattern-bg pt-14 md:pt-18 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)]">
+      {/* v3.1.0: onda dupla orgânica com profundidade 3D sutil — recorte da cor
+          da página (--background) + crista translúcida da primária do tema.
+          100% SVG estático (zero custo JS/GPU, zero cores fixas fora do tema). */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-14 md:h-20 overflow-hidden" aria-hidden="true">
+        <svg className="carsai-wave-layer" viewBox="0 0 1440 80" preserveAspectRatio="none">
+          <path
+            fill="color-mix(in oklab, var(--primary) 26%, transparent)"
+            d="M0,0H1440V32C1260,64,1080,74,900,56C720,38,540,14,360,28C180,42,90,62,0,46Z"
+          />
+          <path
+            fill="var(--background)"
+            d="M0,0H1440V18C1260,48,1080,58,900,44C720,30,540,8,360,22C180,36,90,50,0,34Z"
+          />
+          <path
+            fill="none"
+            stroke="color-mix(in oklab, var(--primary) 50%, transparent)"
+            strokeWidth="1.5"
+            d="M0,34C90,50,180,36,360,22C540,8,720,30,900,44C1080,58,1260,48,1440,18"
+          />
         </svg>
       </div>
-      {/* v3.0.0 fusão: rodapé do redesign — no MOBILE as categorias correm em LINHAS
-          HORIZONTAIS (grelha de 2 colunas: a marca ocupa a linha inteira, depois
-          «Cursos | Comunidade» e «Plataforma | Suporte» — categoria a categoria),
-          nunca uma lista empilhada; no desktop as 5 colunas alinham lado a lado.
-          Títulos assumem a forma do redesign (maiúsculas com tracking), zero cores novas. */}
+      {/* halo sutil no topo do rodapé para dar profundidade 3D */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-44"
+        style={{
+          background: 'radial-gradient(60% 100% at 50% 0%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 72%)',
+        }}
+      />
       <div className="relative max-w-7xl mx-auto px-4 py-12">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2 md:col-span-1 space-y-3">
@@ -517,7 +548,7 @@ export function Footer() {
                 if (key === 'whatsapp' && !url.startsWith('http')) url = `https://wa.me/${url.replace(/[^\d]/g, '')}`
                 return (
                   <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
-                    className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-orange-500 hover:border-orange-500 hover:text-white transition-colors">
+                    className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-primary-foreground transition-colors">
                     <Icon className="w-[18px] h-[18px]" />
                   </a>
                 )
@@ -531,8 +562,8 @@ export function Footer() {
                 {cat.links.map((l) => (
                   <li key={l.label}>
                     {l.href
-                      ? <a className="hover:text-orange-400 cursor-pointer" href={l.href} {...extProps}>{l.label}</a>
-                      : <button className="hover:text-orange-400 text-left" onClick={l.to}>{l.label}</button>}
+                      ? <a className="hover:text-primary cursor-pointer transition-colors" href={l.href} {...extProps}>{l.label}</a>
+                      : <button className="hover:text-primary text-left transition-colors" onClick={l.to}>{l.label}</button>}
                   </li>
                 ))}
               </ul>
@@ -547,11 +578,11 @@ export function Footer() {
             <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">{t('ad.contactInfo')}</h4>
             <div className="space-y-2.5 text-sm">
               <p className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-orange-500 shrink-0" aria-hidden />
+                <Mail className="w-4 h-4 text-primary shrink-0" aria-hidden />
                 <span className="text-stone-400 break-all">{String(settings.contact_email || 'carsaimozambique@gmail.com')}</span>
               </p>
               <p className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-orange-500 shrink-0" aria-hidden />
+                <Phone className="w-4 h-4 text-primary shrink-0" aria-hidden />
                 <span className="text-stone-400">{String(settings.contact_phone || '+258 84 000 0000')}</span>
               </p>
             </div>
@@ -561,7 +592,7 @@ export function Footer() {
             <div className="flex flex-wrap gap-2">
               {payments.map((p) => (
                 <span key={p.name} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-stone-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" aria-hidden />{p.name}
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden />{p.name}
                 </span>
               ))}
             </div>
