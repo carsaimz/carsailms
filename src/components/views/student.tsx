@@ -3175,7 +3175,7 @@ export function NotificationsPage({ testid = 'notifications', showTitle = true }
         const isUnread = !n.read_at && !!n.user_id
         const link = String(n.link || '')
         return (
-          <Card key={String(n.id)} className={`py-0 transition-colors cursor-pointer hover:shadow-md ${isUnread ? 'border-orange-500/40' : ''} carsai-card-lift`} onClick={() => open(n)}>
+          <Card key={String(n.id)} role="button" tabIndex={0} aria-label={String(n.title)} className={`py-0 transition-colors cursor-pointer hover:shadow-md ${isUnread ? 'border-orange-500/40' : ''} carsai-card-lift`} onClick={() => open(n)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(n) } }}>
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
                 <Badge variant="outline" className={`shrink-0 ${typeStyle(String(n.type || 'info'))}`}>{nfBadge(t, String(n.type || 'info'))}</Badge>
