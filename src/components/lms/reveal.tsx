@@ -1,14 +1,18 @@
-// Carsai Academy — v2.105: revelar/esconder ao rolar (pedido do produto:
-// «animações de texto aparecendo/desaparecendo, em direções diferentes,
-// ao dar scroll — no hero e em algumas páginas… desde que não deixe o site lento»)
+// Carsai Academy — v3.0.0: revelar ao rolar — ENTRADAS CURTAS, UMA VEZ.
+// O dono reportou: «Reduza animações de aparecimento (reveal) das informações
+// ao dar scroll, ou reduza o atraso, pois levam tempo para aparecer».
+// Correcção (filosofia Emil Kowalski — remove-animations/choreograph):
+// • duração ≤240ms + curva ease-out forte (cubic-bezier(0.23,1,0.32,1), no CSS)
+// • deslocamento pequeno (8-12px), sem rotateY decorativo
+// • REVELA UMA VEZ: ao sair do ecrã o conteúdo PERMANECE visível — voltar a
+//   subir não re-anima nada (antes o conteúdo desaparecia e re-animava a cada
+//   scroll, o que é o que mais «atrasava» a informação)
+// • delays de stagger limitados a 80ms (ver usos nos views)
 //
-// PERFORMANCE (o requisito exigiu rapidez):
+// PERFORMANCE (mantido):
 // • UM ÚNICO IntersectionObserver partilhado por toda a app (não um por elemento)
 // • só animamos transform + opacity (compositado na GPU, zero layout/paint)
-// • durações curtas (≤720ms) e easing de saída rápida
-// • v2.110: SEM guard de prefers-reduced-motion — o requisito não via NENHUMA
-//   animação (o Android dele reporta reduce) e pediu «Deveria ter animações
-//   suaves de entrada e saída…» — agora anima SEMPRE (só GPU)
+// • reduced-motion e html.lite mostram tudo imediatamente, sem animação (CSS)
 'use client'
 import React, { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
@@ -33,17 +37,18 @@ function sharedIO(): IntersectionObserver | null {
 }
 
 /**
- * Envolve um bloco e anima-o quando entra/sai do viewport.
+ * Envolve um bloco e anima-o UMA vez quando entra no viewport.
  * dir = direção de onde o elemento CHEGA (up: sobe para o lugar,
  * left: vem da esquerda, right: vem da direita, down: desce, zoom: aproxima).
- * Ao sair do ecrã volta ao estado inicial — «aparecer/desaparecer» ao rolar.
+ * Depois de visível permanece visível — sem «desaparecer» ao sair do ecrã,
+ * sem re-animação ao voltar a subir (v3.0.0, pedido do dono).
  */
 export function Reveal({
   children, dir = 'up', delay = 0, className = '', style, testid,
 }: {
   children: ReactNode
   dir?: RevealDir
-  /** atraso em ms (escadinha/stagger dentro de uma grelha) */
+  /** atraso em ms — MÁXIMO 80ms (escadinha curta; ver choreograph: total < 300ms) */
   delay?: number
   className?: string
   style?: CSSProperties
@@ -55,14 +60,22 @@ export function Reveal({
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    // v2.110: sem guard reduced-motion — anima sempre; só se o IO não existir
-    // (navegador muito antigo) o elemento fica logo visível — via DOM directo
-    // (setAttribute), SEM setState síncrono no efeito
-    if (typeof IntersectionObserver === 'undefined') {
+    // sem IntersectionObserver (navegador muito antigo) ou reduced-motion:
+    // o elemento fica logo visível — via DOM directo (setAttribute), SEM
+    // setState síncrono no efeito (o CSS reduced-motion já mostra tudo)
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (typeof IntersectionObserver === 'undefined' || reduce) {
       el.setAttribute('data-visible', '')
       return
     }
-    cbs.set(el, setVis)
+    const onSee: Cb = (visible) => {
+      if (!visible) return // só a entrada interessa: depois fica visível
+      setVis(true)
+      // revelado UMA vez — deixa de observar (zero trabalho em scrolls futuros)
+      cbs.delete(el)
+      io?.unobserve(el)
+    }
+    cbs.set(el, onSee)
     sharedIO()!.observe(el)
     return () => { cbs.delete(el); sharedIO()?.unobserve(el) }
   }, [])
