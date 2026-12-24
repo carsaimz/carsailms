@@ -31,6 +31,9 @@ import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64 } from '@/lib/client'
 import { apiUrl, authHeaders, siteOrigin } from '@/lib/app-shell' // v2.55: pré-visualização do digest; v2.160: siteOrigin
 import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip, BADGE_ICONS, BadgeIcon, BADGE_SHAPES, badgeShapeStyle, type AvatarFrame } from '@/components/lms/shared'
+import { Page3DHero } from '@/components/lms/page-3d'
+import { Reveal } from '@/components/lms/reveal'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
 import { AreaShell, NotificationsPage } from '@/components/views/student'
 import { QuizBuilder, InstructorProfile } from '@/components/views/instructor'
@@ -93,18 +96,25 @@ export function AdminDashboard() {
   const shortMoney = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : `${Math.round(n)}`)
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="admin-dashboard">
-      <h1 className="text-2xl font-bold">{t('ad.dash')}</h1>
+    <div className="max-w-6xl mx-auto space-y-6 carsai-stage-3d" data-testid="admin-dashboard">
+      <Page3DHero
+        variant="dashboard"
+        icon={ShieldCheck}
+        eyebrow={t('n.adminArea')}
+        title={t('ad.dash')}
+      />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={Users} label={t('ad.totalUsers')} value={data.total_users} sub={`${data.total_students} ${t('r.student')}s · ${data.total_instructors} ${t('r.instructor')}s`} />
-        <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} sub={`${data.published_courses} ${t('s.published').toLowerCase()}`} tone="violet" />
-        <StatCard icon={Wallet} label={t('ad.totalRevenue')} value={fmtMoney(data.total_revenue)} tone="green" />
-        <StatCard icon={LifeBuoy} label={t('ad.openTickets')} value={data.open_tickets} tone="amber" />
-      </div>
+      <Reveal dir="up" delay={60}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard icon={Users} label={t('ad.totalUsers')} value={data.total_users} sub={`${data.total_students} ${t('r.student')}s · ${data.total_instructors} ${t('r.instructor')}s`} />
+          <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} sub={`${data.published_courses} ${t('s.published').toLowerCase()}`} tone="violet" />
+          <StatCard icon={Wallet} label={t('ad.totalRevenue')} value={fmtMoney(data.total_revenue)} tone="green" />
+          <StatCard icon={LifeBuoy} label={t('ad.openTickets')} value={data.open_tickets} tone="amber" />
+        </div>
+      </Reveal>
 
       {data.pending_payments > 0 && (
-        <Card className="py-0 border-amber-500/40 bg-amber-500/5 carsai-card-glow">
+        <Card className="py-0 border-amber-500/40 bg-amber-500/5 carsai-card-glow carsai-stat-3d">
           <CardContent className="p-4 flex items-center gap-3">
             <Wallet className="w-5 h-5 text-amber-600" />
             <p className="text-sm flex-1">{data.pending_payments} {t('ad.pendingPayments').toLowerCase()}</p>
@@ -116,8 +126,10 @@ export function AdminDashboard() {
       <div className="grid lg:grid-cols-2 gap-6">
         {/* v3.0.0 fusão: textura capulana do redesign nos gráficos do painel —
             mesma linguagem da secção «Cursos em destaque» do portal público */}
-        <Card className="py-0 carsai-pattern-bg carsai-card-glow"><CardContent className="p-6">
-          <h3 className="font-semibold mb-4">{t('ad.totalRevenue')}</h3>
+        <Reveal dir="left" delay={80} className="h-full">
+          <Tilt3DCard intensity={3} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-pattern-bg carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
+              <h3 className="font-semibold mb-4">{t('ad.totalRevenue')}</h3>
           {revEmpty ? (
             <div className="h-40 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
               <p className="text-sm text-muted-foreground">{t('an.noDataPeriod')}</p>
@@ -135,11 +147,15 @@ export function AdminDashboard() {
               </div>
             ))}
           </div>
-          )}
-        </CardContent></Card>
+              )}
+            </CardContent></Card>
+          </Tilt3DCard>
+        </Reveal>
 
-        <Card className="py-0 carsai-pattern-bg carsai-card-glow"><CardContent className="p-6">
-          <h3 className="font-semibold mb-4">{t('n.enrollments')}</h3>
+        <Reveal dir="right" delay={160} className="h-full">
+          <Tilt3DCard intensity={3} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-pattern-bg carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
+              <h3 className="font-semibold mb-4">{t('n.enrollments')}</h3>
           {enrEmpty ? (
             <div className="h-40 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center px-4">
               <p className="text-sm text-muted-foreground">{t('an.noDataPeriod')}</p>
@@ -157,22 +173,28 @@ export function AdminDashboard() {
             ))}
           </div>
           )}
-        </CardContent></Card>
+            </CardContent></Card>
+          </Tilt3DCard>
+        </Reveal>
       </div>
 
-      <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
-        <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
-        <div className="space-y-3">
-          {(data.top_courses || []).map((c, i) => (
-            <div key={i}>
-              <div className="flex justify-between gap-3 text-sm mb-1 min-w-0"><span className="truncate min-w-0 flex-1">{c.title}</span><span className="font-semibold shrink-0">{c.students}</span></div>
-              <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500" style={{ width: `${(c.students / maxTop) * 100}%` }} />
-              </div>
+      <Reveal dir="up" delay={220}>
+        <Tilt3DCard intensity={3} className="rounded-xl">
+          <Card className="py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
+            <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
+            <div className="space-y-3">
+              {(data.top_courses || []).map((c, i) => (
+                <div key={i}>
+                  <div className="flex justify-between gap-3 text-sm mb-1 min-w-0"><span className="truncate min-w-0 flex-1">{c.title}</span><span className="font-semibold shrink-0">{c.students}</span></div>
+                  <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500" style={{ width: `${(c.students / maxTop) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </CardContent></Card>
+          </CardContent></Card>
+        </Tilt3DCard>
+      </Reveal>
     </div>
   )
 }

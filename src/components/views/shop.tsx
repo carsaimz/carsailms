@@ -21,6 +21,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { UserAvatar, TagChip, Empty, Loading } from '@/components/lms/shared'
+import { Page3DHero } from '@/components/lms/page-3d'
 import { cn } from '@/lib/utils'
 import type { ShopItem, ShopKind, ShopRarity, MyCosmetics } from '@/lib/types'
 import { askConfirm } from '@/components/lms/confirm'
@@ -283,28 +284,31 @@ export function ShopPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="student-shop">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><ShoppingBag className="w-6 h-6 text-orange-500" /> {t('shop.title')}</h1>
-          <p className="text-muted-foreground mt-1">{t('shop.subtitle')}</p>
-        </div>
-        <Card className="py-0 carsai-card-glow">
-          <CardContent className="px-5 py-3 flex items-center gap-3">
-            <Coins className="w-6 h-6 text-amber-500" />
-            <div>
-              <p className="text-xs text-muted-foreground">{t('shop.balance')}</p>
-              <p className="text-xl font-bold leading-none">{points ?? '—'}</p>
-            </div>
-            {isVip && <Badge className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black">VIP ✓</Badge>}
-          </CardContent>
-        </Card>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-6 carsai-stage-3d" data-testid="student-shop">
+      <Page3DHero
+        variant="dashboard"
+        icon={ShoppingBag}
+        eyebrow={t('n.shop')}
+        title={t('shop.title')}
+        subtitle={t('shop.subtitle')}
+        actions={(
+          <Card className="py-0 carsai-card-glow carsai-stat-3d">
+            <CardContent className="px-5 py-3 flex items-center gap-3">
+              <Coins className="w-6 h-6 text-amber-500 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">{t('shop.balance')}</p>
+                <p className="text-xl font-bold leading-none carsai-stat-num">{points ?? '—'}</p>
+              </div>
+              {isVip && <Badge className="bg-gradient-to-r from-amber-400 to-yellow-500 text-black shrink-0">VIP ✓</Badge>}
+            </CardContent>
+          </Card>
+        )}
+      />
 
       {!items ? <Loading /> : items.length === 0 ? <Empty icon={ShoppingBag} title={t('shop.empty')} /> : (
         <>
           {/* v2.29: filtros — cada aba aplica os seus (categoria/raridade/pesquisa/toggles/ordenação) */}
-          <Card className="py-0 carsai-card-glow" data-testid="shop-filters">
+          <Card className="py-0 carsai-card-glow carsai-stat-3d" data-testid="shop-filters">
             <CardContent className="p-4 space-y-3">
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 <div className="relative">

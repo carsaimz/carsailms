@@ -11,6 +11,7 @@ import { Search, HelpCircle, BookOpen, Wallet, Award, Users, Megaphone, Smartpho
 import { useI18n } from '@/lib/i18n'
 import { FAQ_ITEMS, FAQ_CATS, type FaqItem } from '@/lib/i18n/faq-data'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Page3DHero } from '@/components/lms/page-3d'
 import { cn } from '@/lib/utils'
 
 // pesquisa sem acentos: "certificado" apanha "certificação", "verificación", …
@@ -67,14 +68,15 @@ export function FaqPage() {
   }, [])
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12" data-testid="faq-page">
-      <div className="text-center max-w-xl mx-auto">
-        <div className="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-600 flex items-center justify-center mx-auto">
-          <MessageCircleQuestion className="w-6 h-6" />
-        </div>
-        <h1 className="text-3xl font-bold mt-4">{t('faq.title')}</h1>
-        <p className="text-muted-foreground mt-2">{t('faq.sub')}</p>
-      </div>
+    <div className="max-w-3xl mx-auto px-4 py-8 carsai-stage-3d" data-testid="faq-page">
+      <Page3DHero
+        icon={MessageCircleQuestion}
+        align="center"
+        eyebrow={t('n.faq')}
+        title={t('faq.title')}
+        subtitle={t('faq.sub')}
+        className="mb-8"
+      />
 
       {/* pesquisa */}
       <div className="relative mt-8">

@@ -26,6 +26,9 @@ import { MessagesChat } from '@/components/messages/chat-core'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, rawFileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
+import { Page3DHero } from '@/components/lms/page-3d'
+import { Reveal } from '@/components/lms/reveal'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 // v2.144 (AY): carteirinha digital do membro — o formador também tem a sua
 import { MemberCardTeaser } from '@/components/lms/my-card'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
@@ -505,13 +508,18 @@ export function InstructorDashboard() {
   const maxBar = Math.max(1, ...(data.students_by_course || []).map((c) => c.students))
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="instructor-dashboard">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('in.dash')}</h1>
-        <Button onClick={() => navigate('instructor/course-editor', { id: 'new' })}>
-          <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
-        </Button>
-      </div>
+    <div className="max-w-6xl mx-auto space-y-6 carsai-stage-3d" data-testid="instructor-dashboard">
+      <Page3DHero
+        variant="dashboard"
+        icon={Presentation}
+        eyebrow={t('navg.teaching')}
+        title={t('in.dash')}
+        actions={(
+          <Button onClick={() => navigate('instructor/course-editor', { id: 'new' })} className="w-full">
+            <Plus className="w-4 h-4 mr-1.5" /> {t('in.newCourse')}
+          </Button>
+        )}
+      />
       {/* v2.69 — X-3: dica contextual — novo formador vê o tutorial do 1.º curso */}
       {docsTip && data.total_courses === 0 && (
         <div className="rounded-2xl border border-orange-500/30 bg-orange-500/5 p-4 flex flex-wrap items-center gap-3" data-testid="instructor-docs-tip">
@@ -531,45 +539,55 @@ export function InstructorDashboard() {
       {/* v2.18: anúncio do painel do formador (quando existir) */}
       <AdSlot placement="instructor_dashboard" />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} />
-        <StatCard icon={Users} label={t('in.totalStudents')} value={data.total_students} tone="violet" />
-        <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(data.total_earnings)} tone="green" />
-        <StatCard icon={Star} label={t('in.avgRating')} value={data.avg_rating || '—'} tone="amber" />
-      </div>
+      <Reveal dir="up" delay={60}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} />
+          <StatCard icon={Users} label={t('in.totalStudents')} value={data.total_students} tone="violet" />
+          <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(data.total_earnings)} tone="green" />
+          <StatCard icon={Star} label={t('in.avgRating')} value={data.avg_rating || '—'} tone="amber" />
+        </div>
+      </Reveal>
 
       {/* v2.144 (AY): carteirinha digital do membro */}
       <MemberCardTeaser testid="instructor-my-card" />
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
-          <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
-          <div className="space-y-3">
-            {(data.students_by_course || []).map((c, i) => (
-              <div key={i}>
-                <div className="flex justify-between gap-3 text-sm mb-1 min-w-0"><span className="truncate min-w-0 flex-1">{c.title}</span><span className="font-semibold shrink-0">{c.students}</span></div>
-                <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full" style={{ width: `${(c.students / maxBar) * 100}%` }} />
-                </div>
+        <Reveal dir="left" delay={80} className="h-full">
+          <Tilt3DCard intensity={3} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
+              <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
+              <div className="space-y-3">
+                {(data.students_by_course || []).map((c, i) => (
+                  <div key={i}>
+                    <div className="flex justify-between gap-3 text-sm mb-1 min-w-0"><span className="truncate min-w-0 flex-1">{c.title}</span><span className="font-semibold shrink-0">{c.students}</span></div>
+                    <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full" style={{ width: `${(c.students / maxBar) * 100}%` }} />
+                    </div>
+                  </div>
+                ))}
+                {(data.students_by_course || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
               </div>
-            ))}
-            {(data.students_by_course || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
-          </div>
-        </CardContent></Card>
+            </CardContent></Card>
+          </Tilt3DCard>
+        </Reveal>
 
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
-          <h3 className="font-semibold mb-4">{t('in.recentEnroll')}</h3>
-          <div className="space-y-2.5 max-h-64 overflow-y-auto">
-            {(data.recent || []).map((e, i) => (
-              <div key={i} className="flex items-center gap-3 text-sm">
-                <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase">{(e.student_name || 'A').charAt(0)}</div>
-                <div className="flex-1 min-w-0"><p className="font-medium truncate">{e.student_name}</p><p className="text-xs text-muted-foreground truncate">{e.course_title}</p></div>
-                <span className="text-xs text-muted-foreground">{fmtDate(e.created_at)}</span>
+        <Reveal dir="right" delay={160} className="h-full">
+          <Tilt3DCard intensity={3} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
+              <h3 className="font-semibold mb-4">{t('in.recentEnroll')}</h3>
+              <div className="space-y-2.5 max-h-64 overflow-y-auto">
+                {(data.recent || []).map((e, i) => (
+                  <div key={i} className="flex items-center gap-3 text-sm">
+                    <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs uppercase">{(e.student_name || 'A').charAt(0)}</div>
+                    <div className="flex-1 min-w-0"><p className="font-medium truncate">{e.student_name}</p><p className="text-xs text-muted-foreground truncate">{e.course_title}</p></div>
+                    <span className="text-xs text-muted-foreground">{fmtDate(e.created_at)}</span>
+                  </div>
+                ))}
+                {(data.recent || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
               </div>
-            ))}
-            {(data.recent || []).length === 0 && <p className="text-sm text-muted-foreground">{t('c.noData')}</p>}
-          </div>
-        </CardContent></Card>
+            </CardContent></Card>
+          </Tilt3DCard>
+        </Reveal>
       </div>
     </div>
   )

@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -19,6 +18,9 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fileToBase64 } from '@/lib/client'
 import { apiUrl } from '@/lib/app-shell' // v2.167 (EK): /api/fx também dentro da app
 import { B64Image, Empty, SectionTitle } from '@/components/lms/shared'
+import { Page3DHero } from '@/components/lms/page-3d'
+import { Reveal } from '@/components/lms/reveal'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 import { cn } from '@/lib/utils'
 import { Coffee, HeartHandshake, Loader2, Zap } from 'lucide-react'
 import type { Course } from '@/lib/types'
@@ -98,51 +100,55 @@ export function TestimonialsPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
-      <div className="text-center max-w-2xl mx-auto">
-        <Badge variant="secondary" className="gap-1.5"><Quote className="w-3.5 h-3.5" /> {t('n.testimonials')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('tm.title')}</h1>
-        <p className="text-muted-foreground mt-3 leading-relaxed">{t('tm.sub')}</p>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button size="lg" className="mt-6" data-testid="testimonial-cta"><Sparkles className="w-4 h-4 mr-2" />{t('tm.leave')}</Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle>{t('tm.leave')}</DialogTitle></DialogHeader>
-            <div className="space-y-4">
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div><Label>{t('tm.yourName')} *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" data-testid="testimonial-name" /></div>
-                <div><Label>{t('tm.yourRole')}</Label><Input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="mt-1.5" placeholder={t('tm.rolePh')} /></div>
-              </div>
-              <div>
-                <Label>{t('tm.rating')}</Label>
-                <div className="flex gap-1 mt-2">
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <button key={i} type="button" onClick={() => setForm({ ...form, rating: i })} aria-label={`${i}`}>
-                      <Star className={cn('w-7 h-7 transition-colors', i <= form.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30 hover:text-amber-300')} />
-                    </button>
-                  ))}
+    <div className="max-w-6xl mx-auto px-4 py-8 carsai-stage-3d">
+      <Page3DHero
+        icon={Quote}
+        align="center"
+        eyebrow={t('n.testimonials')}
+        title={t('tm.title')}
+        subtitle={t('tm.sub')}
+        actions={(
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button size="lg" className="w-full" data-testid="testimonial-cta"><Sparkles className="w-4 h-4 mr-2" />{t('tm.leave')}</Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader><DialogTitle>{t('tm.leave')}</DialogTitle></DialogHeader>
+              <div className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div><Label>{t('tm.yourName')} *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" data-testid="testimonial-name" /></div>
+                  <div><Label>{t('tm.yourRole')}</Label><Input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="mt-1.5" placeholder={t('tm.rolePh')} /></div>
                 </div>
+                <div>
+                  <Label>{t('tm.rating')}</Label>
+                  <div className="flex gap-1 mt-2">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <button key={i} type="button" onClick={() => setForm({ ...form, rating: i })} aria-label={`${i}`}>
+                        <Star className={cn('w-7 h-7 transition-colors', i <= form.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30 hover:text-amber-300')} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label>{t('tm.course')}</Label>
+                  <Select value={form.course_id || 'none'} onValueChange={(v) => setForm({ ...form, course_id: v === 'none' ? '' : v })}>
+                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">—</SelectItem>
+                      {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>{t('tm.content')} *</Label>
+                  <Textarea rows={4} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder={t('tm.contentPh')} className="mt-1.5" data-testid="testimonial-content" />
+                </div>
+                <Button onClick={submit} disabled={busy} className="w-full"><Send className="w-4 h-4 mr-2" />{t('tm.send')}</Button>
               </div>
-              <div>
-                <Label>{t('tm.course')}</Label>
-                <Select value={form.course_id || 'none'} onValueChange={(v) => setForm({ ...form, course_id: v === 'none' ? '' : v })}>
-                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
-                    {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>{t('tm.content')} *</Label>
-                <Textarea rows={4} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder={t('tm.contentPh')} className="mt-1.5" data-testid="testimonial-content" />
-              </div>
-              <Button onClick={submit} disabled={busy} className="w-full"><Send className="w-4 h-4 mr-2" />{t('tm.send')}</Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      </div>
+            </DialogContent>
+          </Dialog>
+        )}
+      />
 
       {items === null ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
@@ -153,29 +159,33 @@ export function TestimonialsPage() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10" data-testid="testimonials-grid">
           {/* v3.0.0 fusão: brilho do redesign — o hover acende borda/sombra com a primária (sem erguer: não é clicável) */}
-          {items.map((tm) => {
+          {items.map((tm, ti) => {
             const course = courses.find((c) => c.id === tm.course_id)
             return (
-              <Card key={tm.id} className="py-0 flex flex-col carsai-card-glow"><CardContent className="p-6 flex flex-col flex-1">
-                <div className="flex items-center justify-between">
-                  <Stars rating={tm.rating} />
-                  <Quote className="w-5 h-5 text-orange-500/40" />
-                </div>
-                <p className="text-sm leading-relaxed mt-3 flex-1">“{tm.content}”</p>
-                <div className="flex items-center gap-3 mt-5 pt-4 border-t">
-                  {tm.avatar_base64 ? (
-                    <B64Image src={tm.avatar_base64} alt={tm.name} className="w-10 h-10 rounded-full object-cover" />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center font-bold uppercase shrink-0">
-                      {tm.name.charAt(0)}
+              <Reveal key={tm.id} dir="up" delay={(ti % 9) * 50} className="h-full">
+                <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+                  <Card className="h-full py-0 flex flex-col carsai-card-glow carsai-stat-3d"><CardContent className="p-6 flex flex-col flex-1">
+                    <div className="flex items-center justify-between">
+                      <Stars rating={tm.rating} />
+                      <Quote className="w-5 h-5 text-orange-500/40" />
                     </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm truncate">{tm.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{tm.role || t('tm.student')}{course ? ` · ${course.title}` : ''}</p>
-                  </div>
-                </div>
-              </CardContent></Card>
+                    <p className="text-sm leading-relaxed mt-3 flex-1">“{tm.content}”</p>
+                    <div className="flex items-center gap-3 mt-5 pt-4 border-t">
+                      {tm.avatar_base64 ? (
+                        <B64Image src={tm.avatar_base64} alt={tm.name} className="w-10 h-10 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center font-bold uppercase shrink-0">
+                          {tm.name.charAt(0)}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm truncate">{tm.name}</p>
+                        <p className="text-xs text-muted-foreground truncate">{tm.role || t('tm.student')}{course ? ` · ${course.title}` : ''}</p>
+                      </div>
+                    </div>
+                  </CardContent></Card>
+                </Tilt3DCard>
+              </Reveal>
             )
           })}
         </div>
@@ -216,12 +226,14 @@ export function PartnersPage() {
   ]
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
-      <div className="text-center max-w-2xl mx-auto">
-        <Badge variant="secondary" className="gap-1.5"><Handshake className="w-3.5 h-3.5" /> {t('n.partners')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('pa.title')}</h1>
-        <p className="text-muted-foreground mt-3 leading-relaxed">{t('pa.sub')}</p>
-      </div>
+    <div className="max-w-6xl mx-auto px-4 py-8 carsai-stage-3d">
+      <Page3DHero
+        icon={Handshake}
+        align="center"
+        eyebrow={t('n.partners')}
+        title={t('pa.title')}
+        subtitle={t('pa.sub')}
+      />
 
       {items === null ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
@@ -236,9 +248,11 @@ export function PartnersPage() {
               <section key={s.kind}>
                 <SectionTitle icon={s.icon} title={s.title} />
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
-                  {list.map((p) => (
-                    <Card key={p.id} className="py-0 carsai-card-glow"><CardContent className="p-5">
-                      <div className="flex items-center gap-3">
+                  {list.map((p, pi) => (
+                    <Reveal key={p.id} dir="up" delay={(pi % 4) * 60} className="h-full">
+                      <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+                        <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-5">
+                          <div className="flex items-center gap-3">
                         {p.logo_base64 ? (
                           <B64Image src={p.logo_base64} alt={p.name} className="w-11 h-11 rounded-xl object-contain bg-secondary" />
                         ) : (
@@ -253,10 +267,12 @@ export function PartnersPage() {
                               {t('pa.visit')} <ExternalLink className="w-3 h-3" />
                             </a>
                           )}
-                        </div>
-                      </div>
-                      {p.description && <p className="text-xs text-muted-foreground mt-3 leading-relaxed line-clamp-4">{p.description}</p>}
-                    </CardContent></Card>
+                            </div>
+                          </div>
+                          {p.description && <p className="text-xs text-muted-foreground mt-3 leading-relaxed line-clamp-4">{p.description}</p>}
+                        </CardContent></Card>
+                      </Tilt3DCard>
+                    </Reveal>
                   ))}
                 </div>
               </section>
@@ -387,16 +403,19 @@ export function DonatePage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
+    <div className="max-w-6xl mx-auto px-4 py-8 carsai-stage-3d">
       {/* Hero */}
-      <div className="text-center max-w-2xl mx-auto">
-        <Badge variant="secondary" className="gap-1.5"><Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" /> {t('n.donate')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('dn.title')}</h1>
-        <p className="text-muted-foreground mt-3 leading-relaxed">{t('dn.sub')}</p>
-      </div>
+      <Page3DHero
+        icon={Heart}
+        align="center"
+        eyebrow={t('n.donate')}
+        title={t('dn.title')}
+        subtitle={t('dn.sub')}
+      />
 
       {/* Barra de progresso / impacto real */}
-      <Card className="py-0 mt-8 bg-gradient-to-r from-orange-500/10 to-rose-500/10 border-orange-500/20 carsai-card-glow">
+      <Tilt3DCard intensity={2} className="mt-8 rounded-2xl">
+        <Card className="py-0 bg-gradient-to-r from-orange-500/10 to-rose-500/10 border-orange-500/20 carsai-card-glow carsai-stat-3d">
         <CardContent className="p-6">
           <div className="grid sm:grid-cols-3 gap-4 text-center">
             <div>
@@ -421,7 +440,8 @@ export function DonatePage() {
             </div>
           )}
         </CardContent>
-      </Card>
+        </Card>
+      </Tilt3DCard>
 
       <div className="grid lg:grid-cols-[1fr_380px] gap-8 mt-10">
         {/* Formulário */}

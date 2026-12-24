@@ -19,6 +19,7 @@ import { useApp } from '@/store/app'
 import { api } from '@/lib/client'
 import { BrandMark } from '@/components/layout/header-footer'
 import { UserAvatar, TagChip } from '@/components/lms/shared'
+import { Page3DBackdrop } from '@/components/lms/page-3d'
 import { LangFlag } from '@/components/lms/lang-flag'
 import type { ShopItem } from '@/lib/types'
 
@@ -408,8 +409,9 @@ export function AreaShell({ area, items, children }: {
         {/* v3.0.0 fusão EM GRANDE ESCALA: textura capulana no fundo de TODAS
             as áreas autenticadas — .carsai-texture-bg pinta no próprio
             elemento, sem pseudo-elemento, nunca mexe no scroll nem no sticky. */}
-        <main className="flex-1 min-w-0 bg-muted/20 carsai-texture-bg lg:overflow-y-auto">
-          <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+        <main className="relative flex-1 min-w-0 bg-muted/20 carsai-texture-bg lg:overflow-y-auto">
+          <Page3DBackdrop className="carsai-area-backdrop" />
+          <div className="relative z-10 p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>
     </div>

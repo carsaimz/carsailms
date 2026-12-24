@@ -35,6 +35,9 @@ import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline
 // v2.144 (AZ): histórico escolar em PDF — descarga autenticada
 import { downloadTranscriptPdf } from '@/lib/transcript-download'
 import { B64Image, RichContent, RichIsolated, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, ProfileLink, fmtMin, type AvatarFrame } from '@/components/lms/shared'
+import { Page3DHero } from '@/components/lms/page-3d'
+import { Reveal } from '@/components/lms/reveal'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 // v2.144 (AY): carteirinha digital do membro no painel do estudante
 import { MemberCardTeaser } from '@/components/lms/my-card'
 import { AdSlot } from '@/components/lms/ad-slot'
@@ -140,35 +143,44 @@ export function StudentDashboard() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="student-dashboard">
-      <div>
-        <h1 className="text-2xl font-bold">{t('st.dash')}</h1>
-        <p className="text-muted-foreground mt-1">{t('st.welcome')}, <span className="font-semibold text-foreground">{profile.full_name.split(' ')[0]}</span> 👋</p>
-      </div>
+    <div className="max-w-6xl mx-auto space-y-6 carsai-stage-3d" data-testid="student-dashboard">
+      <Page3DHero
+        variant="dashboard"
+        icon={LayoutDashboard}
+        eyebrow={t('navg.learning')}
+        title={t('st.dash')}
+        subtitle={(
+          <>
+            {t('st.welcome')}, <span className="font-semibold text-foreground">{profile.full_name.split(' ')[0]}</span> 👋
+          </>
+        )}
+      />
       {/* v2.47 (lote R): o cartão "Continuar" passou para o TOPO do painel —
           era a 3.ª secção (depois do anúncio e dos favoritos) e o botão de
           continuar ficava fora do campo de visão no celular */}
       {/* v3.0.0 fusão: textura capulana do redesign sobre o cartão original —
           só forma, cores continuam a ler as variáveis do tema */}
       {active && (
-        <Card className="py-0 overflow-hidden border-orange-500/30 carsai-pattern-bg carsai-card-glow" data-testid="continue-hero">
-          <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
-            <div className="sm:w-56 aspect-video sm:aspect-auto shrink-0">
-              <B64Image src={active.thumbnail_base64} alt={active.course_title || ''} seed={active.course_id} className="w-full h-full object-cover" />
-            </div>
-            <div className="p-5 flex-1">
-              <p className="text-xs text-orange-600 font-semibold uppercase tracking-wide">{t('st.continueWhere')}</p>
-              <h3 className="font-semibold text-lg mt-1">{active.course_title}</h3>
-              <div className="flex items-center gap-3 mt-3">
-                <Progress value={active.progress} className="flex-1" />
-                <span className="text-sm font-semibold">{active.progress}%</span>
+        <Tilt3DCard intensity={3} className="rounded-xl">
+          <Card className="py-0 overflow-hidden border-orange-500/30 carsai-pattern-bg carsai-card-glow carsai-stat-3d" data-testid="continue-hero">
+            <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
+              <div className="sm:w-56 aspect-video sm:aspect-auto shrink-0">
+                <B64Image src={active.thumbnail_base64} alt={active.course_title || ''} seed={active.course_id} className="w-full h-full object-cover" />
               </div>
-              <Button className="mt-4" onClick={() => navigate('student/learn', { course: active.course_id })}>
-                <PlayCircle className="w-4 h-4 mr-2" /> {t('co.continueLearning')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+              <div className="p-5 flex-1">
+                <p className="text-xs text-orange-600 font-semibold uppercase tracking-wide">{t('st.continueWhere')}</p>
+                <h3 className="font-semibold text-lg mt-1">{active.course_title}</h3>
+                <div className="flex items-center gap-3 mt-3">
+                  <Progress value={active.progress} className="flex-1" />
+                  <span className="text-sm font-semibold carsai-stat-num">{active.progress}%</span>
+                </div>
+                <Button className="mt-4 w-full" onClick={() => navigate('student/learn', { course: active.course_id })}>
+                  <PlayCircle className="w-4 h-4 mr-2" /> {t('co.continueLearning')}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </Tilt3DCard>
       )}
 
       {/* v2.18: anúncio do painel do estudante (quando existir) */}
@@ -177,7 +189,7 @@ export function StudentDashboard() {
       {/* v2.50 — Backlog: recomendação "próximo curso" (só quando não há curso a meio) */}
       {/* v3.0.0 fusão: mesma textura capulana no cartão «próximo curso» */}
       {!active && rec && (
-        <Card className="py-0 overflow-hidden border-sky-500/30 carsai-pattern-bg carsai-card-glow" data-testid="next-course-rec">
+        <Card className="py-0 overflow-hidden border-sky-500/30 carsai-pattern-bg carsai-card-glow carsai-stat-3d" data-testid="next-course-rec">
           <CardContent className="p-0 flex flex-col sm:flex-row items-stretch">
             <div className="sm:w-48 aspect-video sm:aspect-auto shrink-0">
               <B64Image src={rec.thumbnail_base64} alt={rec.title} seed={rec.id} className="w-full h-full object-cover" />
@@ -204,7 +216,7 @@ export function StudentDashboard() {
 
       {/* v2.47 (lote R): progresso GLOBAL — % de aulas concluídas em todos os cursos */}
       {totalLessons > 0 && (
-        <div className="rounded-xl border bg-card p-4 space-y-2" data-testid="global-progress">
+        <div className="rounded-xl border bg-card p-4 space-y-2 carsai-card-glow carsai-stat-3d" data-testid="global-progress">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="text-sm font-semibold">{t('st.globalProgress')}</p>
             <span className="text-sm font-bold text-orange-600">{globalPct}%</span>
@@ -216,7 +228,7 @@ export function StudentDashboard() {
 
       {/* v2.52 — U-4: mapa de calor de estudo (dias activos nos últimos 35 dias, estilo GitHub) */}
       {heat && heat.total > 0 && (
-        <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="study-heatmap">
+        <div className="rounded-xl border bg-card p-4 space-y-3 carsai-card-glow carsai-stat-3d" data-testid="study-heatmap">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="text-sm font-semibold flex items-center gap-1.5"><Flame className="w-4 h-4 text-orange-500" /> {t('hm.title')}</p>
             <span className="text-xs text-muted-foreground">{t('hm.hint').replace('{n}', String(heat.active_days))}</span>
@@ -243,7 +255,7 @@ export function StudentDashboard() {
 
       {/* v2.53 — V-2: meta semanal de estudo (objectivo definido pelo estudante,
           progresso da semana ao lado do mapa de calor) */}
-      <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="weekly-goal">
+      <div className="rounded-xl border bg-card p-4 space-y-3 carsai-card-glow carsai-stat-3d" data-testid="weekly-goal">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className="text-sm font-semibold flex items-center gap-1.5"><Target className="w-4 h-4 text-sky-500" /> {t('wg.title')}</p>
           {week && week.target > 0 && !editingGoal && (
@@ -278,13 +290,15 @@ export function StudentDashboard() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />
-        <StatCard icon={CheckCircle2} label={t('st.completed')} value={data.completed} tone="green" />
-        <StatCard icon={Trophy} label={t('st.certs')} value={data.certificates} tone="amber" />
-        <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
-        {points !== null && <StatCard icon={Star} label={t('gm.myPoints')} value={points} tone="amber" />}
-      </div>
+      <Reveal dir="up" delay={60}>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />
+          <StatCard icon={CheckCircle2} label={t('st.completed')} value={data.completed} tone="green" />
+          <StatCard icon={Trophy} label={t('st.certs')} value={data.certificates} tone="amber" />
+          <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
+          {points !== null && <StatCard icon={Star} label={t('gm.myPoints')} value={points} tone="amber" />}
+        </div>
+      </Reveal>
 
       {/* v2.144 (AY): carteirinha digital do membro */}
       <MemberCardTeaser />
@@ -333,7 +347,7 @@ export function StudentDashboard() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="student-suggestions">
             {points !== null && nextMilestone && (
               <button onClick={() => navigate('student/leaderboard')}
-                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                className="text-left rounded-xl border bg-card p-4 carsai-card-glow carsai-stat-3d">
                 <p className="flex items-center gap-2 text-xs font-semibold text-amber-600 uppercase tracking-wide">
                   <Star className="w-4 h-4" /> {t('st.sugPoints')}
                 </p>
@@ -343,7 +357,7 @@ export function StudentDashboard() {
             )}
             {data.courses.length === 0 && (
               <button onClick={() => navigate('courses')}
-                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                className="text-left rounded-xl border bg-card p-4 carsai-card-glow carsai-stat-3d">
                 <p className="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wide">
                   <BookOpen className="w-4 h-4" /> {t('st.sugExplore')}
                 </p>
@@ -352,7 +366,7 @@ export function StudentDashboard() {
             )}
             {deadlines.map((d, idx) => (
               <button key={`${d.kind}-${d.lesson_id}-${idx}`} onClick={() => navigate('student/learn', { course: d.course_id })}
-                className="text-left rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                className="text-left rounded-xl border bg-card p-4 carsai-card-glow carsai-stat-3d">
                 <p className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wide ${d.kind === 'live' ? 'text-violet-600' : 'text-rose-600'}`}>
                   {d.kind === 'live' ? <><Radio className="w-4 h-4" /> {t('st.sugLive')}</> : <><CalendarClock className="w-4 h-4" /> {t('st.sugDue')}</>}
                 </p>

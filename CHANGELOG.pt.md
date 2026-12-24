@@ -12,6 +12,7 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ### Added
 
+- **ui:** a linguagem 3D v3.2.0 chega agora às páginas internas e dashboards — primitivas reutilizáveis `Page3DBackdrop`/`Page3DHero` (palco 3D com grelha blueprint, cubo/anel/laje/pílula flutuantes e tilt existente) aplicadas às páginas públicas (cursos, detalhe do curso, blog, post, sobre, contacto, formador, legais, autenticação, reposição de password, premium, ranking, verificação, FAQ, depoimentos, parceiros, doações, trilhas, loja) e aos dashboards de estudante, formador, admin, instituição, parceiro e loja; o `AreaShell` ganha um ambiente de fundo 3D. 100% CSS/GPU, sem WebGL, e os fallbacks existentes de mobile / `html.lite` / `prefers-reduced-motion` congelam as formas.
 - **administração:** o wizard de instalação fala agora as variáveis oficiais. `/api/installer` faz fallback ao ambiente em `test_supabase` / `create_admin` / `seed_settings` quando os campos chegam vazios — resolução oficial → manual via `env-supabase.ts` (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, POSTGRES_URL… antes dos nomes clássicos NEXT_PUBLIC_*/SERVICE_ROLE). Nova `supabaseEnvSources()` rotula cada credencial detectada «oficial» ou «manual» (só rótulos, nunca valores) e os chips do wizard mostram-no; o `save_env` agora faz MERGE no `.env.local` em vez de o substituir, por isso um guardado parcial já não apaga as POSTGRES_*/SUPABASE_* da integração. O instalador CLI (`scripts/installer.mjs`) segue o mesmo contrato: prefills oficial-primeiro, a URI Postgres detectada de POSTGRES_*/SUPABASE_DB_URL (ENTER para usar), credenciais guardadas nos dois nomes (oficial e manual), e o passo do admin pode correr directamente com as credenciais oficiais do ambiente.
 
 ### Changed
@@ -20,6 +21,7 @@ Todas as alterações notáveis do projecto ficam aqui. O espelho inglês vive e
 
 ### Fixed
 
+- **i18n/ui:** a página inicial deixou de repetir «Cursos em destaque» — a secção do ecossistema lê agora o seu próprio título `h.ecosystem` nos 8 dicionários (a grelha de cursos em destaque mantém `h.featured`), e os espaços de acções do `Page3DHero` empilham os botões na vertical a toda a largura.
 - **administração:** o selo de versão do wizard deixou de ser um fóssil — o wizard web mostrava um «Carsai LMS v2.27.0» hardcoded (congelado desde a v2.27) e o banner do CLI imprimia «v2.0»; ambos leem agora a versão viva (`APP_VERSION` de `src/lib/version.ts` / package.json) e acompanham a v3.0.0 congelada.
 
 ### Removed

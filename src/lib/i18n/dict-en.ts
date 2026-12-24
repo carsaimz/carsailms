@@ -1391,6 +1391,7 @@ export const EN: Dict = {
   'h.sub': "Carsai Mozambique's online learning platform: certified courses, qualified instructors and technology built for Mozambique, the PALOP community and the world.",
   'h.cta1': 'Explore courses', 'h.cta2': 'Create free account',
   'h.featured': 'Featured courses', 'h.featuredSub': 'The most popular courses on the platform',
+  'h.ecosystem': 'Learning ecosystem',
   'h.whyTitle': 'Why Carsai LMS?',
   'h.why1t': 'Learn at your own pace', 'h.why1d': 'Access lessons 24/7 on mobile or desktop, with progress saved automatically.',
   'h.why2t': 'Verifiable certificate', 'h.why2d': 'Get a certificate after completing each course to prove your new skills.',

@@ -1391,6 +1391,7 @@ export const SW: Dict = {
   'h.sub': 'Jukwaa la kujifunza mtandaoni la Carsai Msumbiji: kozi zenye cheti, wakufunzi waliobobea na teknolojia iliyoundwa kwa Msumbiji, jamii ya PALOP na dunia.',
   'h.cta1': 'Chunguza kozi', 'h.cta2': 'Fungua akaunti bure',
   'h.featured': 'Kozi maalum', 'h.featuredSub': 'Kozi maarufu zaidi kwenye jukwaa',
+  'h.ecosystem': 'Mfumo wa kujifunza',
   'h.whyTitle': 'Kwa nini Carsai LMS?',
   'h.why1t': 'Jifunze kwa kasi yako', 'h.why1d': 'Fikia masomo saa 24 kwenye simu au kompyuta, hali ya maendeleo ikihifadhiwa kiotomatiki.',
   'h.why2t': 'Cheti kinachothibitishwa', 'h.why2d': 'Pata cheti baada ya kumaliza kila kozi kuthibitisha ujuzi wako mpya.',

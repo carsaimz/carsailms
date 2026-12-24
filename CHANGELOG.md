@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ### Added
 
+- **ui:** the v3.2.0 3D language now reaches the internal pages and dashboards — reusable `Page3DBackdrop`/`Page3DHero` primitives (palco 3D com grelha blueprint, cubo/anel/laje/pílula flutuantes e tilt existente) applied to public pages (courses, course detail, blog, post, about, contact, instructor, legal, auth, reset, premium, ranking, verify, FAQ, testimonials, partners, donate, paths, shop) and the student, instructor, admin, organisation, partner and shop dashboards; `AreaShell` gains an ambient backdrop. 100% CSS/GPU, no WebGL, and the existing mobile / `html.lite` / `prefers-reduced-motion` fallbacks freeze the shapes.
 - **admin:** the install wizard speaks the official variables now. `/api/installer` falls back to the environment on `test_supabase` / `create_admin` / `seed_settings` when the wizard fields arrive empty — resolution official → manual via `env-supabase.ts` (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, POSTGRES_URL… before the classic NEXT_PUBLIC_*/SERVICE_ROLE names). New `supabaseEnvSources()` labels each detected credential «oficial» or «manual» (labels only, never values) and the wizard chips display it; `save_env` now MERGES into `.env.local` instead of overwriting it, so a partial save can no longer wipe the integration's POSTGRES_*/SUPABASE_* variables. The CLI installer (`scripts/installer.mjs`) follows the same contract: official-first prefills, the Postgres URI detected from POSTGRES_*/SUPABASE_DB_URL (ENTER to use), credentials saved under both official and manual names, and the admin step can run straight from the environment's official credentials.
 
 ### Changed
@@ -20,6 +21,7 @@ All notable changes to this project are documented here. The Portuguese mirror l
 
 ### Fixed
 
+- **i18n/ui:** the home page no longer repeats «Featured courses» — the ecosystem section now reads its own `h.ecosystem` heading across all 8 dictionaries (the featured-courses grid keeps `h.featured`), and `Page3DHero` action slots stack buttons vertically at full width.
 - **admin:** the wizard's version badge is no longer a fossil — the web wizard showed a hardcoded «Carsai LMS v2.27.0» (frozen since v2.27) and the CLI banner printed «v2.0»; both now read the live version (`APP_VERSION` from `src/lib/version.ts` / package.json) and follow the frozen v3.0.0.
 
 ### Removed

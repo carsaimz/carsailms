@@ -11,6 +11,7 @@ import { courseTypeOf } from '@/lib/live-course'
 import { fmtMoney } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { QuillEditor } from '@/components/lms/quill-editor'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 import type { Course } from '@/lib/types'
 
 /** v2.42.1: mapa de ícones das MEDALHAS (badges) — fonte única (antes estava
@@ -212,21 +213,23 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'primary' }: {
   // v3.0.0 fusão: elevação de cartão do redesign nos cartões de estatística —
   // hover ergue e acende a borda com a primária do tema (sem cores novas)
   return (
-    <Card className="py-0 carsai-card-lift carsai-pattern-bg">
-      {/* v2.39: no telemóvel o ícone passa PARA CIMA do texto — cartões pequenos
-          com grelhas apertadas faziam o texto quebrar letra a letra ou cortar
-          com "…". Sem truncate: o texto quebra por palavras, nunca por letras. */}
-      <CardContent className="p-4 sm:p-5 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-4">
-        <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 ${tones[tone]}`}>
-          <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-        </div>
-        <div className="min-w-0 w-full">
-          <p className="text-xs sm:text-sm text-muted-foreground break-words">{label}</p>
-          <p className="text-xl sm:text-2xl font-bold leading-tight break-words">{value}</p>
-          {sub && <p className="text-xs text-muted-foreground break-words">{sub}</p>}
-        </div>
-      </CardContent>
-    </Card>
+    <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+      <Card className="h-full py-0 carsai-card-lift carsai-pattern-bg carsai-stat-3d">
+        {/* v2.39: no telemóvel o ícone passa PARA CIMA do texto — cartões pequenos
+            com grelhas apertadas faziam o texto quebrar letra a letra ou cortar
+            com "…". Sem truncate: o texto quebra por palavras, nunca por letras. */}
+        <CardContent className="p-4 sm:p-5 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+          <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 ${tones[tone]}`}>
+            <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
+          </div>
+          <div className="min-w-0 w-full">
+            <p className="text-xs sm:text-sm text-muted-foreground break-words">{label}</p>
+            <p className="text-xl sm:text-2xl font-bold leading-tight break-words carsai-stat-num">{value}</p>
+            {sub && <p className="text-xs text-muted-foreground break-words">{sub}</p>}
+          </div>
+        </CardContent>
+      </Card>
+    </Tilt3DCard>
   )
 }
 

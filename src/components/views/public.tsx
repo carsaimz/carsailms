@@ -9,6 +9,8 @@ import {
   Code2, Palette, Briefcase, UserRound, Radio, Video, CalendarClock,
 } from 'lucide-react'
 import { Reveal } from '@/components/lms/reveal'
+import { Page3DBackdrop, Page3DHero } from '@/components/lms/page-3d'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 import { maintenanceActive } from '@/lib/maintenance'
 // v2.169 (EM): tipos de curso — filtro de formato + detalhe distingue «ao vivo»
 import { courseTypeOf } from '@/lib/live-course'
@@ -123,9 +125,8 @@ export function CoursesPage() {
 
   const shown = filtered.slice(0, visible * 9)
   return (
-    <div className="max-w-7xl mx-auto px-4 py-10">
-      <Reveal dir="left"><h1 className="text-3xl font-bold">{t('co.browseTitle')}</h1></Reveal>
-      <Reveal dir="right" delay={120}><p className="text-muted-foreground mt-1">{t('co.browseSub')}</p></Reveal>
+    <div className="max-w-7xl mx-auto px-4 py-8 carsai-stage-3d">
+      <Page3DHero icon={BookOpen} eyebrow={t('navg.learning')} title={t('co.browseTitle')} subtitle={t('co.browseSub')} />
 
       {/* v2.18: anúncio no topo do catálogo (quando existir) — v2.66: segmentado pela categoria do filtro */}
       <AdSlot placement="courses_top" className="mt-6" category={activeCatName} />
@@ -133,7 +134,7 @@ export function CoursesPage() {
       <ExternalAdSlot placement="courses_top" className="mt-6" />
 
       {/* Filtros */}
-      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="course-filters">
+      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 carsai-panel p-4" data-testid="course-filters">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input value={q} onChange={(e) => { setQ(e.target.value); updF({ q: e.target.value }); setVisible(1) }} placeholder={t('c.searchPlaceholder')} className="pl-9" data-testid="course-search" />
@@ -216,8 +217,10 @@ export function CoursesPage() {
                 anima os cartões novos que chegam */}
             {shown.map((c, i) => (
               <React.Fragment key={c.id}>
-                <Reveal dir="up" delay={(i % 9) * 60} className="h-full [&>*]:h-full">
-                  <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
+                <Reveal dir="up" delay={(i % 9) * 60} className="h-full">
+                  <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+                    <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
+                  </Tilt3DCard>
                 </Reveal>
                 {(i + 1) % 9 === 0 && i + 1 < shown.length && (
                   <div className="col-span-full sm:col-span-2 lg:col-span-3">
@@ -383,12 +386,19 @@ export function CourseDetailPage({ id }: { id: string }) {
   const previewIsFile = !!preview?.video_url && /^(https?:\/\/|data:video)/.test(preview.video_url) && !/youtube\.com|vimeo\.com/.test(preview.video_url)
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 min-w-0" data-testid="course-detail">
+    <div className="max-w-7xl mx-auto px-4 py-8 min-w-0 carsai-stage-3d" data-testid="course-detail">
       {/* v2.40: grid-cols-1 explícito (minmax(0,1fr)) + min-w-0 nas colunas —
           sem isto, a trilha implícita do grid cresce até ao min-content do
           currículo (badge + duração + título) e a página transborda no telemóvel */}
       {/* v2.135: rede externa — topo do detalhe do curso (antes da imagem) */}
       <ExternalAdSlot placement="course_top" />
+      <Page3DHero
+        icon={BookOpen}
+        eyebrow={course.category_name || t('navg.learning')}
+        title={<span className="carsai-mt">{course.title}</span>}
+        subtitle={<span className="carsai-mt">{course.short_description}</span>}
+        className="mb-8"
+      />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8 min-w-0">
           {/* v2.29: imagem inteira sobre fundo desfocado — já não é cortada */}
@@ -402,20 +412,16 @@ export function CourseDetailPage({ id }: { id: string }) {
               <Badge variant="outline">{t(`lv.${course.level}`)}</Badge>
               <span className="flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" />{course.rating || '—'} ({course.reviews?.length || 0} {t('co.reviewsCount')})</span>
               <span className="flex items-center gap-1"><Users className="w-4 h-4" />{course.total_students || 0} {t('co.students')}</span>
-            </div>
-            <div className="flex items-start justify-between gap-3 mt-3">
-              <h1 className="text-3xl font-bold carsai-mt">{course.title}</h1>
               {/* v2.26: favorito (wishlist) */}
               <button
                 onClick={() => void toggleFav()}
                 aria-label={faved ? t('co.unfaved') : t('co.faved')}
-                className="shrink-0 p-2 rounded-full hover:bg-secondary transition-colors"
+                className="ml-auto shrink-0 p-2 rounded-full hover:bg-secondary transition-colors"
                 data-testid="fav-toggle"
               >
                 <Heart className={`w-5 h-5 transition-colors ${faved ? 'fill-rose-600 text-rose-600' : 'text-muted-foreground'}`} />
               </button>
             </div>
-            <p className="text-muted-foreground mt-2">{course.short_description}</p>
             {/* v2.169 (EM): a separação EXPLICADA no detalhe — curso «ao vivo» tem
                 aulas agendadas (datas/horas marcadas); padrão avança no seu ritmo */}
             {isLiveDetail && (
@@ -511,7 +517,8 @@ export function CourseDetailPage({ id }: { id: string }) {
 
         {/* Sidebar */}
         <div className="space-y-5 min-w-0">
-          <Card className="sticky top-24 py-0 carsai-card-glow">
+          <Tilt3DCard intensity={2} className="sticky top-24 rounded-xl">
+            <Card className="py-0 carsai-card-glow">
             <CardContent className="p-6">
               <div className="text-center">
                 {shopVip && !course.is_free && !course.enrolled && (
@@ -579,7 +586,8 @@ export function CourseDetailPage({ id }: { id: string }) {
                 ))}
               </ul>
             </CardContent>
-          </Card>
+            </Card>
+          </Tilt3DCard>
 
           {course.instructor && (
             <Card className="py-0 carsai-card-glow">
@@ -681,9 +689,10 @@ export function InstructorProfilePage({ id }: { id: string }) {
 
   const ins = data.instructor
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8" data-testid="instructor-profile">
+    <div className="max-w-7xl mx-auto px-4 py-8 carsai-stage-3d" data-testid="instructor-profile">
       {/* cabeçalho do perfil */}
-      <Card className="py-0 overflow-hidden mb-8 carsai-card-glow">
+      <Tilt3DCard intensity={2} className="mb-8 rounded-xl">
+        <Card className="py-0 overflow-hidden carsai-card-glow carsai-stat-3d">
         <div className="h-28 bg-gradient-to-r from-orange-500 via-rose-500 to-rose-600" />
         <CardContent className="p-6">
           <div className="flex flex-col items-start sm:flex-row sm:items-end gap-4 -mt-14">
@@ -709,14 +718,17 @@ export function InstructorProfilePage({ id }: { id: string }) {
               { icon: PlayCircle, label: t('ip.lessons'), value: data.total_lessons },
               { icon: Star, label: t('ip.rating'), value: data.rating || '—' },
             ].map((s, i) => (
-              <div key={i} className="rounded-xl border p-4 flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><s.icon className="w-5 h-5" /></div>
-                <div className="min-w-0"><p className="text-lg font-bold leading-tight">{s.value}</p><p className="text-xs text-muted-foreground truncate">{s.label}</p></div>
-              </div>
+              <Tilt3DCard key={i} intensity={4} className="h-full rounded-xl">
+                <div className="h-full rounded-xl border p-4 flex items-center gap-3 min-w-0 carsai-card-glow carsai-stat-3d">
+                  <div className="w-10 h-10 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0"><s.icon className="w-5 h-5" /></div>
+                  <div className="min-w-0"><p className="text-lg font-bold leading-tight carsai-stat-num">{s.value}</p><p className="text-xs text-muted-foreground truncate">{s.label}</p></div>
+                </div>
+              </Tilt3DCard>
             ))}
           </div>
         </CardContent>
-      </Card>
+        </Card>
+      </Tilt3DCard>
 
       {/* cursos do formador */}
       <h2 className="text-xl font-bold mb-4">{t('ip.coursesBy').replace('{name}', ins.full_name)}</h2>
@@ -746,9 +758,8 @@ export function BlogPage() {
   const shown = cat === 'all' ? (posts || []) : (posts || []).filter((p) => (p as unknown as { category?: string | null }).category === cat)
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-10">
-      <Reveal dir="left"><h1 className="text-3xl font-bold">{t('bl.title')}</h1></Reveal>
-      <Reveal dir="right" delay={120}><p className="text-muted-foreground mt-1">{t('bl.sub')}</p></Reveal>
+    <div className="max-w-7xl mx-auto px-4 py-8 carsai-stage-3d">
+      <Page3DHero icon={FileText} eyebrow={t('n.blog')} title={t('bl.title')} subtitle={t('bl.sub')} />
       {/* v2.18: anúncio no topo do blog (quando existir) — v2.66: segmentado pela categoria */}
       <AdSlot placement="blog_top" className="mt-6" category={cat === 'all' ? '' : cat} />
       {/* v2.43: chips de categoria */}
@@ -776,23 +787,27 @@ export function BlogPage() {
           {shown.map((p, i) => (
             <React.Fragment key={p.id}>
               {/* v3.0.0 fusão: elevação do redesign nos cartões do blog (clicáveis) */}
-              <Card className="cursor-pointer overflow-hidden py-0 carsai-card-lift hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
-                <div className="aspect-video overflow-hidden relative">
-                  {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre — v2.157 (CU): lazy */}
-                  <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} loading="lazy" className="w-full h-full object-cover" />
-                  {(p as unknown as { category?: string | null }).category && (
-                    <Badge className="absolute top-3 left-3 bg-stone-950/80 text-white border-0" data-testid="blog-cat-badge">{(p as unknown as { category?: string | null }).category}</Badge>
-                  )}
-                </div>
-                <CardContent className="p-5">
-                  {/* v2.157 (CW): data relativa — «há 3 d» em vez de data crua */}
-                  <p className="text-xs text-muted-foreground">{p.author_name} · <RelTime date={p.created_at} testid="blog-card-date" /></p>
-                  <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
-                  {/* v2.157 (CQ): tempo de leitura estimado junto dos comentários */}
-                  <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}{readMins(p.content) > 0 && <> · {t('bl.minRead').replace('{n}', String(readMins(p.content)))}</>}</p>
-                </CardContent>
-              </Card>
+              <Reveal dir="up" delay={(i % 9) * 50} className="h-full">
+                <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+                  <Card className="h-full cursor-pointer overflow-hidden py-0 carsai-card-lift hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
+                    <div className="aspect-video overflow-hidden relative">
+                      {/* v2.43: thumbnail própria do post; fallback: capa/gradiente de sempre — v2.157 (CU): lazy */}
+                      <B64Image src={(p as unknown as { thumbnail_base64?: string | null }).thumbnail_base64 || p.cover_base64} alt={p.title} seed={p.id} loading="lazy" className="w-full h-full object-cover" />
+                      {(p as unknown as { category?: string | null }).category && (
+                        <Badge className="absolute top-3 left-3 bg-stone-950/80 text-white border-0" data-testid="blog-cat-badge">{(p as unknown as { category?: string | null }).category}</Badge>
+                      )}
+                    </div>
+                    <CardContent className="p-5">
+                      {/* v2.157 (CW): data relativa — «há 3 d» em vez de data crua */}
+                      <p className="text-xs text-muted-foreground">{p.author_name} · <RelTime date={p.created_at} testid="blog-card-date" /></p>
+                      <h3 className="font-semibold mt-1.5 line-clamp-2 carsai-mt">{p.title}</h3>
+                      <p className="text-sm text-muted-foreground line-clamp-2 mt-1 carsai-mt">{p.excerpt}</p>
+                      {/* v2.157 (CQ): tempo de leitura estimado junto dos comentários */}
+                      <p className="text-xs text-muted-foreground mt-3">{p.comments_count || 0} {t('bl.comments').toLowerCase()}{readMins(p.content) > 0 && <> · {t('bl.minRead').replace('{n}', String(readMins(p.content)))}</>}</p>
+                    </CardContent>
+                  </Card>
+                </Tilt3DCard>
+              </Reveal>
               {(i + 1) % 4 === 0 && i + 1 < shown.length && (
                 <div className="col-span-full sm:col-span-2 lg:col-span-3">
                   <AdSlot placement="blog_between_posts" testid="ad-blog-between" category={cat === 'all' ? '' : cat} />
@@ -961,18 +976,25 @@ export function PostDetailPage({ id }: { id: string }) {
   if (!post) return <Loading />
   const mins = readMins(post.content)
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold carsai-mt">{post.title}</h1>
-      {/* v2.157 (CW+CQ): data relativa + tempo de leitura; (CR): partilhar EMPILHADO abaixo */}
-      <p className="text-sm text-muted-foreground mt-2" data-testid="post-meta">
-        {post.author_name} · <RelTime date={post.created_at} testid="post-date" />
-        {mins > 0 && <> · {t('bl.minRead').replace('{n}', String(mins))}</>}
-      </p>
-      <div className="mt-3">
-        <Button variant="outline" size="sm" onClick={() => void sharePost()} data-testid="post-share" className="gap-1.5">
-          <Share2 className="w-4 h-4" /> {t('bl.share')}
-        </Button>
-      </div>
+    <div className="max-w-3xl mx-auto px-4 py-8 carsai-stage-3d">
+      <Page3DHero
+        icon={FileText}
+        eyebrow={t('n.blog')}
+        title={<span className="carsai-mt">{post.title}</span>}
+        subtitle={(
+          <span className="carsai-mt" data-testid="post-meta">
+            {post.author_name} · <RelTime date={post.created_at} testid="post-date" />
+            {mins > 0 && <> · {t('bl.minRead').replace('{n}', String(mins))}</>}
+          </span>
+        )}
+        actions={(
+          <Button variant="outline" size="sm" onClick={() => void sharePost()} data-testid="post-share"
+            className="gap-1.5 border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Share2 className="w-4 h-4" /> {t('bl.share')}
+          </Button>
+        )}
+        className="mb-8"
+      />
       {/* v2.86.1: miniatura/capa do post na própria postagem (thumbnail_base64 || cover_base64) */}
       <div className="aspect-video rounded-2xl overflow-hidden mt-6">
         <B64Image src={post.thumbnail_base64 || post.cover_base64} alt={post.title} seed={post.id} className="w-full h-full object-cover" />
@@ -1105,14 +1127,16 @@ export function AboutPage() {
     api.view<typeof stats>('public_stats').then((r) => setStats(r.data)).catch(() => setStats(null))
   }, [])
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12">
+    <div className="max-w-4xl mx-auto px-4 py-8 carsai-stage-3d">
       {/* Hero */}
-      <div className="text-center max-w-2xl mx-auto">
-        <Reveal dir="zoom"><BrandMark variant="black" className="h-16 w-auto mx-auto" /></Reveal>
-        <Reveal dir="down" delay={100}><Badge variant="secondary" className="mt-5">{t('ab.heroTag')}</Badge></Reveal>
-        <Reveal dir="left" delay={180}><h1 className="text-3xl font-bold mt-4">{t('ab.title')}</h1></Reveal>
-        <Reveal dir="right" delay={260}><p className="text-muted-foreground mt-4 leading-relaxed">{t('ab.p1')}</p></Reveal>
-      </div>
+      <Page3DHero
+        icon={HeartHandshake}
+        align="center"
+        eyebrow={t('ab.heroTag')}
+        title={t('ab.title')}
+        subtitle={t('ab.p1')}
+        className="mb-8"
+      />
       {/* História */}
       <div className="space-y-4 mt-8 leading-relaxed">
         <p>{t('ab.p2')}</p>
@@ -1125,12 +1149,14 @@ export function AboutPage() {
           { icon: Eye, ti: t('ab.visionT'), de: t('ab.vision') },
           { icon: HeartHandshake, ti: t('ab.valuesT'), de: t('ab.values') },
         ].map((s, i) => (
-          <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 110} className="h-full [&>*]:h-full">
-            <Card className="py-0 carsai-card-glow"><CardContent className="p-6">
-              <s.icon className="w-7 h-7 text-orange-600" />
-              <h3 className="font-semibold mt-3">{s.ti}</h3>
-              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
-            </CardContent></Card>
+          <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 110} className="h-full">
+            <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+              <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
+                <s.icon className="w-7 h-7 text-orange-600" />
+                <h3 className="font-semibold mt-3">{s.ti}</h3>
+                <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
+              </CardContent></Card>
+            </Tilt3DCard>
           </Reveal>
         ))}
       </div>
@@ -1141,12 +1167,14 @@ export function AboutPage() {
           { icon: Users, ti: 'h.statsStudents', v: stats ? String(stats.students) : '…' },
           { icon: Award, ti: 'h.statsCert', v: stats ? String(stats.certificates) : '…' },
         ].map((s, i) => (
-          <Reveal key={i} dir="up" delay={i * 100} className="h-full [&>*]:h-full">
-            <Card className="py-0 bg-secondary/40 border-dashed carsai-card-glow"><CardContent className="p-6 text-center">
-              <s.icon className="w-7 h-7 mx-auto text-orange-600" />
-              <p className="text-2xl font-bold mt-2" data-testid={`stat-${i}`}>{s.v}</p>
-              <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
-            </CardContent></Card>
+          <Reveal key={i} dir="up" delay={i * 100} className="h-full">
+            <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+              <Card className="h-full py-0 bg-secondary/40 border-dashed carsai-card-glow carsai-stat-3d"><CardContent className="p-6 text-center">
+                <s.icon className="w-7 h-7 mx-auto text-orange-600" />
+                <p className="text-2xl font-bold mt-2 carsai-stat-num" data-testid={`stat-${i}`}>{s.v}</p>
+                <p className="text-xs text-muted-foreground">{t(s.ti)}</p>
+              </CardContent></Card>
+            </Tilt3DCard>
           </Reveal>
         ))}
       </div>
@@ -1154,7 +1182,7 @@ export function AboutPage() {
       <h2 className="text-xl font-semibold mt-12 mb-4">{t('ab.whyT')}</h2>
       <div className="grid sm:grid-cols-2 gap-3">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <Reveal key={i} dir="up" delay={(i % 2) * 90} className="flex items-start gap-3 rounded-xl border p-4">
+          <Reveal key={i} dir="up" delay={(i % 2) * 90} className="flex items-start gap-3 rounded-xl border bg-card p-4 carsai-card-glow">
             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
             <div>
               <h3 className="font-semibold text-sm">{t(`ab.why${i}t`)}</h3>
@@ -1175,9 +1203,9 @@ export function AboutPage() {
         <div className="rounded-2xl bg-gradient-to-r from-orange-500 to-rose-600 p-8 text-center text-white">
           <h2 className="text-xl font-bold">{t('ab.ctaT')}</h2>
           <p className="text-white/85 mt-2 text-sm">{t('ab.ctaB')}</p>
-          <div className="flex flex-wrap justify-center gap-3 mt-5">
-            <Button variant="secondary" onClick={() => navigate('courses')}>{t('n.explore')}</Button>
-            <Button variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
+          <div className="flex flex-col items-stretch gap-3 mt-5 max-w-xs mx-auto">
+            <Button variant="secondary" className="w-full" onClick={() => navigate('courses')}>{t('n.explore')}</Button>
+            <Button variant="outline" className="w-full border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => navigate('become-instructor')}>{t('n.becomeInstructor')}</Button>
           </div>
         </div>
       </Reveal>
@@ -1212,12 +1240,11 @@ export function ContactPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 space-y-12">
+    <div className="max-w-4xl mx-auto px-4 py-8 space-y-10 carsai-stage-3d">
+      <Page3DHero icon={Mail} eyebrow={t('n.contact')} title={t('ct.title')} subtitle={t('ct.sub')} />
       <div className="grid md:grid-cols-2 gap-10">
         <div>
-          <h1 className="text-3xl font-bold">{t('ct.title')}</h1>
-          <p className="text-muted-foreground mt-2">{t('ct.sub')}</p>
-          <div className="space-y-4 mt-8">
+          <div className="space-y-4">
             {[
               { icon: Mail, v: String(settings.contact_email || 'carsaimozambique@gmail.com') },
               { icon: Phone, v: String(settings.contact_phone || '+258 84 000 0000') },
@@ -1230,7 +1257,7 @@ export function ContactPage() {
             ))}
           </div>
           {/* Horário de atendimento */}
-          <div className="rounded-2xl border p-5 mt-8">
+          <div className="rounded-2xl border p-5 mt-8 carsai-card-glow">
             <h2 className="font-semibold text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-orange-600" /> {t('ct.hoursT')}</h2>
             <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
               <li>{t('ct.hours1')}</li>
@@ -1245,15 +1272,17 @@ export function ContactPage() {
             {settings.youtube ? <a href={String(settings.youtube)} target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center hover:bg-secondary/70"><Youtube className="w-5 h-5" /></a> : null}
           </div>
         </div>
-        <Card className="py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
-          <div><Label>{t('ct.subject')}</Label>
-            <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5" data-testid="contact-subject" /></div>
-          <div><Label>{t('ct.message')}</Label>
-            <Textarea rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" data-testid="contact-message" /></div>
-          <Button className="w-full" onClick={submit} disabled={busy} data-testid="contact-send">
-            <Send className="w-4 h-4 mr-2" /> {t('ct.sendMsg')}
-          </Button>
-        </CardContent></Card>
+        <Tilt3DCard intensity={2} className="h-full rounded-xl">
+          <Card className="h-full py-0 carsai-card-glow"><CardContent className="p-6 space-y-4">
+            <div><Label>{t('ct.subject')}</Label>
+              <Input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} className="mt-1.5" data-testid="contact-subject" /></div>
+            <div><Label>{t('ct.message')}</Label>
+              <Textarea rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1.5" data-testid="contact-message" /></div>
+            <Button className="w-full" onClick={submit} disabled={busy} data-testid="contact-send">
+              <Send className="w-4 h-4 mr-2" /> {t('ct.sendMsg')}
+            </Button>
+          </CardContent></Card>
+        </Tilt3DCard>
       </div>
       {/* FAQ */}
       <div>
@@ -1308,14 +1337,13 @@ export function StaticPage({ kind }: { kind: StaticPageKind }) {
   const spec = LEGAL_KINDS[kind]
   const custom = (settings as Record<string, unknown>)[spec.customKey] as string | undefined
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12">
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
-          <ShieldCheck className="w-6 h-6" />
-        </div>
-        <h1 className="text-3xl font-bold">{t(spec.titleKey)}</h1>
-      </div>
-      <p className="text-xs text-muted-foreground mt-3">{t(spec.updatedKey)}</p>
+    <div className="max-w-3xl mx-auto px-4 py-8 carsai-stage-3d">
+      <Page3DHero
+        icon={ShieldCheck}
+        eyebrow={t(spec.updatedKey)}
+        title={t(spec.titleKey)}
+        className="mb-8"
+      />
       {custom ? (
         <RichContent html={custom} className="text-base mt-6" />
       ) : (
@@ -1342,14 +1370,15 @@ export function BecomeInstructorPage() {
       : { label: t('h.cta1'), to: () => navigate('courses') }
     : { label: t('bi.cta1'), to: () => navigate('auth', { tab: 'register' }) }
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12">
-      <div className="text-center max-w-2xl mx-auto">
-        <div className="w-20 h-20 rounded-3xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-4">
-          <BrandMark variant="red" className="h-full w-auto" />
-        </div>
-        <h1 className="text-3xl font-bold mt-6">{t('n.becomeInstructor')}</h1>
-        <p className="text-muted-foreground mt-4 leading-relaxed">{t('bi.sub')}</p>
-      </div>
+    <div className="max-w-4xl mx-auto px-4 py-8 carsai-stage-3d">
+      <Page3DHero
+        icon={GraduationCap}
+        align="center"
+        eyebrow={t('bi.howT')}
+        title={t('n.becomeInstructor')}
+        subtitle={t('bi.sub')}
+        className="mb-10"
+      />
       {/* Passos */}
       <h2 className="text-xl font-semibold mt-12 mb-6">{t('bi.howT')}</h2>
       <ol className="relative border-l-2 border-orange-500/30 ml-4 space-y-8">
@@ -1369,11 +1398,15 @@ export function BecomeInstructorPage() {
           { icon: Users, ti: t('bi.b2t'), de: t('bi.b2d') },
           { icon: Wallet, ti: t('bi.b3t'), de: t('bi.b3d') },
         ].map((s, i) => (
-          <Card key={i} className="py-0 carsai-card-glow"><CardContent className="p-6">
-            <s.icon className="w-8 h-8 text-orange-600" />
-            <h3 className="font-semibold mt-3">{s.ti}</h3>
-            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
-          </CardContent></Card>
+          <Reveal key={i} dir="up" delay={i * 90} className="h-full">
+            <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+              <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
+                <s.icon className="w-8 h-8 text-orange-600" />
+                <h3 className="font-semibold mt-3">{s.ti}</h3>
+                <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{s.de}</p>
+              </CardContent></Card>
+            </Tilt3DCard>
+          </Reveal>
         ))}
       </div>
       {/* Requisitos */}
@@ -1392,9 +1425,9 @@ export function BecomeInstructorPage() {
         <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{t('bi.comB')}</p>
       </div>
       {/* CTA */}
-      <div className="flex flex-wrap gap-3 justify-center mt-10">
-        <Button size="lg" onClick={biCta.to}>{biCta.label}</Button>
-        <Button size="lg" variant="outline" onClick={() => navigate('contact')}>{t('bi.cta2')}</Button>
+      <div className="flex flex-col gap-3 items-stretch mt-10 max-w-xs mx-auto">
+        <Button size="lg" className="w-full" onClick={biCta.to}>{biCta.label}</Button>
+        <Button size="lg" variant="outline" className="w-full" onClick={() => navigate('contact')}>{t('bi.cta2')}</Button>
       </div>
     </div>
   )
@@ -1676,8 +1709,9 @@ export function AuthPage({ tab: initialTab, redirect: redirectParam }: { tab?: s
   }
 
   return (
-    <div className="flex items-center justify-center px-4 py-10 md:py-16 bg-gradient-to-b from-muted/40 to-background">
-      <div className="w-full max-w-md">
+    <div className="relative overflow-hidden flex items-center justify-center px-4 py-10 md:py-16 bg-gradient-to-b from-muted/40 to-background carsai-stage-3d">
+      <Page3DBackdrop tone="light" className="opacity-70" />
+      <div className="relative z-10 w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-2.5">
             <BrandMark variant="red" className="h-full w-auto" />
@@ -1894,8 +1928,9 @@ export function ResetPasswordPage({ token }: { token?: string }) {
 
   if (!token) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-        <Card className="py-0 border-border/60 shadow-xl max-w-md w-full carsai-card-glow" data-testid="reset-invalid">
+      <div className="relative overflow-hidden min-h-[70vh] flex items-center justify-center px-4 py-12 carsai-stage-3d">
+        <Page3DBackdrop tone="light" className="opacity-70" />
+        <Card className="relative z-10 py-0 border-border/60 shadow-xl max-w-md w-full carsai-card-glow" data-testid="reset-invalid">
           <CardContent className="p-6 sm:p-8 text-center space-y-4">
             <h2 className="text-lg font-bold">{t('au.resetTitle')}</h2>
             <p className="text-sm text-muted-foreground">{t('au.resetNoToken')}</p>
@@ -1920,8 +1955,9 @@ export function ResetPasswordPage({ token }: { token?: string }) {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950">
-      <div className="w-full max-w-md">
+    <div className="relative overflow-hidden min-h-[80vh] flex items-center justify-center px-4 py-12 bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950 carsai-stage-3d">
+      <Page3DBackdrop tone="ink" />
+      <div className="relative z-10 w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-stone-950 flex items-center justify-center mx-auto shadow-xl shadow-orange-500/10 p-2.5">
             <BrandMark variant="red" className="h-full w-auto" />
@@ -2068,12 +2104,14 @@ export function PremiumPage() {
   ]
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-12" data-testid="premium-page">
-      <div className="text-center max-w-2xl mx-auto">
-        <Badge variant="secondary" className="gap-1.5"><Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {t('n.premium')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('prem.title')}</h1>
-        <p className="text-muted-foreground mt-3 leading-relaxed">{t('prem.sub')}</p>
-      </div>
+    <div className="max-w-5xl mx-auto px-4 py-8 carsai-stage-3d" data-testid="premium-page">
+      <Page3DHero
+        icon={Crown}
+        align="center"
+        eyebrow={t('n.premium')}
+        title={t('prem.title')}
+        subtitle={t('prem.sub')}
+      />
 
       {/* v2.26: estado dos benefícios — quota + cupão gerado */}
       {(isVip || grant) && (
@@ -2116,10 +2154,14 @@ export function PremiumPage() {
       {/* benefícios */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-10">
         {benefits.map((b, i) => (
-          <div key={i} className="rounded-xl border bg-card p-4 flex items-start gap-2.5">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-            <p className="text-sm">{b}</p>
-          </div>
+          <Reveal key={i} dir="up" delay={(i % 5) * 70} className="h-full">
+            <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+              <div className="h-full rounded-xl border bg-card p-4 flex items-start gap-2.5 carsai-card-glow carsai-stat-3d">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <p className="text-sm">{b}</p>
+              </div>
+            </Tilt3DCard>
+          </Reveal>
         ))}
       </div>
 
@@ -2130,7 +2172,7 @@ export function PremiumPage() {
           const selected = plan === pl
           return (
             <button key={pl} onClick={() => setPlan(pl)}
-              className={`rounded-2xl border p-6 text-left transition-all ${selected ? 'border-primary ring-2 ring-primary/30 bg-primary/5' : 'bg-card hover:border-primary/40'}`}
+              className={`rounded-2xl border p-6 text-left transition-all carsai-card-lift ${selected ? 'border-primary ring-2 ring-primary/30 bg-primary/5' : 'bg-card hover:border-primary/40'}`}
               data-testid={`prem-plan-${pl}`}>
               <p className="font-semibold">{pl === 'monthly' ? t('prem.planMonthly') : t('prem.planYearly')}</p>
               <p className="text-3xl font-extrabold text-primary mt-2" dir="ltr">{fmtMoney(price, currency)}</p>
@@ -2263,12 +2305,14 @@ export function RankingPage() {
   const rest = rows.slice(3)
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12" data-testid="ranking-page">
-      <div className="text-center">
-        <Badge variant="secondary" className="gap-1.5"><Trophy className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {t('n.ranking')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('rank.title')}</h1>
-        <p className="text-muted-foreground mt-2">{t('rank.sub')}</p>
-      </div>
+    <div className="max-w-3xl mx-auto px-4 py-8 carsai-stage-3d" data-testid="ranking-page">
+      <Page3DHero
+        icon={Trophy}
+        align="center"
+        eyebrow={t('n.ranking')}
+        title={t('rank.title')}
+        subtitle={t('rank.sub')}
+      />
 
       {rows.length === 0 ? (
         <Empty icon={Trophy} title={t('rank.empty')} />
@@ -2277,7 +2321,7 @@ export function RankingPage() {
           {/* pódio */}
           <div className="grid grid-cols-3 gap-3 mt-8" data-testid="ranking-podium">
             {top3.map((r, i) => (
-              <div key={r.user_id} className={`rounded-2xl border p-4 text-center ${i === 0 ? 'border-amber-400/60 bg-amber-500/5 sm:order-2' : i === 1 ? 'bg-card sm:order-1' : 'bg-card sm:order-3'}`}>
+              <div key={r.user_id} className={`rounded-2xl border p-4 text-center carsai-card-glow carsai-stat-3d ${i === 0 ? 'border-amber-400/60 bg-amber-500/5 sm:order-2' : i === 1 ? 'bg-card sm:order-1' : 'bg-card sm:order-3'}`}>
                 <p className="text-2xl" aria-hidden>{MEDALS[i]}</p>
                 <div className="flex justify-center mt-2">
                   <UserAvatar src={r.avatar_base64} name={r.full_name} className="w-14 h-14 text-lg" frame={r.frame} />
@@ -2291,7 +2335,7 @@ export function RankingPage() {
           </div>
 
           {/* restantes */}
-          <div className="mt-6 rounded-2xl border divide-y overflow-hidden bg-card" data-testid="ranking-list">
+          <div className="mt-6 rounded-2xl border divide-y overflow-hidden bg-card carsai-panel" data-testid="ranking-list">
             {rest.map((r, i) => (
               <div key={r.user_id} className={`flex items-center gap-3 px-4 py-3 ${profile?.id === r.user_id ? 'bg-primary/5' : ''}`}>
                 <span className="w-7 text-center font-bold text-muted-foreground text-sm shrink-0">{i + 4}</span>
@@ -2483,12 +2527,14 @@ export function VerifyPage({ initialSerial }: { initialSerial?: string }) {
   }, [])
 
   return (
-    <div className="max-w-xl mx-auto px-4 py-14" data-testid="verify-page">
-      <div className="text-center">
-        <Badge variant="secondary" className="gap-1.5"><BadgeCheck className="w-3.5 h-3.5 text-emerald-600" /> {t('n.verify')}</Badge>
-        <h1 className="text-3xl font-bold mt-4">{t('verify.title')}</h1>
-        <p className="text-muted-foreground mt-2">{t('verify.sub')}</p>
-      </div>
+    <div className="max-w-xl mx-auto px-4 py-10 carsai-stage-3d" data-testid="verify-page">
+      <Page3DHero
+        icon={BadgeCheck}
+        align="center"
+        eyebrow={t('n.verify')}
+        title={t('verify.title')}
+        subtitle={t('verify.sub')}
+      />
 
       <div className="flex gap-2 mt-8">
         <Input

@@ -28,6 +28,9 @@ import { siteOrigin } from '@/lib/app-shell' // v2.160 (DU): QR/links de verific
 // v2.128.1: qrcode carregado SOB DEMANDA (import dinâmico nos pontos de uso) —
 // fora do bundle inicial do navegador (polyfill buffer incluído).
 import { B64Image, Loading, Empty, RichEditor, RichContent, fmtMin } from '@/components/lms/shared'
+import { Page3DHero } from '@/components/lms/page-3d'
+import { Reveal } from '@/components/lms/reveal'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 import { CertificateDialog } from '@/components/views/student'
 import type { ProfileLite } from '@/lib/client'
 import { askConfirm } from '@/components/lms/confirm'
@@ -78,7 +81,7 @@ export function PathCard({ path, onOpen }: { path: LearningPath; onOpen: (id: st
   const { t } = useI18n()
   const currency = path.courses?.[0]?.currency || 'MZN'
   return (
-    <Card className="overflow-hidden group cursor-pointer py-0 hover:shadow-lg transition-shadow carsai-card-lift" onClick={() => onOpen(path.slug || path.id)} data-testid="path-card">
+    <Card className="h-full overflow-hidden group cursor-pointer py-0 hover:shadow-lg transition-shadow carsai-card-lift" onClick={() => onOpen(path.slug || path.id)} data-testid="path-card">
       <div className="relative aspect-[16/9] bg-secondary">
         {path.thumbnail_base64
           ? <B64Image src={path.thumbnail_base64} alt={path.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" seed={path.id} />
@@ -121,14 +124,14 @@ export function PathsPage() {
   }, [])
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-12" data-testid="paths-page">
-      <div className="flex items-center gap-3 mb-2">
-        <div className="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
-          <Route className="w-6 h-6" />
-        </div>
-        <h1 className="text-3xl font-bold">{t('lp.title')}</h1>
-      </div>
-      <p className="text-muted-foreground max-w-2xl">{t('lp.subtitle')}</p>
+    <div className="max-w-7xl mx-auto px-4 py-8 carsai-stage-3d" data-testid="paths-page">
+      <Page3DHero
+        icon={Route}
+        eyebrow={t('n.paths')}
+        title={t('lp.title')}
+        subtitle={t('lp.subtitle')}
+        className="mb-8"
+      />
 
       {!paths ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
@@ -137,8 +140,14 @@ export function PathsPage() {
       ) : paths.length === 0 ? (
         <Empty icon={Route} title={t('lp.empty')} action={<p className="text-xs max-w-xs">{t('lp.emptyHint')}</p>} />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10" data-testid="paths-grid">
-          {paths.map((p) => <PathCard key={p.id} path={p} onOpen={(id) => navigate(`path/${id}`)} />)}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-2" data-testid="paths-grid">
+          {paths.map((p, i) => (
+            <Reveal key={p.id} dir="up" delay={(i % 9) * 60} className="h-full">
+              <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+                <PathCard path={p} onOpen={(id) => navigate(`path/${id}`)} />
+              </Tilt3DCard>
+            </Reveal>
+          ))}
         </div>
       )}
     </div>
@@ -199,7 +208,7 @@ export function PathDetailPage({ id }: { id: string }) {
   const isEnrolled = enrolledIds.has(path.id)
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10" data-testid="path-detail">
+    <div className="max-w-5xl mx-auto px-4 py-10 carsai-stage-3d" data-testid="path-detail">
       <Button variant="ghost" size="sm" className="mb-5 -ml-2" onClick={() => navigate('paths')}>
         <ArrowLeft className="w-4 h-4 mr-1.5" /> {t('lp.explore')}
       </Button>

@@ -56,7 +56,7 @@ export function Ecosystem3DSection() {
       <div className="max-w-7xl mx-auto px-4 relative">
         <Reveal dir="up" className="text-center max-w-2xl mx-auto mb-12">
           <span className="carsai-eyebrow">{t('navg.learning')}</span>
-          <h2 className="carsai-h2 carsai-display font-bold mt-2">{t('h.featured')}</h2>
+          <h2 className="carsai-h2 carsai-display font-bold mt-2">{t('h.ecosystem')}</h2>
           <div className="carsai-rule mx-auto mt-3" aria-hidden />
         </Reveal>
 

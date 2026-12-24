@@ -23,7 +23,10 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtNum } from '@/lib/client'
-import { Empty, Loading, B64Image } from '@/components/lms/shared'
+import { Empty, Loading } from '@/components/lms/shared'
+import { Page3DHero } from '@/components/lms/page-3d'
+import { Reveal } from '@/components/lms/reveal'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 import { QuillEditor } from '@/components/lms/quill-editor'
 import { askConfirm } from '@/components/lms/confirm'
 import { toCSV, downloadCSV } from '@/lib/csv'
@@ -155,40 +158,52 @@ export function PartnerDashboard() {
   const { partner, stats, plan_limit } = data
   const planKey = partner.plan === 'premium' ? 'pt.planPremium' : partner.plan === 'basic' ? 'pt.planBasic' : 'pt.planFree'
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="partner-dashboard">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-secondary/60 flex items-center justify-center overflow-hidden shrink-0">
-          {partner.logo_base64
-            ? <B64Image src={partner.logo_base64} alt={partner.name} className="w-full h-full object-cover" seed={partner.id} />
-            : <Handshake className="w-6 h-6 text-emerald-500" />}
-        </div>
-        <div className="flex-1 min-w-40">
-          <h1 className="text-2xl font-bold flex items-center gap-2">{partner.name}</h1>
-          <p className="text-sm text-muted-foreground">{t('n.partnerArea')}</p>
-        </div>
-        <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{t(planKey)}</Badge>
-        {/* v2.69 — X-5: playbook do parceiro em PDF */}
-        <Button variant="outline" size="sm" onClick={() => navigate('partner/playbook')} data-testid="partner-playbook">
-          <Receipt className="w-4 h-4 mr-1.5" /> {t('pt.playbook')}
-        </Button>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-6 carsai-stage-3d" data-testid="partner-dashboard">
+      <Page3DHero
+        variant="dashboard"
+        icon={Handshake}
+        eyebrow={t('n.partnerArea')}
+        title={partner.name}
+        subtitle={(
+          <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{t(planKey)}</Badge>
+        )}
+        actions={(
+          <Button variant="outline" size="sm" onClick={() => navigate('partner/playbook')} data-testid="partner-playbook" className="w-full">
+            <Receipt className="w-4 h-4 mr-1.5" /> {t('pt.playbook')}
+          </Button>
+        )}
+      />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Megaphone className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold">{stats.ads_active}/{plan_limit}</p><p className="text-[11px] text-muted-foreground">{t('pt.statActiveAds')}</p></div></CardContent></Card>
-        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><BarChart3 className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold">{fmtNum(stats.impressions)}</p><p className="text-[11px] text-muted-foreground">{t('pt.statImpressions')}</p></div></CardContent></Card>
-        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><MousePointerClick className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold">{fmtNum(stats.clicks)}</p><p className="text-[11px] text-muted-foreground">{t('pt.statClicks')}</p></div></CardContent></Card>
-        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Newspaper className="w-7 h-7 text-rose-500" /><div><p className="text-lg font-bold">{stats.posts_published}</p><p className="text-[11px] text-muted-foreground">{t('pt.statPosts')}</p></div></CardContent></Card>
-      </div>
-
-      <Card className="py-0 border-emerald-500/30 bg-emerald-500/5 carsai-card-glow"><CardContent className="p-5">
-        <h3 className="font-semibold mb-2">{t('pt.plansTitle')}</h3>
-        <div className="grid gap-2 text-sm sm:grid-cols-3">
-          <div className="rounded-xl border p-3"><p className="font-semibold">{t('pt.planFree')}</p><p className="text-xs text-muted-foreground mt-1">{t('pt.planFreeDesc')}</p></div>
-          <div className="rounded-xl border p-3"><p className="font-semibold">{t('pt.planBasic')}</p><p className="text-xs text-muted-foreground mt-1">{t('pt.planBasicDesc')}</p></div>
-          <div className="rounded-xl border p-3"><p className="font-semibold">{t('pt.planPremium')}</p><p className="text-xs text-muted-foreground mt-1">{t('pt.planPremiumDesc')}</p></div>
+      <Reveal dir="up" delay={60}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><Megaphone className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold carsai-stat-num">{stats.ads_active}/{plan_limit}</p><p className="text-[11px] text-muted-foreground">{t('pt.statActiveAds')}</p></div></CardContent></Card>
+          </Tilt3DCard>
+          <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><BarChart3 className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold carsai-stat-num">{fmtNum(stats.impressions)}</p><p className="text-[11px] text-muted-foreground">{t('pt.statImpressions')}</p></div></CardContent></Card>
+          </Tilt3DCard>
+          <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><MousePointerClick className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold carsai-stat-num">{fmtNum(stats.clicks)}</p><p className="text-[11px] text-muted-foreground">{t('pt.statClicks')}</p></div></CardContent></Card>
+          </Tilt3DCard>
+          <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><Newspaper className="w-7 h-7 text-rose-500" /><div><p className="text-lg font-bold carsai-stat-num">{stats.posts_published}</p><p className="text-[11px] text-muted-foreground">{t('pt.statPosts')}</p></div></CardContent></Card>
+          </Tilt3DCard>
         </div>
-        <p className="text-xs text-muted-foreground mt-3">{t('pt.upgradeHint')}</p>
-      </CardContent></Card>
+      </Reveal>
+
+      <Reveal dir="up" delay={120}>
+        <Tilt3DCard intensity={3} className="rounded-xl">
+          <Card className="py-0 border-emerald-500/30 bg-emerald-500/5 carsai-card-glow carsai-stat-3d"><CardContent className="p-5">
+            <h3 className="font-semibold mb-2">{t('pt.plansTitle')}</h3>
+            <div className="grid gap-2 text-sm sm:grid-cols-3">
+              <div className="rounded-xl border p-3 bg-background/70"><p className="font-semibold">{t('pt.planFree')}</p><p className="text-xs text-muted-foreground mt-1">{t('pt.planFreeDesc')}</p></div>
+              <div className="rounded-xl border p-3 bg-background/70"><p className="font-semibold">{t('pt.planBasic')}</p><p className="text-xs text-muted-foreground mt-1">{t('pt.planBasicDesc')}</p></div>
+              <div className="rounded-xl border p-3 bg-background/70"><p className="font-semibold">{t('pt.planPremium')}</p><p className="text-xs text-muted-foreground mt-1">{t('pt.planPremiumDesc')}</p></div>
+            </div>
+            <p className="text-xs text-muted-foreground mt-3">{t('pt.upgradeHint')}</p>
+          </CardContent></Card>
+        </Tilt3DCard>
+      </Reveal>
     </div>
   )
 }

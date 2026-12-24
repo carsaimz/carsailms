@@ -22,6 +22,9 @@ import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
 import { api, fmtMoney, fmtDate } from '@/lib/client'
 import { Empty, Loading, B64Image, VerifiedBadge } from '@/components/lms/shared'
+import { Page3DHero } from '@/components/lms/page-3d'
+import { Reveal } from '@/components/lms/reveal'
+import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 import type { Institution, InstitutionMember, EarningEntry } from '@/lib/types'
 import type { BadgeInstitution } from '@/components/lms/id-cards'
 import { askConfirm } from '@/components/lms/confirm'
@@ -95,28 +98,38 @@ export function OrganisationDashboard() {
   if (!data) return <OrgEmpty isAdmin={false} />
   const { institution, stats, requests_list, recent_enrollments, isOwner } = data
   return (
-    <div className="max-w-5xl mx-auto space-y-6" data-testid="org-dashboard">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-secondary/60 flex items-center justify-center overflow-hidden shrink-0">
-          {institution.logo_base64
-            ? <B64Image src={institution.logo_base64} alt={institution.name} className="w-full h-full object-cover" seed={institution.id} />
-            : <Building2 className="w-6 h-6 text-violet-500" />}
-        </div>
-        <div className="flex-1 min-w-40">
-          <h1 className="text-2xl font-bold flex items-center gap-2">{institution.name} {institution.verified && <BadgeCheck className="w-5 h-5 text-sky-500" />}</h1>
-          <p className="text-sm text-muted-foreground">{t('n.orgArea')}</p>
-        </div>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-6 carsai-stage-3d" data-testid="org-dashboard">
+      <Page3DHero
+        variant="dashboard"
+        icon={Building2}
+        eyebrow={t('n.orgArea')}
+        title={(
+          <>
+            {institution.name}
+            {institution.verified && <BadgeCheck className="inline w-5 h-5 ms-2 text-sky-500 align-middle" />}
+          </>
+        )}
+      />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Users className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold">{stats.members}</p><p className="text-[11px] text-muted-foreground">{t('org.statMembers')}</p></div></CardContent></Card>
-        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><BookOpen className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold">{stats.courses}</p><p className="text-[11px] text-muted-foreground">{t('org.statCourses')}</p></div></CardContent></Card>
-        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><GraduationCap className="w-7 h-7 text-emerald-500" /><div><p className="text-lg font-bold">{stats.students}</p><p className="text-[11px] text-muted-foreground">{t('org.statStudents')}</p></div></CardContent></Card>
-        <Card className="py-0 carsai-card-glow carsai-pattern-bg"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold">{fmtMoney(stats.institution_amount)}</p><p className="text-[11px] text-muted-foreground">{t('org.statRevenue')}</p></div></CardContent></Card>
-      </div>
+      <Reveal dir="up" delay={60}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><Users className="w-7 h-7 text-violet-500" /><div><p className="text-lg font-bold carsai-stat-num">{stats.members}</p><p className="text-[11px] text-muted-foreground">{t('org.statMembers')}</p></div></CardContent></Card>
+          </Tilt3DCard>
+          <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><BookOpen className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold carsai-stat-num">{stats.courses}</p><p className="text-[11px] text-muted-foreground">{t('org.statCourses')}</p></div></CardContent></Card>
+          </Tilt3DCard>
+          <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><GraduationCap className="w-7 h-7 text-emerald-500" /><div><p className="text-lg font-bold carsai-stat-num">{stats.students}</p><p className="text-[11px] text-muted-foreground">{t('org.statStudents')}</p></div></CardContent></Card>
+          </Tilt3DCard>
+          <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
+            <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><Wallet className="w-7 h-7 text-amber-500" /><div><p className="text-lg font-bold carsai-stat-num">{fmtMoney(stats.institution_amount)}</p><p className="text-[11px] text-muted-foreground">{t('org.statRevenue')}</p></div></CardContent></Card>
+          </Tilt3DCard>
+        </div>
+      </Reveal>
 
       {isOwner && requests_list.length > 0 && (
-        <Card className="py-0 border-amber-500/40 bg-amber-500/5 carsai-card-glow"><CardContent className="p-5">
+        <Card className="py-0 border-amber-500/40 bg-amber-500/5 carsai-card-glow carsai-stat-3d"><CardContent className="p-5">
           <h3 className="font-semibold mb-3">{t('org.pendingRequests')} ({requests_list.length})</h3>
           <div className="space-y-2">
             {requests_list.map((r) => (
@@ -144,20 +157,24 @@ export function OrganisationDashboard() {
         </CardContent></Card>
       )}
 
-      <Card className="py-0 carsai-card-glow"><CardContent className="p-5">
-        <h3 className="font-semibold mb-3">{t('org.recentEnrollments')}</h3>
-        {recent_enrollments.length === 0 ? <p className="text-sm text-muted-foreground">{t('org.noneYet')}</p> : (
-          <div className="space-y-1.5">
-            {recent_enrollments.map((e) => (
-              <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 text-sm border-b last:border-0 pb-1.5 last:pb-0">
-                <span className="font-medium">{e.student_name}</span>
-                <span className="text-muted-foreground flex-1 min-w-24 truncate">{e.course_title}</span>
-                <span className="text-[11px] text-muted-foreground">{fmtDate(e.enrolled_at)}</span>
+      <Reveal dir="up" delay={120}>
+        <Tilt3DCard intensity={3} className="rounded-xl">
+          <Card className="py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-5">
+            <h3 className="font-semibold mb-3">{t('org.recentEnrollments')}</h3>
+            {recent_enrollments.length === 0 ? <p className="text-sm text-muted-foreground">{t('org.noneYet')}</p> : (
+              <div className="space-y-1.5">
+                {recent_enrollments.map((e) => (
+                  <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 text-sm border-b last:border-0 pb-1.5 last:pb-0">
+                    <span className="font-medium">{e.student_name}</span>
+                    <span className="text-muted-foreground flex-1 min-w-24 truncate">{e.course_title}</span>
+                    <span className="text-[11px] text-muted-foreground">{fmtDate(e.enrolled_at)}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
-      </CardContent></Card>
+            )}
+          </CardContent></Card>
+        </Tilt3DCard>
+      </Reveal>
     </div>
   )
 }
