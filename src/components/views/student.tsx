@@ -36,7 +36,7 @@ import { listOfflinePdfs, saveOfflinePdf, removeOfflinePdf } from '@/lib/offline
 import { downloadTranscriptPdf } from '@/lib/transcript-download'
 import { B64Image, RichContent, RichIsolated, RichEditor, Loading, Empty, StatCard, gradientFor, UserAvatar, ProfileLink, fmtMin, type AvatarFrame } from '@/components/lms/shared'
 import { Page3DHero } from '@/components/lms/page-3d'
-import { Reveal } from '@/components/lms/reveal'
+
 import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 // v2.144 (AY): carteirinha digital do membro no painel do estudante
 import { MemberCardTeaser } from '@/components/lms/my-card'
@@ -290,7 +290,7 @@ export function StudentDashboard() {
         )}
       </div>
 
-      <Reveal dir="up" delay={60}>
+      <div>
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <StatCard icon={BookOpen} label={t('st.enrolled')} value={data.enrolled} tone="primary" />
           <StatCard icon={CheckCircle2} label={t('st.completed')} value={data.completed} tone="green" />
@@ -298,7 +298,7 @@ export function StudentDashboard() {
           <StatCard icon={TrendingUp} label={t('st.avgProgress')} value={`${data.avg_progress}%`} tone="violet" />
           {points !== null && <StatCard icon={Star} label={t('gm.myPoints')} value={points} tone="amber" />}
         </div>
-      </Reveal>
+      </div>
 
       {/* v2.144 (AY): carteirinha digital do membro */}
       <MemberCardTeaser />

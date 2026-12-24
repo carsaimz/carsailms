@@ -162,7 +162,7 @@ export function TestimonialsPage() {
           {items.map((tm, ti) => {
             const course = courses.find((c) => c.id === tm.course_id)
             return (
-              <Reveal key={tm.id} dir="up" delay={(ti % 9) * 50} className="h-full">
+              <Reveal key={tm.id} dir="up" delay={Math.min((ti % 9) * 40, 80)} className="h-full">
                 <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
                   <Card className="h-full py-0 flex flex-col carsai-card-glow carsai-stat-3d"><CardContent className="p-6 flex flex-col flex-1">
                     <div className="flex items-center justify-between">
@@ -249,7 +249,7 @@ export function PartnersPage() {
                 <SectionTitle icon={s.icon} title={s.title} />
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
                   {list.map((p, pi) => (
-                    <Reveal key={p.id} dir="up" delay={(pi % 4) * 60} className="h-full">
+                    <Reveal key={p.id} dir="up" delay={(pi % 4) * 40} className="h-full">
                       <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
                         <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-5">
                           <div className="flex items-center gap-3">

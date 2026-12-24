@@ -142,7 +142,7 @@ export function PathsPage() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-2" data-testid="paths-grid">
           {paths.map((p, i) => (
-            <Reveal key={p.id} dir="up" delay={(i % 9) * 60} className="h-full">
+            <Reveal key={p.id} dir="up" delay={Math.min((i % 9) * 40, 80)} className="h-full">
               <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
                 <PathCard path={p} onOpen={(id) => navigate(`path/${id}`)} />
               </Tilt3DCard>

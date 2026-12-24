@@ -71,7 +71,7 @@ export function Ecosystem3DSection() {
               scaleTo={1.01}
               className="h-full"
             >
-              <Reveal dir={(['left', 'up', 'right'] as const)[idx]} delay={idx * 100} className="h-full">
+              <Reveal dir={(['left', 'up', 'right'] as const)[idx]} delay={Math.min(idx * 40, 80)} className="h-full">
                 <button
                   type="button"
                   onClick={() => navigate(p.route)}

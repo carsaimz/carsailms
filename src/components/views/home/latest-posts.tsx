@@ -41,7 +41,7 @@ export function LatestPostsSection({
         {posts.map((p, i) => {
           const openPost = () => navigate(`post/${p.slug || p.id}`)
           return (
-            <Reveal key={p.id} dir="up" delay={(i % 3) * 100} className="h-full [&>*]:h-full">
+            <Reveal key={p.id} dir="up" delay={(i % 3) * 40} className="h-full [&>*]:h-full">
               <Tilt3DCard intensity={4} className="h-full rounded-xl">
                 <Card
                   role="button"

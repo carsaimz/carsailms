@@ -152,11 +152,11 @@ export function HeroSection({
               )}
             </Reveal>
 
-            <Reveal dir="left" delay={80}>
+            <Reveal dir="left" delay={40}>
               <span className="carsai-eyebrow" data-testid="hero-eyebrow">{t('h.eyebrow')}</span>
             </Reveal>
 
-            <Reveal dir="left" delay={120}>
+            <Reveal dir="left" delay={60}>
               <h1 ref={heroTitleRef} className="carsai-h1-hero relative font-extrabold tracking-tight mt-5">
                 <span
                   ref={highlightRef}
@@ -176,11 +176,11 @@ export function HeroSection({
               </h1>
             </Reveal>
 
-            <Reveal dir="right" delay={220}>
+            <Reveal dir="right" delay={70}>
               <p className="mt-5 text-lg text-stone-300 leading-relaxed max-w-xl">{t('h.sub')}</p>
             </Reveal>
 
-            <Reveal dir="up" delay={320}>
+            <Reveal dir="up" delay={80}>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base shadow-lg shadow-primary/25">
                   {t('h.cta1')} <ArrowRight className="w-4 h-4" />
@@ -207,7 +207,7 @@ export function HeroSection({
           </div>
 
           {/* Palco 3D do herói — escultura real gerada + anéis orbitais + chips flutuantes que se separam no scroll */}
-          <Reveal dir="zoom" delay={340} className="w-full max-w-sm lg:max-w-md xl:max-w-lg shrink-0" testid="hero-biglogo">
+          <Reveal dir="zoom" delay={80} className="w-full max-w-sm lg:max-w-md xl:max-w-lg shrink-0" testid="hero-biglogo">
             <ScrollTransformLayer
               translateY={-42}
               rotateX={8}

@@ -48,7 +48,7 @@ export function FeaturedCoursesSection({
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="featured-courses">
           {(featured.length ? featured : list.slice(0, 3)).map((c, i) => (
-            <Reveal key={c.id} dir="up" delay={i * 100} className="h-full [&>*]:h-full">
+            <Reveal key={c.id} dir="up" delay={Math.min(i * 40, 80)} className="h-full [&>*]:h-full">
               <Tilt3DCard intensity={4} className="h-full rounded-xl">
                 <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
               </Tilt3DCard>

@@ -218,7 +218,7 @@ export function CoursesPage() {
                 anima os cartões novos que chegam */}
             {shown.map((c, i) => (
               <React.Fragment key={c.id}>
-                <Reveal dir="up" delay={(i % 9) * 60} className="h-full">
+                <Reveal dir="up" delay={Math.min((i % 9) * 40, 80)} className="h-full">
                   <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
                     <CourseCard course={c} onOpen={(id) => navigate(`course/${id}`)} />
                   </Tilt3DCard>
@@ -788,7 +788,7 @@ export function BlogPage() {
           {shown.map((p, i) => (
             <React.Fragment key={p.id}>
               {/* v3.0.0 fusão: elevação do redesign nos cartões do blog (clicáveis) */}
-              <Reveal dir="up" delay={(i % 9) * 50} className="h-full">
+              <Reveal dir="up" delay={Math.min((i % 9) * 40, 80)} className="h-full">
                 <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
                   <Card className="h-full cursor-pointer overflow-hidden py-0 carsai-card-lift hover:shadow-lg transition-shadow" onClick={() => navigate(`post/${p.slug || p.id}`)}>
                     <div className="aspect-video overflow-hidden relative">
@@ -1150,7 +1150,7 @@ export function AboutPage() {
           { icon: Eye, ti: t('ab.visionT'), de: t('ab.vision') },
           { icon: HeartHandshake, ti: t('ab.valuesT'), de: t('ab.values') },
         ].map((s, i) => (
-          <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={i * 110} className="h-full">
+          <Reveal key={i} dir={(['left', 'up', 'right'] as const)[i]} delay={Math.min(i * 40, 80)} className="h-full">
             <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
               <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
                 <s.icon className="w-7 h-7 text-orange-600" />
@@ -1168,7 +1168,7 @@ export function AboutPage() {
           { icon: Users, ti: 'h.statsStudents', v: stats ? String(stats.students) : '…' },
           { icon: Award, ti: 'h.statsCert', v: stats ? String(stats.certificates) : '…' },
         ].map((s, i) => (
-          <Reveal key={i} dir="up" delay={i * 100} className="h-full">
+          <Reveal key={i} dir="up" delay={Math.min(i * 40, 80)} className="h-full">
             <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
               <Card className="h-full py-0 bg-secondary/40 border-dashed carsai-card-glow carsai-stat-3d"><CardContent className="p-6 text-center">
                 <s.icon className="w-7 h-7 mx-auto text-orange-600" />
@@ -1183,7 +1183,7 @@ export function AboutPage() {
       <h2 className="text-xl font-semibold mt-12 mb-4">{t('ab.whyT')}</h2>
       <div className="grid sm:grid-cols-2 gap-3">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <Reveal key={i} dir="up" delay={(i % 2) * 90} className="flex items-start gap-3 rounded-xl border bg-card p-4 carsai-card-glow">
+          <Reveal key={i} dir="up" delay={(i % 2) * 40} className="flex items-start gap-3 rounded-xl border bg-card p-4 carsai-card-glow">
             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
             <div>
               <h3 className="font-semibold text-sm">{t(`ab.why${i}t`)}</h3>
@@ -1399,7 +1399,7 @@ export function BecomeInstructorPage() {
           { icon: Users, ti: t('bi.b2t'), de: t('bi.b2d') },
           { icon: Wallet, ti: t('bi.b3t'), de: t('bi.b3d') },
         ].map((s, i) => (
-          <Reveal key={i} dir="up" delay={i * 90} className="h-full">
+          <Reveal key={i} dir="up" delay={Math.min(i * 40, 80)} className="h-full">
             <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
               <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
                 <s.icon className="w-8 h-8 text-orange-600" />
@@ -2155,7 +2155,7 @@ export function PremiumPage() {
       {/* benefícios */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-10">
         {benefits.map((b, i) => (
-          <Reveal key={i} dir="up" delay={(i % 5) * 70} className="h-full">
+          <Reveal key={i} dir="up" delay={Math.min((i % 5) * 40, 80)} className="h-full">
             <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
               <div className="h-full rounded-xl border bg-card p-4 flex items-start gap-2.5 carsai-card-glow carsai-stat-3d">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />

@@ -25,7 +25,7 @@ export function WhySection() {
         <div className="grid md:grid-cols-3 gap-6">
           {reasons.map((w, i) => (
             <ScrollTransformLayer key={w.ti} rotateY={w.ry} translateY={i === 1 ? -14 : 8} className="h-full">
-              <Reveal dir={w.dir} delay={i * 110} className="h-full">
+              <Reveal dir={w.dir} delay={Math.min(i * 40, 80)} className="h-full">
                 <Tilt3DCard intensity={6} className="carsai-panel h-full p-7 flex flex-col items-center text-center gap-3">
                   <span aria-hidden className="carsai-display carsai-stat-num text-4xl font-semibold text-primary/25 select-none">{w.num}</span>
                   <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/15 text-primary flex items-center justify-center -mt-6">

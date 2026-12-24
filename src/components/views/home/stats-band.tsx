@@ -25,7 +25,7 @@ export function StatsBand({
     <section className="border-y bg-muted/40 carsai-section-tight carsai-pattern-bg carsai-stage-3d">
       <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
         {items.map((s, i) => (
-          <Reveal key={s.k} dir="up" delay={i * 80}>
+          <Reveal key={s.k} dir="up" delay={Math.min(i * 40, 80)}>
             <Tilt3DCard
               intensity={7}
               className="carsai-panel h-full p-5 md:p-6 flex flex-col items-center md:items-start gap-2.5"

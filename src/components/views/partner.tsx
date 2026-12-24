@@ -174,7 +174,7 @@ export function PartnerDashboard() {
         )}
       />
 
-      <Reveal dir="up" delay={60}>
+      <Reveal dir="up" delay={40}>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Tilt3DCard intensity={4} className="h-full rounded-xl [&>*]:h-full">
             <Card className="h-full py-0 carsai-card-glow carsai-pattern-bg carsai-stat-3d"><CardContent className="p-4 flex items-center gap-3"><Megaphone className="w-7 h-7 text-sky-500" /><div><p className="text-lg font-bold carsai-stat-num">{stats.ads_active}/{plan_limit}</p><p className="text-[11px] text-muted-foreground">{t('pt.statActiveAds')}</p></div></CardContent></Card>
@@ -191,7 +191,7 @@ export function PartnerDashboard() {
         </div>
       </Reveal>
 
-      <Reveal dir="up" delay={120}>
+      <Reveal dir="up" delay={80}>
         <Tilt3DCard intensity={3} className="rounded-xl">
           <Card className="py-0 border-emerald-500/30 bg-emerald-500/5 carsai-card-glow carsai-stat-3d"><CardContent className="p-5">
             <h3 className="font-semibold mb-2">{t('pt.plansTitle')}</h3>

@@ -32,7 +32,7 @@ import { apiUrl, authHeaders, siteOrigin } from '@/lib/app-shell' // v2.55: pré
 import { toCSV, downloadCSV } from '@/lib/csv'
 import { Loading, Empty, StatCard, RichEditor, RichContent, UserAvatar, TagChip, BADGE_ICONS, BadgeIcon, BADGE_SHAPES, badgeShapeStyle, type AvatarFrame } from '@/components/lms/shared'
 import { Page3DHero } from '@/components/lms/page-3d'
-import { Reveal } from '@/components/lms/reveal'
+
 import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 import { useProfileCore, ProfileIdentityCard, MyCosmeticsSection, CollectionsSection, ProfileEditCard } from '@/components/lms/profile-shared'
 import { AreaShell, NotificationsPage } from '@/components/views/student'
@@ -104,14 +104,14 @@ export function AdminDashboard() {
         title={t('ad.dash')}
       />
 
-      <Reveal dir="up" delay={60}>
+      <div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard icon={Users} label={t('ad.totalUsers')} value={data.total_users} sub={`${data.total_students} ${t('r.student')}s · ${data.total_instructors} ${t('r.instructor')}s`} />
           <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} sub={`${data.published_courses} ${t('s.published').toLowerCase()}`} tone="violet" />
           <StatCard icon={Wallet} label={t('ad.totalRevenue')} value={fmtMoney(data.total_revenue)} tone="green" />
           <StatCard icon={LifeBuoy} label={t('ad.openTickets')} value={data.open_tickets} tone="amber" />
         </div>
-      </Reveal>
+      </div>
 
       {data.pending_payments > 0 && (
         <Card className="py-0 border-amber-500/40 bg-amber-500/5 carsai-card-glow carsai-stat-3d">
@@ -126,7 +126,7 @@ export function AdminDashboard() {
       <div className="grid lg:grid-cols-2 gap-6">
         {/* v3.0.0 fusão: textura capulana do redesign nos gráficos do painel —
             mesma linguagem da secção «Cursos em destaque» do portal público */}
-        <Reveal dir="left" delay={80} className="h-full">
+        <div className="h-full">
           <Tilt3DCard intensity={3} className="h-full rounded-xl [&>*]:h-full">
             <Card className="h-full py-0 carsai-pattern-bg carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
               <h3 className="font-semibold mb-4">{t('ad.totalRevenue')}</h3>
@@ -150,9 +150,9 @@ export function AdminDashboard() {
               )}
             </CardContent></Card>
           </Tilt3DCard>
-        </Reveal>
+        </div>
 
-        <Reveal dir="right" delay={160} className="h-full">
+        <div className="h-full">
           <Tilt3DCard intensity={3} className="h-full rounded-xl [&>*]:h-full">
             <Card className="h-full py-0 carsai-pattern-bg carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
               <h3 className="font-semibold mb-4">{t('n.enrollments')}</h3>
@@ -175,10 +175,10 @@ export function AdminDashboard() {
           )}
             </CardContent></Card>
           </Tilt3DCard>
-        </Reveal>
+        </div>
       </div>
 
-      <Reveal dir="up" delay={220}>
+      <div>
         <Tilt3DCard intensity={3} className="rounded-xl">
           <Card className="py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
             <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
@@ -194,7 +194,7 @@ export function AdminDashboard() {
             </div>
           </CardContent></Card>
         </Tilt3DCard>
-      </Reveal>
+      </div>
     </div>
   )
 }

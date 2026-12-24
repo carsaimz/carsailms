@@ -27,7 +27,7 @@ import { useApp } from '@/store/app'
 import { api, fmtMoney, fmtDate, fmtDateTime, fileToBase64, rawFileToBase64, youtubeEmbed } from '@/lib/client'
 import { B64Image, RichEditor, RichContent, Loading, Empty, StatCard } from '@/components/lms/shared'
 import { Page3DHero } from '@/components/lms/page-3d'
-import { Reveal } from '@/components/lms/reveal'
+
 import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
 // v2.144 (AY): carteirinha digital do membro — o formador também tem a sua
 import { MemberCardTeaser } from '@/components/lms/my-card'
@@ -539,20 +539,20 @@ export function InstructorDashboard() {
       {/* v2.18: anúncio do painel do formador (quando existir) */}
       <AdSlot placement="instructor_dashboard" />
 
-      <Reveal dir="up" delay={60}>
+      <div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard icon={BookOpen} label={t('ad.totalCourses')} value={data.total_courses} />
           <StatCard icon={Users} label={t('in.totalStudents')} value={data.total_students} tone="violet" />
           <StatCard icon={Wallet} label={t('in.totalEarnings')} value={fmtMoney(data.total_earnings)} tone="green" />
           <StatCard icon={Star} label={t('in.avgRating')} value={data.avg_rating || '—'} tone="amber" />
         </div>
-      </Reveal>
+      </div>
 
       {/* v2.144 (AY): carteirinha digital do membro */}
       <MemberCardTeaser testid="instructor-my-card" />
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Reveal dir="left" delay={80} className="h-full">
+        <div className="h-full">
           <Tilt3DCard intensity={3} className="h-full rounded-xl [&>*]:h-full">
             <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
               <h3 className="font-semibold mb-4">{t('co.popular')}</h3>
@@ -569,9 +569,9 @@ export function InstructorDashboard() {
               </div>
             </CardContent></Card>
           </Tilt3DCard>
-        </Reveal>
+        </div>
 
-        <Reveal dir="right" delay={160} className="h-full">
+        <div className="h-full">
           <Tilt3DCard intensity={3} className="h-full rounded-xl [&>*]:h-full">
             <Card className="h-full py-0 carsai-card-glow carsai-stat-3d"><CardContent className="p-6">
               <h3 className="font-semibold mb-4">{t('in.recentEnroll')}</h3>
@@ -587,7 +587,7 @@ export function InstructorDashboard() {
               </div>
             </CardContent></Card>
           </Tilt3DCard>
-        </Reveal>
+        </div>
       </div>
     </div>
   )
