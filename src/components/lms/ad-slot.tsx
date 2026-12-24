@@ -469,7 +469,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
         {repDlg}
         <div
           className="relative w-full max-w-lg rounded-2xl border bg-card shadow-2xl overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); trackAd('ad_click', ad.id, variant) }}
         >
           <div className="absolute top-2 left-2 z-10"><AdChip /></div>
           {canClose ? (
@@ -488,7 +488,7 @@ export function AdSlot({ placement, className, label = true, testid, category = 
               {t('ads.closeIn').replace('{n}', String(closeIn))}
             </span>
           )}
-          <div className="p-5 pt-9 max-h-[68vh] overflow-y-auto" onClick={() => trackAd('ad_click', ad.id, variant)}>
+          <div className="p-5 pt-9 max-h-[68vh] overflow-y-auto">
             {body}
           </div>
           <div className="px-4 pb-3 flex justify-end">{report}</div>
