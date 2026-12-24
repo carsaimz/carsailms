@@ -141,7 +141,7 @@ export function AdminDashboard() {
               <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0">
                 <span className="text-[10px] text-muted-foreground">{shortMoney(m.amount)}</span>
                 {/* v2.89: minHeight 3px — valores pequenos mostravam barra invisível (0px) */}
-                <div className="w-full bg-gradient-to-t from-orange-600 to-orange-400 rounded-t-lg transition-all" style={{ height: `${(m.amount / maxRev) * 100}%`, minHeight: m.amount > 0 ? 3 : 0 }} />
+                <div className="w-full bg-gradient-to-t from-orange-600 to-orange-400 rounded-t-lg transition-[height]" style={{ height: `${(m.amount / maxRev) * 100}%`, minHeight: m.amount > 0 ? 3 : 0 }} />
                 {/* v2.128: muitos meses em ecrã estreito sobrepunham «MM/AA» — rótulos alternados (>8 meses) */}
                 <span className="text-[10px] text-muted-foreground whitespace-nowrap">{(data.revenue_by_month || []).length > 8 && i % 2 === 1 ? '\u00A0' : mLabel(m.month)}</span>
               </div>
@@ -536,7 +536,7 @@ export function UsersAdmin() {
           ['admin', t('r.admin'), roleCount('admin')],
         ] as const).map(([key, label, n]) => (
           <button key={key} type="button" onClick={() => setRoleF(key)}
-            className={`rounded-full px-3 py-1 text-[11px] font-semibold border transition-all ${roleF === key ? 'border-orange-500 bg-orange-500/10 text-orange-600' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+            className={`rounded-full px-3 py-1 text-[11px] font-semibold border transition-colors ${roleF === key ? 'border-orange-500 bg-orange-500/10 text-orange-600' : 'border-border text-muted-foreground hover:bg-secondary'}`}
             data-testid={`users-role-${key}`}>
             {label} ({n})
           </button>
@@ -1764,7 +1764,7 @@ export function CertificatesAdmin() {
           {CERT_DESIGNS.map((d) => {
             const active = d === activeDesign
             return (
-              <div key={d} className="relative rounded-xl border p-2 text-center transition-all" data-testid={`admin-cert-design-${d}`}
+              <div key={d} className="relative rounded-xl border p-2 text-center transition-[border-color,box-shadow,background-color]" data-testid={`admin-cert-design-${d}`}
                 style={active ? { borderColor: '#F97316', boxShadow: '0 0 0 2px rgba(249,115,22,0.3)', background: 'rgba(249,115,22,0.05)' } : undefined}>
                 <button type="button" disabled={designBusy} onClick={() => void pickDesign(d)}
                   className="w-full rounded-xl">
@@ -4851,7 +4851,7 @@ export function TeamAdmin() {
           {IDCARD_DESIGNS.map((d) => {
             const active = d === activeIdDesign
             return (
-              <div key={d} className="relative rounded-xl border p-2 text-center transition-all" data-testid={`team-idcard-design-${d}`}
+              <div key={d} className="relative rounded-xl border p-2 text-center transition-[border-color,box-shadow,background-color]" data-testid={`team-idcard-design-${d}`}
                 style={active ? { borderColor: '#0EA5E9', boxShadow: '0 0 0 2px rgba(14,165,233,0.3)', background: 'rgba(14,165,233,0.05)' } : undefined}>
                 <button type="button" disabled={idDesignBusy} onClick={() => void pickIdcardDesign(d)} className="w-full">
                   <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>

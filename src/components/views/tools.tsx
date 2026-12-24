@@ -139,7 +139,7 @@ function FlashcardsTool() {
       {current ? (
         <div className="space-y-3">
           <button onClick={() => setFlipped(!flipped)} data-testid="flash-card"
-            className="w-full min-h-40 rounded-2xl border-2 border-primary/20 bg-gradient-to-br from-card to-secondary/40 p-6 text-center transition-all hover:border-primary/40">
+            className="w-full min-h-40 rounded-2xl border-2 border-primary/20 bg-gradient-to-br from-card to-secondary/40 p-6 text-center transition-[border-color] hover:border-primary/40">
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{flipped ? t('tl.back') : t('tl.front')}</p>
             <p className="text-lg font-medium" data-testid="flash-text">{flipped ? current.back : current.front}</p>
             <p className="text-[11px] text-muted-foreground mt-4 flex items-center justify-center gap-1"><FlipHorizontal2 className="w-3 h-3" /> {t('tl.tapFlip')}</p>
@@ -685,7 +685,7 @@ export function ToolsPage() {
       <p className="text-sm text-muted-foreground mt-1 mb-6">{t('tl.sub')}</p>
       {/* v2.173 (EQ): destaque do LABORATÓRIO — bancada completa de prática */}
       <button onClick={() => navigate('lab')} data-testid="tool-card-lab"
-        className="group w-full text-left rounded-2xl carsai-panel p-5 mb-3 transition-all hover:shadow-lg sm:flex sm:items-center sm:gap-5">
+        className="group w-full text-left rounded-2xl carsai-panel p-5 mb-3 transition-[box-shadow] hover:shadow-lg sm:flex sm:items-center sm:gap-5">
         <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center mb-3 sm:mb-0 shrink-0">
           <FlaskConical className="w-6 h-6" />
         </div>
@@ -698,7 +698,7 @@ export function ToolsPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="tools-catalog">
         {CATALOG.map((tool) => (
           <button key={tool.id} onClick={() => setOpen(tool.id)} data-testid={`tool-card-${tool.id}`}
-            className="group text-left rounded-2xl border bg-card p-5 transition-all hover:border-primary/40 hover:shadow-md">
+            className="group text-left rounded-2xl border bg-card p-5 transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md">
             <div className={cn('carsai-wiggle-hover w-11 h-11 rounded-2xl flex items-center justify-center mb-3', tool.accent)}>
               <tool.icon className="w-6 h-6" />
             </div>

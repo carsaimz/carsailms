@@ -144,7 +144,7 @@ export function CourseCard({ course, onOpen }: { course: Course & { instructor_n
   return (
     <Card
       data-testid={`course-card-${course.slug || course.id}`}
-      className="group cursor-pointer overflow-hidden border-border/60 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 py-0 carsai-card-lift"
+      className="group cursor-pointer overflow-hidden border-border/60 hover:shadow-xl hover:-translate-y-1 transition-[transform,box-shadow] duration-300 py-0 carsai-card-lift"
       onClick={() => onOpen(course.slug || course.id)}
     >
       {/* v2.29: capa mais alta (16:10) e imagem inteira (não cortada) — v2.157: lazy (grelha abaixo da dobra) */}

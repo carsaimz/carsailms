@@ -222,7 +222,7 @@ export function DocsPage({ tab }: { tab?: string }) {
               onClick={() => navigate('docs', { tab: key })}
               data-testid={`docs-card-${key}`}
               className={cn(
-                'text-left rounded-2xl border bg-card p-4 hover:shadow-md hover:border-orange-500/40 transition-all group',
+                'text-left rounded-2xl border bg-card p-4 hover:shadow-md hover:border-orange-500/40 transition-[border-color,box-shadow] group',
                 // v2.67 (V-5): destaque do passo actual do tour
                 tour >= 0 && TOUR_STEPS[tour] === idx && 'ring-2 ring-orange-500 shadow-lg border-orange-500/50 scale-[1.02]',
               )}
@@ -231,7 +231,7 @@ export function DocsPage({ tab }: { tab?: string }) {
                 <span className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', ring)}>
                   <Icon className="w-5 h-5" />
                 </span>
-                <ArrowRight className="w-4 h-4 text-muted-foreground/50 group-hover:text-orange-500 group-hover:translate-x-0.5 transition-all" />
+                <ArrowRight className="w-4 h-4 text-muted-foreground/50 group-hover:text-orange-500 group-hover:translate-x-0.5 transition-transform" />
               </div>
               <p className="font-semibold text-sm mt-3">{t(`docs.${key}.card`)}</p>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{t(`docs.${key}.cardd`)}</p>

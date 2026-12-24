@@ -10,7 +10,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
       // (regra: «aumentar animações nos cards»). Desligado com reduced-motion.
       className={cn(
         // v2.131: min-w-0 — card dentro de grelha nunca empurra a página para os lados
-        "bg-card text-card-foreground flex min-w-0 flex-col gap-6 rounded-2xl border py-6 shadow-sm transition-all duration-300 ease-out hover:shadow-[0_18px_40px_-16px_color-mix(in_oklab,var(--primary)_30%,transparent)] hover:-translate-y-0.5 hover:border-ring/40 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:hover:shadow-sm",
+        "bg-card text-card-foreground flex min-w-0 flex-col gap-6 rounded-2xl border py-6 shadow-sm transition-[transform,box-shadow,border-color] duration-300 ease-out hover:shadow-[0_18px_40px_-16px_color-mix(in_oklab,var(--primary)_30%,transparent)] hover:-translate-y-0.5 hover:border-ring/40 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:hover:shadow-sm",
         className
       )}
       {...props}

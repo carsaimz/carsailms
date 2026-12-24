@@ -395,7 +395,7 @@ export function AreaShell({ area, items, children }: {
           open ? 'opacity-100' : 'opacity-0 pointer-events-none')}
           onClick={() => setOpen(false)} aria-hidden="true" />
         <aside id="area-sidebar-drawer" ref={mobileAsideRef} aria-label={t(theme.titleKey)} aria-hidden={!open}
-          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background/95 backdrop-blur-xl border-r flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
+          className={cn('fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-background/95 backdrop-blur-xl border-r flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
             open ? 'translate-x-0' : '-translate-x-full')}>
           <Button variant="ghost" size="icon"
             className="absolute top-[calc(env(safe-area-inset-top)+12px)] right-3"

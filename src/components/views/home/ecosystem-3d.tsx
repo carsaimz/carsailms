@@ -109,7 +109,7 @@ export function Ecosystem3DSection() {
                         <h3 className="carsai-display font-semibold text-lg text-white">{p.title}</h3>
                       </div>
                       <p className="text-sm text-stone-400 leading-relaxed flex-1">{p.desc}</p>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary mt-2 group-hover:gap-2.5 transition-all">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary mt-2 group-hover:gap-2.5 transition-[gap]">
                         {t('c.viewAll')} <ArrowRight className="w-3.5 h-3.5" aria-hidden />
                       </span>
                     </div>

@@ -438,7 +438,7 @@ export function ChatbotWidget() {
         data-testid="chatbot-toggle"
         aria-label={t('cb.title')}
         className={cn(
-          'fixed z-50 w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-all hover:scale-105 bg-stone-950 border border-white/10 touch-none select-none',
+          'fixed z-50 w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-[transform,box-shadow] hover:scale-105 bg-stone-950 border border-white/10 touch-none select-none',
           !fabPos && 'bottom-5 right-5',
           open && 'rotate-90 scale-90',
         )}

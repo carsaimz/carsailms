@@ -131,7 +131,7 @@ export function GamificationPage() {
                       <span className="text-xs font-bold text-orange-600 shrink-0">+{d.reward}</span>
                     </div>
                     <div className="h-2 rounded-full bg-muted overflow-hidden">
-                      <div className={`h-full rounded-full transition-all ${d.claimed ? 'bg-green-500' : 'bg-gradient-to-r from-orange-500 to-rose-500'}`} style={{ width: `${pct}%` }} />
+                      <div className={`h-full rounded-full transition-[width] ${d.claimed ? 'bg-green-500' : 'bg-gradient-to-r from-orange-500 to-rose-500'}`} style={{ width: `${pct}%` }} />
                     </div>
                     <p className="text-xs text-muted-foreground flex items-center justify-between">
                       <span>{d.progress}/{d.target}</span>
@@ -300,7 +300,7 @@ export function AchievementsPage() {
             <span className="text-sm font-bold text-amber-600">{pct}%</span>
           </div>
           <div className="h-2.5 rounded-full bg-muted overflow-hidden">
-            <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-600 transition-all" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-600 transition-[width]" style={{ width: `${pct}%` }} />
           </div>
           <p className="text-xs text-muted-foreground">{t('ac.collectionHint')}</p>
         </CardContent>

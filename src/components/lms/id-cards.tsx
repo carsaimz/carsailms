@@ -638,7 +638,7 @@ export function MemberIdCardsDialog({ open, onOpenChange, institution, members, 
               const isActive = d === active
               return (
                 <button key={d} type="button" onClick={() => void pickDesign(d)}
-                  className={`rounded-xl border p-1.5 text-center transition-all ${isActive ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border hover:bg-secondary'}`}
+                  className={`rounded-xl border p-1.5 text-center transition-[border-color,box-shadow,background-color] ${isActive ? 'border-orange-500 ring-2 ring-orange-500/30 bg-orange-500/5' : 'border-border hover:bg-secondary'}`}
                   data-testid={`org-badges-design-${d}`}>
                   <div className="flex justify-center"><IdcardDesignThumb design={d} /></div>
                   <p className={`text-[10px] font-semibold mt-1 ${isActive ? 'text-orange-600' : 'text-muted-foreground'}`}>{t(`set.id_${d}`)}</p>

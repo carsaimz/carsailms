@@ -434,7 +434,7 @@ export function DonatePage() {
           {pct !== null && (
             <div className="mt-5">
               <div className="h-2.5 rounded-full bg-secondary overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                <div className="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full transition-[width]" style={{ width: `${pct}%` }} />
               </div>
               <p className="text-xs text-muted-foreground mt-1.5 text-center">{pct}% · {t('dn.goal')}</p>
             </div>

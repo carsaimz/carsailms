@@ -2173,7 +2173,7 @@ export function PremiumPage() {
           const selected = plan === pl
           return (
             <button key={pl} onClick={() => setPlan(pl)}
-              className={`rounded-2xl border p-6 text-left transition-all carsai-card-lift ${selected ? 'border-primary ring-2 ring-primary/30 bg-primary/5' : 'bg-card hover:border-primary/40'}`}
+              className={`rounded-2xl border p-6 text-left transition-[border-color,box-shadow,background-color] carsai-card-lift ${selected ? 'border-primary ring-2 ring-primary/30 bg-primary/5' : 'bg-card hover:border-primary/40'}`}
               data-testid={`prem-plan-${pl}`}>
               <p className="font-semibold">{pl === 'monthly' ? t('prem.planMonthly') : t('prem.planYearly')}</p>
               <p className="text-3xl font-extrabold text-primary mt-2" dir="ltr">{fmtMoney(price, currency)}</p>

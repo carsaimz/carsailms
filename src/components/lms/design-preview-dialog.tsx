@@ -73,7 +73,7 @@ export function IdcardDesignPreviewDialog({ design, open, onOpenChange }: {
         <div className="flex flex-col gap-1.5">
           {PREVIEW_ROLES.map((r) => (
             <button key={r.roleKey} type="button" onClick={() => setRoleKey(r.roleKey)}
-              className={`w-full rounded-full px-3 py-1.5 text-[11px] font-semibold border transition-all ${roleKey === r.roleKey ? 'border-orange-500 bg-orange-500/10 text-orange-600' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+              className={`w-full rounded-full px-3 py-1.5 text-[11px] font-semibold border transition-colors ${roleKey === r.roleKey ? 'border-orange-500 bg-orange-500/10 text-orange-600' : 'border-border text-muted-foreground hover:bg-secondary'}`}
               data-testid={`idcard-preview-role-${r.roleKey}`}>
               {t(r.key)}
             </button>

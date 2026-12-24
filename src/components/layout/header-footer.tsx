@@ -354,7 +354,7 @@ export function Header() {
         aria-label="Menu"
         aria-hidden={!open}
         data-testid="public-sidebar"
-        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background/95 backdrop-blur-xl border-l shadow-2xl flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)]',
+        className={cn('fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] bg-background/95 backdrop-blur-xl border-l shadow-2xl flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)]',
           open ? 'translate-x-0' : 'translate-x-full')}
       >
         {sidebar}

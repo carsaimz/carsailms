@@ -420,7 +420,7 @@ export function InstallCard({ title, desc, session, testId }: {
         {installing && (
           <div aria-live="polite">
             <div className="h-2 rounded-full bg-muted overflow-hidden" role="progressbar" aria-valuenow={progress?.pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
-              <div className="h-full bg-primary transition-all duration-300" style={{ width: `${progress?.pct ?? 0}%` }} />
+              <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${progress?.pct ?? 0}%` }} />
             </div>
             <p className="text-xs text-muted-foreground mt-1">{progress?.label || t('lab.rt.installing')} — {progress?.pct ?? 0}%</p>
           </div>

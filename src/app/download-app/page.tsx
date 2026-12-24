@@ -388,7 +388,7 @@ export default function DownloadAppPage() {
       <a
         href="/"
         data-testid="dl-back-home"
-        className="carsai-press fixed top-4 start-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-orange-300/70 dark:border-orange-800/60 bg-white/85 dark:bg-white/10 backdrop-blur px-3.5 py-2 text-xs font-bold text-[#431407] dark:text-orange-100 shadow-sm hover:shadow-md hover:border-orange-500/70 hover:text-orange-700 dark:hover:text-orange-300 transition-all duration-200 motion-reduce:hover:transform-none"
+        className="carsai-press fixed top-4 start-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-orange-300/70 dark:border-orange-800/60 bg-white/85 dark:bg-white/10 backdrop-blur px-3.5 py-2 text-xs font-bold text-[#431407] dark:text-orange-100 shadow-sm hover:shadow-md hover:border-orange-500/70 hover:text-orange-700 dark:hover:text-orange-300 transition-[border-color,box-shadow,color] duration-200 motion-reduce:hover:transform-none"
       >
         <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 rtl:-scale-x-100">
           <path d="M19 12H5m7-7-7 7 7 7" />

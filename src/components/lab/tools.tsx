@@ -526,7 +526,7 @@ export function ToolsBench() {
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="lab-tools">
       {LAB_TOOLS.map((tl) => (
         <button key={tl.id} onClick={() => setOpen(tl.id)} data-testid={`lab-tool-card-${tl.id}`}
-          className="group text-left rounded-2xl border bg-card p-5 transition-all hover:border-primary/40 hover:shadow-md">
+          className="group text-left rounded-2xl border bg-card p-5 transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md">
           <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center mb-3', tl.accent)}>
             <tl.icon className="w-6 h-6" aria-hidden />
           </div>

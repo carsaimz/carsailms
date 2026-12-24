@@ -276,7 +276,7 @@ function CohortChallenge({ institutionId }: { institutionId: string }) {
                 <span className="font-semibold text-orange-600 shrink-0">{r.lessons} {t('orgAcc.lessonsShort')}</span>
               </div>
               <div className="h-1.5 rounded-full bg-secondary overflow-hidden ml-8">
-                <div className="h-full rounded-full bg-orange-500/70 transition-all" style={{ width: `${Math.round((r.lessons / max) * 100)}%` }} />
+                <div className="h-full rounded-full bg-orange-500/70 transition-[width]" style={{ width: `${Math.round((r.lessons / max) * 100)}%` }} />
               </div>
               {r.leader_lessons > 0 && (
                 <p className="text-[11px] text-muted-foreground ml-8">👑 {r.leader_name} · {r.leader_lessons} {t('orgAcc.lessonsShort')}</p>
