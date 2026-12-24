@@ -1,4 +1,4 @@
-// Carsai LMS — v2.91: PDFs offline (IndexedDB)
+// Carsai Academy — v2.91: PDFs offline (IndexedDB)
 // Completa o modo de leitura offline (v2.72 guardou aulas de TEXTO em
 // localStorage; agora os PDF das aulas ficam no IndexedDB — o localStorage
 // não tem espaço para ficheiros). Limites honestos: máx. 10 PDFs no

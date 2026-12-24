@@ -1,4 +1,4 @@
-// Carsai LMS — Correcções de texto do produto, aplicadas SOBRE os dicionários
+// Carsai Academy — Correcções de texto do produto, aplicadas SOBRE os dicionários
 //
 // Regras do dono (textos públicos/anúncios):
 //   1. NÚMEROS REAIS em todo o site — a home usa agora a vista `public_stats`

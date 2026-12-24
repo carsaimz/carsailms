@@ -1,4 +1,4 @@
-# Carsai LMS — Sincronização automática das credenciais Supabase → Vercel
+# Carsai Academy — Sincronização automática das credenciais Supabase → Vercel
 # Sincroniza as variáveis de ambiente do Supabase (e opcionalmente Firebase) para a Vercel
 # usando o token da Vercel guardado nos segredos do GitHub. Acionável manualmente ou por push.
 #

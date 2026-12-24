@@ -1,4 +1,4 @@
-// Carsai LMS — Exportação CSV (BOM UTF-8 para Excel, separador ; amigável para PT/Excel)
+// Carsai Academy — Exportação CSV (BOM UTF-8 para Excel, separador ; amigável para PT/Excel)
 export function toCSV(rows: Record<string, unknown>[], cols: { key: string; label: string }[]): string {
   const esc = (v: unknown) => {
     const s = v === null || v === undefined ? '' : String(v)

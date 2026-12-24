@@ -1,4 +1,4 @@
-// Carsai LMS — v2.86: Endpoint de interacções do Discord (BOT INTEGRADO NO SITE)
+// Carsai Academy — v2.86: Endpoint de interacções do Discord (BOT INTEGRADO NO SITE)
 // O Discord envia POST para aqui quando alguém usa /lms ou /chat — o site responde
 // sem servidor externo, sem scripts e sem hospedagem extra. O admin activa em
 // Admin → Definições → Discord colando Application ID + Token + Chave pública
@@ -26,7 +26,7 @@ async function followUp(appId: string, token: string, msg: Msg): Promise<void> {
             ...(msg.url ? { url: msg.url } : {}),
             color: msg.color ?? 0xf97316,
             ...(msg.fields?.length ? { fields: msg.fields.slice(0, 10) } : {}),
-            footer: { text: 'Carsai LMS · carsailms.vercel.app' },
+            footer: { text: 'Carsai Academy · carsailms.vercel.app' },
           }],
         }
       : { content: String(msg.content).slice(0, 2000) }

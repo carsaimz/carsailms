@@ -1,4 +1,4 @@
-/* Carsai LMS — v2.51: Service Worker de push (v2.35) + PWA offline shell (Lote T-1)
+/* Carsai Academy — v2.51: Service Worker de push (v2.35) + PWA offline shell (Lote T-1)
    • Push Web (VAPID): recebe push, mostra notificação; clicar abre o link.
    • Offline shell: memoriza as páginas já visitadas (stale-while-revalidate),
      cache-first para ficheiros estáticos imutáveis (_next/static, icons, fonts)
@@ -45,9 +45,9 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data ? event.data.json() : {}
   } catch {
-    try { payload = { title: 'Carsai LMS', body: event.data ? event.data.text() : '' } } catch { payload = {} }
+    try { payload = { title: 'Carsai Academy', body: event.data ? event.data.text() : '' } } catch { payload = {} }
   }
-  const title = String(payload.title || 'Carsai LMS')
+  const title = String(payload.title || 'Carsai Academy')
   const body = String(payload.body || '')
   const link = String(payload.link || '/')
   const url = link.startsWith('http') ? link : `${self.location.origin}/#/${String(link).replace(/^\//, '')}`

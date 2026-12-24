@@ -1,4 +1,4 @@
-# 📧 Carsai LMS — Notificações por email (bilingue PT/EN)
+# 📧 Carsai Academy — Notificações por email (bilingue PT/EN)
 # PT: Envia email quando um workflow crítico falha ou quando sai uma nova release.
 #     Requer segredos SMTP: MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_TO.
 #     Sem segredos SMTP, o job simplesmente é ignorado (aviso nos logs).
@@ -43,7 +43,7 @@ jobs:
           secure: true
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
-          subject: '🔴 Carsai LMS — Falha em ${{ github.event.workflow_run.name }} / failure in ${{ github.event.workflow_run.name }}'
+          subject: '🔴 Carsai Academy — Falha em ${{ github.event.workflow_run.name }} / failure in ${{ github.event.workflow_run.name }}'
           to: ${{ secrets.MAIL_TO }}
           from: 'CarsaiBot <${{ secrets.MAIL_USERNAME }}>'
           html_body: |
@@ -83,14 +83,14 @@ jobs:
           secure: true
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
-          subject: '🟢 Carsai LMS — Nova release ${{ github.event.release.tag_name }} / new release'
+          subject: '🟢 Carsai Academy — Nova release ${{ github.event.release.tag_name }} / new release'
           to: ${{ secrets.MAIL_TO }}
           from: 'CarsaiBot <${{ secrets.MAIL_USERNAME }}>'
           html_body: |
             <div style="font-family:Arial,sans-serif;max-width:600px">
               <h2 style="color:#16a34a">🟢 Nova release / New release: ${{ github.event.release.name }}</h2>
-              <p>🇵🇹 Uma nova versão do Carsai LMS foi publicada, com APK/AAB Android e notas de lançamento.</p>
-              <p>🇬🇧 A new Carsai LMS version has been published, with Android APK/AAB and release notes.</p>
+              <p>🇵🇹 Uma nova versão do Carsai Academy foi publicada, com APK/AAB Android e notas de lançamento.</p>
+              <p>🇬🇧 A new Carsai Academy version has been published, with Android APK/AAB and release notes.</p>
               <p>🔗 <a href="${{ github.event.release.html_url }}">Ver release / View release</a> · 🌐 <a href="https://carsailms.vercel.app">carsailms.vercel.app</a></p>
               <hr>
               <p>🤖 <i>CarsaiBot — notificação automática / automatic notification</i></p>

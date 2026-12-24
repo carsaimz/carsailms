@@ -1,4 +1,4 @@
-// Carsai LMS — v2.157 (CQ + CW): utilitários de tempo puros
+// Carsai Academy — v2.157 (CQ + CW): utilitários de tempo puros
 // - readMins: tempo de leitura estimado (200 palavras/min, mínimo 1) a partir
 //   de HTML rico (as etiquetas são removidas antes de contar).
 // - relParts: diferença até agora em unidades «humanas» — min/hora/dia até 30;

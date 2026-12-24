@@ -1,4 +1,4 @@
-// Carsai LMS — v2.68 (W-3): FAQ completo e pesquisável (página /faq)
+// Carsai Academy — v2.68 (W-3): FAQ completo e pesquisável (página /faq)
 // Conteúdo multilingue ×8 — cada item tem pergunta/resposta por idioma.
 // A pesquisa (cliente) filtra por pergunta+resposta no idioma activo.
 export type FaqLang = 'pt' | 'en' | 'es' | 'fr' | 'de' | 'ar' | 'sw' | 'zh'

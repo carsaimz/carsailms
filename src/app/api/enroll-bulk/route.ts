@@ -1,4 +1,4 @@
-// Carsai LMS — v2.22: Matrícula em lote (contas institucionais)
+// Carsai Academy — v2.22: Matrícula em lote (contas institucionais)
 // Admin: qualquer curso · Formador: apenas os próprios cursos.
 // Para cada e-mail: inscreve quem já tem conta; quem não tem, recebe uma conta
 // de estudante criada no acto + link de configuração de palavra-passe (action
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     if (!admin) return NextResponse.json({ error: 'Supabase não configurado' }, { status: 503 })
     const smtp = await getSmtpConfig()
     const smtpOk = isSmtpConfigured(smtp)
-    const site = 'Carsai LMS'
+    const site = 'Carsai Academy'
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
 
     const results: BulkResult[] = []

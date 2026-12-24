@@ -1,4 +1,4 @@
-// Carsai LMS — v2.136 (AD — roadmap): FEED RSS do blog em /feed.xml.
+// Carsai Academy — v2.136 (AD — roadmap): FEED RSS do blog em /feed.xml.
 // Leitores de RSS e motores descobrem os artigos publicados sem JavaScript
 // (o blog SPA não é rastreável por todos os leitores; o XML chega a tudo).
 // Served como application/rss+xml; último post em primeiro lugar; até 50.
@@ -50,10 +50,10 @@ export async function GET(): Promise<Response> {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Carsai LMS — Blog</title>
+    <title>Carsai Academy — Blog</title>
     <link>${BASE}/blog</link>
     <atom:link href="${BASE}/feed.xml" rel="self" type="application/rss+xml" />
-    <description>Artigos e novidades do blog da Carsai LMS</description>
+    <description>Artigos e novidades do blog da Carsai Academy</description>
     <language>pt</language>
     <lastBuildDate>${lastBuild}</lastBuildDate>
     <ttl>60</ttl>

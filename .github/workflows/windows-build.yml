@@ -1,4 +1,4 @@
-# 🪟🐧 Carsai LMS — Build Desktop (100% GitHub Actions — sem PC / no PC needed)
+# 🪟🐧 Carsai Academy — Build Desktop (100% GitHub Actions — sem PC / no PC needed)
 # PT: Gera o instalador .exe (NSIS) e a versão portátil do programa Windows.
 #     v2.44: a app carrega a plataforma web de produção (carsailms.vercel.app)
 #     — o export estático embutido (v2.27–v2.43) foi retirado: no WebView
@@ -141,7 +141,7 @@ jobs:
           # hub público leva a SECÇÃO do CHANGELOG.md desta versão como body
           V="${{ steps.vars.outputs.version }}"
           awk -v sec="## [v$V]" 'index($0,sec)==1{f=1;next} f&&/^## \[v/{exit} f' CHANGELOG.md > body.md 2>/dev/null || true
-          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai LMS." > body.md
+          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai Academy." > body.md
           echo "body.md: $(wc -l < body.md) linhas"
 
       - name: 🚀 Anexar à Release / Attach to Release
@@ -172,9 +172,9 @@ jobs:
           if [ -z "$APP_GH_TOKEN" ]; then
             echo "::warning::APP_GITHUB_TOKEN ausente — publicação ignorada."; exit 0
           fi
-          SET=$(ls desktop/dist/CarsaiLMS-Setup-v*.exe 2>/dev/null | head -1)
+          SET=$(ls desktop/dist/CarsaiAcademy-Setup-v*.exe 2>/dev/null | head -1)
           [ -n "$SET" ] || SET=$(ls desktop/dist/*Setup*.exe 2>/dev/null | head -1)
-          POR=$(ls desktop/dist/CarsaiLMS-Portable-v*.exe 2>/dev/null | head -1)
+          POR=$(ls desktop/dist/CarsaiAcademy-Portable-v*.exe 2>/dev/null | head -1)
           [ -n "$POR" ] || POR=$(ls desktop/dist/*Portable*.exe 2>/dev/null | head -1)
           if [ -z "$SET" ] && [ -z "$POR" ]; then echo "::warning::Sem ficheiro para publicar."; exit 0; fi
           for pair in "windows:$SET" "win_portable:$POR"; do
@@ -236,8 +236,8 @@ jobs:
             echo ""
             echo "| Artefacto / Artifact | Tipo / Type |"
             echo "|---|---|"
-            echo "| CarsaiLMS-Setup-v${{ steps.vars.outputs.version }}.exe | Instalador / Installer (NSIS) |"
-            echo "| CarsaiLMS-Portable-v${{ steps.vars.outputs.version }}.exe | Portátil / Portable |"
+            echo "| CarsaiAcademy-Setup-v${{ steps.vars.outputs.version }}.exe | Instalador / Installer (NSIS) |"
+            echo "| CarsaiAcademy-Portable-v${{ steps.vars.outputs.version }}.exe | Portátil / Portable |"
           } >> $GITHUB_STEP_SUMMARY
 
   linux:
@@ -320,7 +320,7 @@ jobs:
         run: |
           V="${{ steps.vars.outputs.version }}"
           awk -v sec="## [v$V]" 'index($0,sec)==1{f=1;next} f&&/^## \[v/{exit} f' CHANGELOG.md > body.md 2>/dev/null || true
-          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai LMS." > body.md
+          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai Academy." > body.md
 
       - name: 🚀 Anexar à Release / Attach to Release
         if: steps.vars.outputs.attach == 'true'
@@ -350,7 +350,7 @@ jobs:
           if [ -z "$APP_GH_TOKEN" ]; then
             echo "::warning::APP_GITHUB_TOKEN ausente — publicação ignorada."; exit 0
           fi
-          APP=$(ls desktop/dist/CarsaiLMS-*.AppImage 2>/dev/null | head -1)
+          APP=$(ls desktop/dist/CarsaiAcademy-*.AppImage 2>/dev/null | head -1)
           [ -n "$APP" ] || APP=$(ls desktop/dist/*.AppImage 2>/dev/null | head -1)
           DEB=$(ls desktop/dist/*.deb 2>/dev/null | head -1)
           if [ -z "$APP" ] && [ -z "$DEB" ]; then echo "::warning::Sem ficheiro para publicar."; exit 0; fi
@@ -414,6 +414,6 @@ jobs:
             echo ""
             echo "| Artefacto / Artifact | Tipo / Type |"
             echo "|---|---|"
-            echo "| CarsaiLMS-${{ steps.vars.outputs.version }}-x86_64.AppImage | AppImage (universal) |"
-            echo "| CarsaiLMS-${{ steps.vars.outputs.version }}-amd64.deb | .deb (Debian/Ubuntu) |"
+            echo "| CarsaiAcademy-${{ steps.vars.outputs.version }}-x86_64.AppImage | AppImage (universal) |"
+            echo "| CarsaiAcademy-${{ steps.vars.outputs.version }}-amd64.deb | .deb (Debian/Ubuntu) |"
           } >> $GITHUB_STEP_SUMMARY

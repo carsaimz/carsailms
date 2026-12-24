@@ -1,4 +1,4 @@
-// Carsai LMS — v2.85: registo dos comandos /lms e /chat na aplicação Discord (admin)
+// Carsai Academy — v2.85: registo dos comandos /lms e /chat na aplicação Discord (admin)
 // POST {} — regista o comando /lms (7 subcomandos) + o comando raiz /chat na
 // aplicação configurada em Admin → Definições → Discord. Prefere escopo de
 // servidor (instantâneo) quando discord_guild_id está definido; senão global

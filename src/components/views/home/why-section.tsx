@@ -1,4 +1,4 @@
-// Carsai LMS — Secção «Porquê o Carsai LMS?» com painéis 3D (v3.1.0)
+// Carsai Academy — Secção «Porquê o Carsai Academy?» com painéis 3D (v3.1.0)
 'use client'
 import React from 'react'
 import { Clock, Award, Globe } from 'lucide-react'

@@ -1,9 +1,9 @@
-# 📦 Guia de Instalação — Carsai LMS
+# 📦 Guia de Instalação — Carsai Academy
 
 🇵🇹 Português · [🌐 English](INSTALLATION.md)
 
 > [!IMPORTANT]
-> **Carsai Mozambique, Carsai LMS, CarsaiDev** não são empresas — são projectos independentes, parte do projecto principal **Carsai Mozambique** (não registado como empresa).
+> **Carsai Mozambique, Carsai Academy, CarsaiDev** não são empresas — são projectos independentes, parte do projecto principal **Carsai Mozambique** (não registado como empresa).
 
 ## Opção A — Instalador CLI (recomendado)
 
@@ -38,7 +38,7 @@ Tudo remoto, sem computador:
 2. **Deploy web:** Actions → `deploy-vercel` → corre sozinho em cada push para `main` (requer `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`) — ou mantenha a integração nativa da Vercel no GitHub.
 3. **Variáveis de ambiente:** crie-as em Vercel → Project → Settings → Environment Variables (ou deixe o instalador CLI configurar por API).
 4. **APK:** Actions → `android-build` → Run workflow (Cordova).
-5. **Windows:** Actions → `windows-build` → Run workflow → descarregue `CarsaiLMS-Setup-v*.exe` ou a versão portátil.
+5. **Windows:** Actions → `windows-build` → Run workflow → descarregue `CarsaiAcademy-Setup-v*.exe` ou a versão portátil.
 6. **Keystore:** Actions → `android-keystore` → siga o summary.
 7. **Release:** Actions → `release` → escreva `2.25.0` → tag + Release automáticos (e builds Android + Windows anexados).
 
@@ -90,7 +90,7 @@ Para push notifications, adicione `google-services.json` em `platforms/android/a
 ## Aplicação Windows (Electron)
 
 1. `cd desktop && npm install`
-2. `npm run dist` — gera `CarsaiLMS-Setup-v*.exe` (instalador NSIS) + versão portátil em `desktop/dist/`
+2. `npm run dist` — gera `CarsaiAcademy-Setup-v*.exe` (instalador NSIS) + versão portátil em `desktop/dist/`
 3. Sem PC: Actions → `windows-build` → Run workflow.
 
 ## Contas demo (modo sem Supabase)

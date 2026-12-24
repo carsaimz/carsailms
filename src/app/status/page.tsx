@@ -1,4 +1,4 @@
-// Carsai LMS — v2.142.0 (AR): página pública de ESTADO DA PLATAFORMA em /status
+// Carsai Academy — v2.142.0 (AR): página pública de ESTADO DA PLATAFORMA em /status
 // Institucional e honesta: componentes do sistema (site, API, base de dados,
 // aplicações nativas), latência real da BD medida no servidor, versão actual e
 // estatísticas públicas da plataforma — SEM dados pessoais.
@@ -70,16 +70,16 @@ export async function generateMetadata({ searchParams }: {
   const lang = pickLang(typeof sp.lang === 'string' ? sp.lang : null, h.get('accept-language'))
   const t = makeT(lang)
   return {
-    title: `${t('sts.title')} — Carsai LMS`,
+    title: `${t('sts.title')} — Carsai Academy`,
     description: t('sts.sub'),
     alternates: { canonical: `${BASE}/status` },
     openGraph: {
-      title: `${t('sts.title')} — Carsai LMS`,
+      title: `${t('sts.title')} — Carsai Academy`,
       description: t('sts.sub'),
       url: `${BASE}/status`,
-      siteName: 'Carsai LMS',
+      siteName: 'Carsai Academy',
       type: 'website',
-      images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Carsai LMS' }],
+      images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Carsai Academy' }],
     },
   }
 }
@@ -124,17 +124,17 @@ export default async function StatusPage({ searchParams }: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'WebPage',
-        name: `${t('sts.title')} — Carsai LMS`,
+        name: `${t('sts.title')} — Carsai Academy`,
         url: `${BASE}/status`,
         description: t('sts.sub'),
-        isPartOf: { '@type': 'WebSite', name: 'Carsai LMS', url: BASE },
+        isPartOf: { '@type': 'WebSite', name: 'Carsai Academy', url: BASE },
       }) }} />
 
       <div className="max-w-3xl mx-auto px-4 py-12 space-y-6">
         <header className="flex items-center gap-3">
-          <img src="/logo.png" alt="Carsai LMS" width={44} height={44} className="w-11 h-11 rounded-xl ring-1 ring-stone-200 bg-white object-contain" />
+          <img src="/logo.png" alt="Carsai Academy" width={44} height={44} className="w-11 h-11 rounded-xl ring-1 ring-stone-200 bg-white object-contain" />
           <div>
-            <p className="text-xs uppercase tracking-widest text-orange-600 font-semibold">Carsai LMS</p>
+            <p className="text-xs uppercase tracking-widest text-orange-600 font-semibold">Carsai Academy</p>
             <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{t('sts.title')}</h1>
           </div>
         </header>

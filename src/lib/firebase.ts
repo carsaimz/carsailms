@@ -1,4 +1,4 @@
-// Carsai LMS — v2.93: Firebase PREPARADO (plug-and-play)
+// Carsai Academy — v2.93: Firebase PREPARADO (plug-and-play)
 // ═══════════════════════════════════════════════════════════════
 // PT: As chaves vêm da configuração → tudo funciona sem mais código. A configuração
 //     vem de variáveis de ambiente NEXT_PUBLIC_FIREBASE_* (os MESMOS nomes que

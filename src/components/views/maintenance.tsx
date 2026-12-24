@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.111: PÁGINA DE MANUTENÇÃO (regra: «página de manutenção com
+// Carsai Academy — v2.111: PÁGINA DE MANUTENÇÃO (regra: «página de manutenção com
 // duração, configuração de duração, login apenas para admin») + barra do admin
 // durante a manutenção. Animações SEMPRE (breathe/wiggle/rise — só GPU).
 // v2.116.3: chaves i18n próprias `maint.*` — antes usavam `mt.*` e Colidiam com
@@ -52,7 +52,7 @@ export function MaintenancePage() {
           style={{ left: b.left, width: b.size, height: b.size, animationDuration: `${b.dur}s`, animationDelay: `${b.delay}s` }} />
       ))}
       <div className="relative carsai-page-in max-w-md space-y-5 py-16">
-        <img src="/logo.png" alt="Carsai LMS" className="mx-auto w-14 h-14 rounded-2xl bg-black ring-1 ring-white/20 object-contain" />
+        <img src="/logo.png" alt="Carsai Academy" className="mx-auto w-14 h-14 rounded-2xl bg-black ring-1 ring-white/20 object-contain" />
         <div className="mx-auto w-20 h-20 rounded-3xl bg-orange-500/15 border border-orange-500/20 flex items-center justify-center carsai-breathe">
           <Wrench className="w-10 h-10 text-orange-400 carsai-wiggle" aria-hidden />
         </div>
@@ -76,7 +76,7 @@ export function MaintenancePage() {
           </Button>
         </div>
       </div>
-      <p className="absolute bottom-5 text-[11px] text-stone-600">© {new Date().getFullYear()} Carsai LMS</p>
+      <p className="absolute bottom-5 text-[11px] text-stone-600">© {new Date().getFullYear()} Carsai Academy</p>
     </div>
   )
 }

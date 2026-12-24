@@ -1,4 +1,4 @@
-// Carsai LMS — v2.144.0 (AZ): DESCARGA do HISTÓRICO ESCOLAR (PDF privado).
+// Carsai Academy — v2.144.0 (AZ): DESCARGA do HISTÓRICO ESCOLAR (PDF privado).
 // PT: ao contrário do certificado (público por serial — âncora HTTPS na app),
 //     o histórico é PRIVADO: a rota /api/transcript/pdf exige sessão. Assim a
 //     descarga é SEMPRE um fetch autenticado (authHeaders na app nativa,

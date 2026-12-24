@@ -1,4 +1,4 @@
-// Carsai LMS — v2.23: elegibilidade de bolsas por mérito (pré-visualização)
+// Carsai Academy — v2.23: elegibilidade de bolsas por mérito (pré-visualização)
 // POST { course_id, user_id? (só admin) } → melhor regra aplicável + valores
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'

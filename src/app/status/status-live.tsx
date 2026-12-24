@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.142.0 (AR): ilha cliente da página /status.
+// Carsai Academy — v2.142.0 (AR): ilha cliente da página /status.
 // Repete a verificação de saúde (/api/health, público) a cada 60 s e actualiza
 // a latência da BD e o estado sem recarregar a página. Render inicial idêntico
 // ao SSR (hidratação estável); a 1.ª actualização só acontece após o load.

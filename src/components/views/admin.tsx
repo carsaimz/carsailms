@@ -1,4 +1,4 @@
-// Carsai LMS — Área administrativa
+// Carsai Academy — Área administrativa
 'use client'
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
@@ -455,7 +455,7 @@ export function UsersAdmin() {
   // v2.149 (BO): a marca leva o logótipo REAL (upload do admin → /logo.png)
   const platformInst = (): BadgeInstitution => ({
     id: 'platform',
-    name: String(settings.site_name || 'Carsai LMS'),
+    name: String(settings.site_name || 'Carsai Academy'),
     logo_base64: brandLogo,
     website: 'carsailms.vercel.app',
     contact_email: String(settings.contact_email || ''),
@@ -3323,7 +3323,7 @@ export function SettingsAdmin() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div><Label>{t('em.smtpUser')}</Label><Input type="email" value={String(form.smtp_user || '')} onChange={(e) => upd('smtp_user', e.target.value)} className="mt-1.5" placeholder="utilizador@gmail.com" /></div>
               <div><Label>{t('em.smtpPass')}</Label><Input type="password" value={String(form.smtp_password || '')} onChange={(e) => upd('smtp_password', e.target.value)} className="mt-1.5" placeholder="••••••••" /></div>
-              <div><Label>{t('em.smtpFromName')}</Label><Input value={String(form.smtp_from_name || '')} onChange={(e) => upd('smtp_from_name', e.target.value)} className="mt-1.5" placeholder="Carsai LMS" /></div>
+              <div><Label>{t('em.smtpFromName')}</Label><Input value={String(form.smtp_from_name || '')} onChange={(e) => upd('smtp_from_name', e.target.value)} className="mt-1.5" placeholder="Carsai Academy" /></div>
               <div><Label>{t('em.smtpFromEmail')}</Label><Input type="email" value={String(form.smtp_from_email || '')} onChange={(e) => upd('smtp_from_email', e.target.value)} className="mt-1.5" placeholder="carsaimozambique@gmail.com" /></div>
             </div>
             <div><Label>{t('em.supportEmail')}</Label><Input type="email" value={String(form.support_email || '')} onChange={(e) => upd('support_email', e.target.value)} className="mt-1.5" placeholder="carimosaidempinda@gmail.com" /></div>
@@ -4794,7 +4794,7 @@ export function TeamAdmin() {
   // a mesma que os crachás da página de Utilizadores sempre usaram
   const platformInst = (): BadgeInstitution => ({
     id: 'platform',
-    name: String(settings.site_name || 'Carsai LMS'),
+    name: String(settings.site_name || 'Carsai Academy'),
     logo_base64: brandLogo,
     website: 'carsailms.vercel.app',
     contact_email: String(settings.contact_email || ''),

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.158 (DC): folha de estilos das fontes SEM bloquear o render.
+// Carsai Academy — v2.158 (DC): folha de estilos das fontes SEM bloquear o render.
 // O layout pedia 11 famílias (escolhedor de fontes do produto) num <link
 // rel="stylesheet"> — no telemóvel isso podia bloquear o primeiro paint por
 // segundos. Padrão clássico: preload do CSS + folha com media="print" que

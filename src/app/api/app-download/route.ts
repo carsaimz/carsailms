@@ -1,4 +1,4 @@
-// Carsai LMS — v2.115.0: DESCARGA EM STREAMING do GitHub Release (dono:
+// Carsai Academy — v2.115.0: DESCARGA EM STREAMING do GitHub Release (dono:
 // «site_settings ocupa 93% da BD de 500 MB — precisamos fazer algo»).
 // ══════════════════════════════════════════════════════════════════════
 // Antes (v2.104→v2.114): os binários viviam em partes base64 DENTRO da tabela
@@ -67,7 +67,7 @@ async function ghJson(path: string, token: string): Promise<{ ok: boolean; data:
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
-        'User-Agent': 'CarsaiLMS-Download',
+        'User-Agent': 'CarsaiAcademy-Download',
         'X-GitHub-Api-Version': '2022-11-28',
       },
       cache: 'no-store',
@@ -191,7 +191,7 @@ export async function GET(req: NextRequest) {
   let upstream: Response
   try {
     upstream = await fetch(`https://api.github.com/repos/${REPO}/releases/assets/${asset.id}`, {
-      headers: { Accept: 'application/octet-stream', Authorization: `Bearer ${token}`, 'User-Agent': 'CarsaiLMS-Download' },
+      headers: { Accept: 'application/octet-stream', Authorization: `Bearer ${token}`, 'User-Agent': 'CarsaiAcademy-Download' },
       redirect: 'follow',
       cache: 'no-store',
       signal: AbortSignal.timeout(120_000),

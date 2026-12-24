@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): miniSQL — motor SQL LEVE (0 download, 0 dependência)
+// Carsai Academy — v2.176 (ET): miniSQL — motor SQL LEVE (0 download, 0 dependência)
 // para a área BASE DE DADOS do Laboratório. No navegador não há SQLite real
 // (o WASM pesa ~1 MB e a regra do produto é: runtime pesado descarrega-se DENTRO
 // da app e fica guardado no dispositivo — na app o SQLite real chega via

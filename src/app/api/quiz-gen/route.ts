@@ -1,4 +1,4 @@
-// Carsai LMS — v2.12: geração assistida de perguntas de quiz por IA (formadores/admin)
+// Carsai Academy — v2.12: geração assistida de perguntas de quiz por IA (formadores/admin)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   const system: ChatMsg = {
     role: 'system',
     content:
-      `És um criador de conteúdo pedagógico para o Carsai LMS. Gera ${count} perguntas de avaliação sobre o tema pedido, em português de Moçambique` +
+      `És um criador de conteúdo pedagógico para o Carsai Academy. Gera ${count} perguntas de avaliação sobre o tema pedido, em português de Moçambique` +
       (lang !== 'pt' ? ` (ou no idioma "${lang}" se o tema estiver nesse idioma)` : '') +
       `. Dificuldade: ${difficulty}. ${typeHint}. ` +
       `Quando é fornecido o CONTEXTO DO CURSO, baseia CADA pergunta nesse material real: o TÍTULO de cada aula define SOBRE O QUE perguntar e a DESCRIÇÃO define O QUE FOI TRATADO na aula; não inventes temas que não estejam no conteúdo indicado e distribui as perguntas pelas aulas (não todas na primeira). ` +

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.31: Atalhos de teclado globais + diálogo de ajuda
+// Carsai Academy — v2.31: Atalhos de teclado globais + diálogo de ajuda
 // Teclas: ? (ajuda) · / ou Ctrl+K (pesquisa) · d (painel) · c (cursos) ·
 //         m (materiais) · l (ao vivo) · n (notificações) · p (perfil)
 // Ignora teclas quando o foco está num campo de texto ou num diálogo aberto.

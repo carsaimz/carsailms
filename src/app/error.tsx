@@ -1,4 +1,4 @@
-// Carsai LMS — v2.153 (BV): BARRA DE ERRO DA RAIZ — padrão oficial do App Router
+// Carsai Academy — v2.153 (BV): BARRA DE ERRO DA RAIZ — padrão oficial do App Router
 // (error.tsx deve ser CLIENT e recebe error + reset; o reset tenta renderizar
 // de novo o segmento em vez de recarregar a página toda). Vive FORA do
 // AppRoot (sem I18nProvider), por isso lê o idioma de localStorage (carsai_lang)
@@ -24,7 +24,7 @@ function pick(key: string, fallback: string): string {
 export default function RootError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const [txt, setTxt] = useState({ title: 'Algo correu mal', body: 'Ocorreu um erro inesperado ao abrir esta página. Tenta de novo — se continuar, volta ao início.', again: 'Tentar de novo', home: 'Voltar ao início' })
   useEffect(() => {
-    console.error('Carsai LMS — erro de renderização:', error)
+    console.error('Carsai Academy — erro de renderização:', error)
     setTxt({ title: pick('err.errorTitle', txt.title), body: pick('err.errorBody', txt.body), again: pick('err.tryAgain', txt.again), home: pick('err.goHome', 'Voltar ao início') })
   }, [error])
 

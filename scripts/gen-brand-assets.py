@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Carsai LMS — nova identidade «Papel & Coral»: gerador de TODOS os activos de marca.
+# Carsai Academy — nova identidade «Papel & Coral»: gerador de TODOS os activos de marca.
 # Símbolo: C aberto formado por três segmentos em degraus (percurso de aprendizagem).
 # Desenho original, geometria própria (Pillow), sem reutilizar nenhum ficheiro antigo.
 import os

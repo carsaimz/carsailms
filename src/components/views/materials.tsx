@@ -1,4 +1,4 @@
-// Carsai LMS — v2.31: Marketplace de materiais (livros, manuais, slides, exercícios)
+// Carsai Academy — v2.31: Marketplace de materiais (livros, manuais, slides, exercícios)
 // Preço em Meticais (MZN) — pagamento manual (M-Pesa/e-Mola/transferência) com
 // comprovativo, aprovado pelo admin; descarrego desbloqueado após aprovação.
 //  · StudentMaterials  (/student/materials): catálogo + comprar + os meus materiais

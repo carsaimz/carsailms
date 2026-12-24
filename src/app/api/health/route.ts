@@ -1,4 +1,4 @@
-// Carsai LMS — v2.35: Health check (monitorização)
+// Carsai Academy — v2.35: Health check (monitorização)
 // GET /api/health — público, sem dados pessoais: versão, latência da BD e uptime.
 // v2.183: bloco `env` com APENAS booleans (quais nomes de variáveis Supabase
 // chegaram ao deployment — clássicos e/ou da integração Supabase↔Vercel).

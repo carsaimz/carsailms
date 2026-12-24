@@ -26,8 +26,8 @@ s = s.replace(
 
 # nota de reestruturação no topo
 s = s.replace(
-    "// Carsai LMS — Páginas públicas\n",
-    "// Carsai LMS — Páginas públicas\n// v3.1 (reestruturação): a HomePage e a SponsorsStrip mudaram para o\n// módulo dedicado '@/components/home' (herói 3D + secções modulares).\n",
+    "// Carsai Academy — Páginas públicas\n",
+    "// Carsai Academy — Páginas públicas\n// v3.1 (reestruturação): a HomePage e a SponsorsStrip mudaram para o\n// módulo dedicado '@/components/home' (herói 3D + secções modulares).\n",
     1,
 )
 

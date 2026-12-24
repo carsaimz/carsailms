@@ -1,4 +1,4 @@
-// Carsai LMS — v2.38: Slider (marquee) de logotipos · v2.45: grelha fixa
+// Carsai Academy — v2.38: Slider (marquee) de logotipos · v2.45: grelha fixa
 // Usado no herói (colaboradores, ao lado da linha divisória) e antes do
 // rodapé (patrocinadores). Animação CSS pura — pausa ao pairar, sem JS.
 // v2.45 (pedido do produto): listas PEQUENAS nunca duplicam nem deslizam — o slider

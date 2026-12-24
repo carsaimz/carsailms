@@ -1,4 +1,4 @@
-// Carsai LMS — v2.51 (B-4): pódio mensal por categoria (top 3 do mês)
+// Carsai Academy — v2.51 (B-4): pódio mensal por categoria (top 3 do mês)
 // v2.56 (Y-2): pódio ANUAL — ?mode=annual fecha o ANO ANTERIOR (Jan–Dez)
 // com period_ym='YYYY' (ex.: '2026'), badge 'cat_champ_year' ao 1.º lugar e
 // notificação própria. Cron de 1 de Janeiro ou botão manual do admin.

@@ -1,4 +1,4 @@
-// Carsai LMS — Faixa de patrocinadores (v3.1.0)
+// Carsai Academy — Faixa de patrocinadores (v3.1.0)
 'use client'
 import React, { useEffect, useState } from 'react'
 import { LogoGrid, fetchBrandLogos, type BrandLogo } from '@/components/lms/logo-marquee'

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.37: capa pública dos posts do blog (URL estável para OG/previews)
+// Carsai Academy — v2.37: capa pública dos posts do blog (URL estável para OG/previews)
 // Mesmo padrão de /api/thumb/[id] (cursos): a capa vive em base64 no banco e esta
 // rota serve-a como imagem HTTP com cache para partilhas sociais e motores de busca.
 // v2.86.1: fallback para thumbnail_base64 — o editor grava a imagem na MINIATURA e

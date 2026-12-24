@@ -1,4 +1,4 @@
-// Carsai LMS — v2.134: /sitemap.xml com FOLHA DE ESTILO — o XML continua
+// Carsai Academy — v2.134: /sitemap.xml com FOLHA DE ESTILO — o XML continua
 // 100 % válido para crawlers, mas no navegador aparece como tabela organizada
 // (URL, última modificação, frequência, prioridade) em vez de «texto
 // desorganizado». Antes a rota era a convenção sitemap.ts do Next (XML cru,

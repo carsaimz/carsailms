@@ -1,4 +1,4 @@
-// Carsai LMS — v2.13: voz do CarsaiBot — Text-to-Speech (SDK Z.ai, backend only)
+// Carsai Academy — v2.13: voz do CarsaiBot — Text-to-Speech (SDK Z.ai, backend only)
 // POST { text, voice? } → audio/wav (binário). Máx. ~950 chars por pedido.
 import { NextRequest, NextResponse } from 'next/server'
 import { guard } from '@/lib/rate-limit'

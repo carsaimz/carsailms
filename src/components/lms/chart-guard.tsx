@@ -1,4 +1,4 @@
-// Carsai LMS — v2.87.1: barreira de erro para GRÁFICOS (recharts).
+// Carsai Academy — v2.87.1: barreira de erro para GRÁFICOS (recharts).
 // Se um gráfico lançar (ex.: WebView antigo sem ResizeObserver, react-smooth
 // bloqueado), o resto da página continua viva — o bloco do gráfico mostra uma
 // nota discreta em vez de morrer em silêncio.

@@ -1,4 +1,4 @@
-// Carsai LMS — Gamificação do estudante (v2.8): pontos, desafios e leaderboard
+// Carsai Academy — Gamificação do estudante (v2.8): pontos, desafios e leaderboard
 // v2.43: as medalhas saíram daqui para a página dedicada "Conquistas"
 // (AchievementsPage — também usada pela área do formador)
 'use client'

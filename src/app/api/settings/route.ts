@@ -1,4 +1,4 @@
-// Carsai LMS — Configurações do site (site_settings)
+// Carsai Academy — Configurações do site (site_settings)
 import { NextRequest, NextResponse, after } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, getAdminClient } from '@/lib/server-db'
@@ -28,7 +28,7 @@ const SENSITIVE = ['smtp_password', 'smtp_user', 'api_secret',
   // v2.85: token do bot integrado nunca sai do servidor (app id/chave pública são públicos)
   'discord_bot_token']
 const PUBLIC_DEFAULTS: Record<string, unknown> = {
-  site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', primary_color: '#f97316',
+  site_name: 'Carsai Academy', site_tagline: 'Aprende hoje, lidera amanhã', primary_color: '#f97316',
   contact_email: 'carsaimozambique@gmail.com', support_email: 'carimosaidempinda@gmail.com', contact_phone: '', whatsapp: '', address: '', currency: 'MZN',
   payment_methods: [], facebook: '', instagram: '', youtube: '',
   github: '', linkedin: '', twitter: '', tiktok: '', telegram: '',

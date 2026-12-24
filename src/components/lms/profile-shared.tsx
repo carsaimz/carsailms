@@ -1,4 +1,4 @@
-// Carsai LMS — v2.30: blocos partilhados das páginas de perfil POR ÁREA
+// Carsai Academy — v2.30: blocos partilhados das páginas de perfil POR ÁREA
 // (pedido: "A página de perfil é igual em todas as áreas — deveriam ser
 // diferentes, com funcionalidades diferentes"). Este ficheiro concentra:
 //   • useProfileCore()      — dados comuns (identidade, pontos, cosméticos, colecções, edição)

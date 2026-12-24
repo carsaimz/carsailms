@@ -1,4 +1,4 @@
-// Carsai LMS — v2.115.0: publica META-INFO ONLY (regra: «site_settings ocupa
+// Carsai Academy — v2.115.0: publica META-INFO ONLY (regra: «site_settings ocupa
 // 93% da BD (500 MB)» — causa: os binários viviam em partes base64 na tabela;
 // ~360 MB × 1,33 (overhead base64) ≈ 480 MB = 96% da quota).
 // ══════════════════════════════════════════════════════════════════════
@@ -13,7 +13,7 @@
 //     kind    → android | android_beta | windows | win_portable | linux | lin_deb
 //     version → X.Y.Z (igual à tag sem «v»)
 //     tag     → vX.Y.Z (tag da release onde o asset foi anexado)
-//     asset   → nome do ficheiro NO RELEASE ASSET (ex.: CarsaiLMS-v2.115.0-release.apk)
+//     asset   → nome do ficheiro NO RELEASE ASSET (ex.: CarsaiAcademy-v2.115.0-release.apk)
 //     size    → bytes (para mostrar MB na página)
 //     asset_id→ opcional (evita 1 lookup por descarga)
 //
@@ -67,7 +67,7 @@ async function tokenHasRepoAccess(token: string): Promise<boolean> {
   for (const repo of [ASSET_REPO, REPO]) {
     try {
       const res = await fetch(`https://api.github.com/repos/${repo}`, {
-        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'User-Agent': 'CarsaiLMS-Upload' },
+        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'User-Agent': 'CarsaiAcademy-Upload' },
         cache: 'no-store',
         signal: AbortSignal.timeout(8000),
       })

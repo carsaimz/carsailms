@@ -1,4 +1,4 @@
-// Carsai LMS — v2.34: Ferramentas de estudo (público) com CATÁLOGO
+// Carsai Academy — v2.34: Ferramentas de estudo (público) com CATÁLOGO
 // Cada ferramenta tem nome, descrição e ícone — clicar abre a ferramenta.
 //  · Pomodoro, Flashcards, Notas e Verificação de certificados (v2.4)
 //  · v2.34: Conversor MZN↔USD (taxa da plataforma), Calculadora de notas

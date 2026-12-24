@@ -1,4 +1,4 @@
-// Carsai LMS — v2.174 (ER): ponte web ⇄ plugin nativo do terminal Alpine REAL.
+// Carsai Academy — v2.174 (ER): ponte web ⇄ plugin nativo do terminal Alpine REAL.
 // O plugin (native/capacitor-alpine-terminal) só existe na app Android
 // (Capacitor); no navegador o Laboratório mantém o terminal simulado.
 // A arquitectura é a do XCoder: binários lib*.so no nativeLibraryDir + proot.

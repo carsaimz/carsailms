@@ -1,4 +1,4 @@
-// Carsai LMS — v2.147.0 (BI): LOGÓTIPO SEM FUNDO BRANCO.
+// Carsai Academy — v2.147.0 (BI): LOGÓTIPO SEM FUNDO BRANCO.
 // PT: os logótipos carregados (uploads em JPG ou PNG com caixa branca) ficavam
 //     com um rectângulo branco à vista em crachás de fundo colorido e nos PDF.
 //     Este módulo processa o logótipo NO NAVEGADOR: pixels quase brancos ficam

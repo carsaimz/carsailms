@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Carsai LMS — terminal Alpine Linux REAL (proot) — v2.177 (fix instalação).
+ * Carsai Academy — terminal Alpine Linux REAL (proot) — v2.177 (fix instalação).
  *
  * Arquitectura (igual ao XCoder, carsaimz/xcoder):
  *   • os binários vivem como jniLibs (libproot.so = loader, libproot-xed.so =
@@ -175,7 +175,7 @@ public class AlpineTerminalPlugin extends Plugin {
                 File welcome = new File(homeDir, "leiame.txt");
                 if (!welcome.exists()) {
                     writeText(welcome,
-                        "Bem-vindo ao teu terminal Alpine Linux real (Carsai LMS).\n\n" +
+                        "Bem-vindo ao teu terminal Alpine Linux real (Carsai Academy).\n\n" +
                         "Este é um sistema Linux verdadeiro, isolado dentro da app:\n" +
                         "  apk update && apk upgrade   actualizar o sistema\n" +
                         "  apk add python3              instalar Python (exemplo)\n" +

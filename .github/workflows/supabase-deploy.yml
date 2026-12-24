@@ -1,4 +1,4 @@
-# 🗄️ Carsai LMS — Importar Schema Supabase (sem PC / no PC needed)
+# 🗄️ Carsai Academy — Importar Schema Supabase (sem PC / no PC needed)
 # PT: Aplica supabase/schema.sql na base de dados Supabase directamente dos GitHub
 #     Actions. Dois métodos suportados:
 #       1. SUPABASE_DB_URL (secret)  → psql (recomendado)

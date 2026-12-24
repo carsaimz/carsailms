@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.147.0 (BH): MINIATURAS dos desenhos de certificado e dos
+// Carsai Academy — v2.147.0 (BH): MINIATURAS dos desenhos de certificado e dos
 // modelos de crachá.
 // PT: v2.147 — as miniaturas dos CERTIFICATOS passaram a SVG com as
 //     COORDENADAS EXACTAS do PDF (src/lib/certificate-pdf.ts, viewBox A4

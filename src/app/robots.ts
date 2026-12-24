@@ -1,4 +1,4 @@
-// Carsai LMS — robots.txt
+// Carsai Academy — robots.txt
 import type { MetadataRoute } from 'next'
 
 export default function robots(): MetadataRoute.Robots {

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// Carsai LMS — Aplicação Windows (Electron) — v2.117.0
+// Carsai Academy — Aplicação Windows (Electron) — v2.117.0
 // PT: v2.44: a app carrega a PLATAFORMA WEB de produção (carsailms.vercel.app)
 //     — UI sempre actualizada, CSS e dados garantidos. O export estático
 //     embutido (v2.27–v2.43) foi retirado: no WebView carregava sem CSS e sem
@@ -26,7 +26,7 @@ function createWindow() {
     height: 860,
     minWidth: 900,
     minHeight: 600,
-    title: 'Carsai LMS',
+    title: 'Carsai Academy',
     backgroundColor: '#1c1917',
     autoHideMenuBar: true,
     icon: nativeImage.createFromPath(path.join(__dirname, 'icon.ico')),

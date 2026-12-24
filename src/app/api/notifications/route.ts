@@ -1,4 +1,4 @@
-// Carsai LMS — v2.19: Centro de notificações
+// Carsai Academy — v2.19: Centro de notificações
 // POST { action: 'send' }          — staff: fan-out in-app + e-mail (SMTP) + push (Web Push VAPID + FCM legado)
 // POST { action: 'mark_read' }     — marca uma notificação própria como lida
 // POST { action: 'mark_all_read' } — marca todas as próprias como lidas
@@ -163,7 +163,7 @@ export async function POST(req: NextRequest) {
         // agrupa por idioma para o template brandido no idioma de cada destinatário
         const byLang = new Map<MailLang, Recipient[]>()
         for (const r of capped) { const l = r.lang; if (!byLang.has(l)) byLang.set(l, []); byLang.get(l)!.push(r) }
-        const site = settings.site_name || 'Carsai LMS'
+        const site = settings.site_name || 'Carsai Academy'
         const emailedUsers: string[] = []
         for (const [lang, list] of byLang) {
           const m = MAIL[lang] || MAIL.pt

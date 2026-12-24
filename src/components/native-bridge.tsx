@@ -1,4 +1,4 @@
-// Carsai LMS — ponte nativa — v2.139: Capacitor @capacitor/app (a era Cordova
+// Carsai Academy — ponte nativa — v2.139: Capacitor @capacitor/app (a era Cordova
 // acabou: `deviceready`/`backbutton` DOM nunca disparam no Capacitor e o
 // listener antigo MORRIA antes de registar o voltar — o botão ficava à mercê
 // do comportamento nativo por omissão).

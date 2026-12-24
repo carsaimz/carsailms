@@ -1,4 +1,4 @@
-# 🧪 Carsai LMS — CI (Integração Contínua / Continuous Integration)
+# 🧪 Carsai Academy — CI (Integração Contínua / Continuous Integration)
 # PT: Corre lint + typecheck + build web em cada push para main e em PRs.
 # EN: Runs lint + typecheck + web build on every push to main and on PRs.
 name: ci

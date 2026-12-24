@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): bancadas de DESENVOLVIMENTO WEB e PROGRAMAÇÃO.
+// Carsai Academy — v2.176 (ET): bancadas de DESENVOLVIMENTO WEB e PROGRAMAÇÃO.
 // v2.176: layout COMPACTO — uma só barra de ferramentas (inserção rápida +
 // moldar + tamanho do tipo de letra) e, no móvel, o editor e a pré-visualização
 // alternam por separadores em vez de se empilharem (pedido do produto: «o editor

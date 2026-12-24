@@ -1,4 +1,4 @@
-// Carsai LMS — v2.128.1: lista de MOTIVOS do certificado num módulo PRÓPRIO.
+// Carsai Academy — v2.128.1: lista de MOTIVOS do certificado num módulo PRÓPRIO.
 // PT: admin/formador (componentes client) importavam CERT_MOTIFS directamente
 //     de certificate-pdf.ts — e, com ela, arrastavam pdf-core + qrcode (que
 //     puxa o polyfill next/dist/compiled/buffer) para o bundle INICIAL do

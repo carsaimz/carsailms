@@ -1,4 +1,4 @@
-// Carsai LMS — v2.134: injecção de HTML no <head> (cliente) — extraída de
+// Carsai Academy — v2.134: injecção de HTML no <head> (cliente) — extraída de
 // analytics-scripts.tsx para ser partilhada com AdsNetworkScripts (rede de
 // monetização). Cria elementos <script> REAIS (innerHTML não executa scripts);
 // meta/link/otros nós entram por importNode.

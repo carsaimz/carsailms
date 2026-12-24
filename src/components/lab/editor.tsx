@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): o editor do Laboratório — CodeMirror 6 num CHUNK
+// Carsai Academy — v2.176 (ET): o editor do Laboratório — CodeMirror 6 num CHUNK
 // PRÓPRIO (React.lazy), com funcionalidades inspiradas no XCoder (carsaimz/xcoder,
 // src/cm/*): autocompletar (palavras do próprio documento + snippets por
 // linguagem — inspirado em localWordCompletions.ts e snippets.js), guias de

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.13: geração de conteúdo de curso por IA (formadores/admin)
+// Carsai Academy — v2.13: geração de conteúdo de curso por IA (formadores/admin)
 // POST { kind: 'short' | 'full', topic } → { text }
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   const system: ChatMsg = {
     role: 'system',
     content:
-      `És um especialista em conteúdo pedagógico do Carsai LMS (plataforma moçambicana de cursos online). Escreves em português de Moçambique` +
+      `És um especialista em conteúdo pedagógico do Carsai Academy (plataforma moçambicana de cursos online). Escreves em português de Moçambique` +
       (lang !== 'pt' ? ` (ou no idioma "${lang}" se o tema estiver nesse idioma)` : '') +
       `. Tom profissional, claro e encorajador. ${instruction}`,
   }

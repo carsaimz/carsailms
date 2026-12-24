@@ -1,4 +1,4 @@
-// Carsai LMS — v2.42: modais de confirmação/aviso (pedido dregra — "SweetAlerts")
+// Carsai Academy — v2.42: modais de confirmação/aviso (pedido dregra — "SweetAlerts")
 // Substitui o confirm()/prompt() NATIVO do browser (feio, em inglês, bloqueado
 // em alguns WebViews) por modais estilizados da plataforma.
 //

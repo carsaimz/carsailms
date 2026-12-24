@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): TERMINAL & LINUX — dois modos:
+// Carsai Academy — v2.176 (ET): TERMINAL & LINUX — dois modos:
 //   · SIMULADO — ash/busybox 100% JS, sistema de ficheiros em memória, ~30
 //     comandos (só no navegador, sempre disponível);
 //   · REAL — dentro da app Android, o plugin nativo carsai-capacitor-alpine-terminal
@@ -25,7 +25,7 @@ function alpineFs(): FsNode {
   const d = (children: Record<string, FsNode> = {}): FsNode => ({ type: 'dir', children })
   return d({
     home: d({ aluno: d({
-      'leiame.txt': f('Bem-vindo ao terminal Alpine do Laboratório Carsai LMS.\n\nComandos úteis para começar:\n  ls          listar ficheiros\n  cd pasta    entrar numa pasta\n  cat ficheiro  mostrar o conteúdo\n  apk add gcc   instalar um pacote (simulado)\n  ajuda       lista todos os comandos\n\nPratica aqui à vontade — nada disto sai do teu navegador.'),
+      'leiame.txt': f('Bem-vindo ao terminal Alpine do Laboratório Carsai Academy.\n\nComandos úteis para começar:\n  ls          listar ficheiros\n  cd pasta    entrar numa pasta\n  cat ficheiro  mostrar o conteúdo\n  apk add gcc   instalar um pacote (simulado)\n  ajuda       lista todos os comandos\n\nPratica aqui à vontade — nada disto sai do teu navegador.'),
       'poesia.txt': f('O Impala corre no mato de Gaza,\ne o Maxixe dança na baía.\nMoçambique é um código aberto\nque todos podemos compilar.'),
       projetos: d({
         'ola.js': f('console.log("Olá, mundo!")'),
@@ -66,7 +66,7 @@ export function TerminalBench() {
 
   useEffect(() => {
     push(
-      'Welcome to Alpine Linux 3.21 (Carsai LMS Lab — simulado em JavaScript)',
+      'Welcome to Alpine Linux 3.21 (Carsai Academy Lab — simulado em JavaScript)',
       'Kernel 6.12-lab x86_64 — os comandos correm 100% no teu navegador.',
       "Escreve 'ajuda' (ou 'help') para ver os comandos disponíveis.",
       '',
@@ -250,7 +250,7 @@ export function TerminalBench() {
           `  OS: Alpine Linux 3.21.0 x86_64 (simulado)`,
           `  Kernel: 6.12.0-carsai-lab`,
           `  Shell: ash (busybox)`,
-          `  Terminal: Carsai LMS ${FLAG} Lab`,
+          `  Terminal: Carsai Academy ${FLAG} Lab`,
           `  CPU: JavaScript Engine`,
           `  Pacotes: ${pkgs.length} (apk)`,
           '')

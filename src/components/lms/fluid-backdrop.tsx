@@ -1,4 +1,4 @@
-// Carsai LMS — v2.163 (EF): fundo «fluido» premium do herói — substitui o
+// Carsai Academy — v2.163 (EF): fundo «fluido» premium do herói — substitui o
 // three.js (pedido: «podemos retirar tree.js (animações 3D) e refazer design
 // para algo mais premium (como efeitos de fluidos ou algo do tipo)»).
 //

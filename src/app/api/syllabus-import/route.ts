@@ -1,4 +1,4 @@
-// Carsai LMS — v2.90 (Lote AI-2): importação de PROGRAMA com IA
+// Carsai Academy — v2.90 (Lote AI-2): importação de PROGRAMA com IA
 // ROADMAP: "AI syllabus import (PDF/DOCX → course draft)".
 // POST { course_id, filename?, mime?, data_b64? , text? }
 //   1. extrai texto do ficheiro (PDF/DOCX/TXT/MD — src/lib/file-text.ts)

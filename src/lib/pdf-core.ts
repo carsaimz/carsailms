@@ -1,4 +1,4 @@
-// Carsai LMS — v2.100.0: NÚCLEO do gerador de PDF desenhado à mão (zero dependências).
+// Carsai Academy — v2.100.0: NÚCLEO do gerador de PDF desenhado à mão (zero dependências).
 // PT: a v2.98 criou o PDF da factura por causa do «papel em branco»; a v2.100
 //     estende a ideia a TODOS os documentos (Requisito: «nome e logo em todo
 //     documento», carimbo transparente, marca d'água preto e branco e assinaturas

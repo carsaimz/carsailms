@@ -1,4 +1,4 @@
-// Carsai LMS — Tipos de base de dados (Supabase / Postgres)
+// Carsai Academy — Tipos de base de dados (Supabase / Postgres)
 export type Role = 'admin' | 'instructor' | 'student'
 
 // v2.91: categorias do fórum da comunidade (fixas, validadas no servidor

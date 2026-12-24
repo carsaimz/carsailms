@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: Loja (pontos) — compra de tags, molduras, capas e VIP
+// Carsai Academy — v2.18: Loja (pontos) — compra de tags, molduras, capas e VIP
 // POST { action: 'purchase', item_id } — compra com pontos (dedução no ledger)
 // POST { action: 'equip', item_id, on: true|false } — equipar/desequipar tag, moldura ou capa
 // v2.53 (V-3): POST { action: 'purchase_bundle', bundle_id } — pacote com desconto

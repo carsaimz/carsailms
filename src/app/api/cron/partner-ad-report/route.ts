@@ -1,4 +1,4 @@
-// Carsai LMS — v2.62 (Lote Q-2): relatório de anúncios ao PARCEIRO
+// Carsai Academy — v2.62 (Lote Q-2): relatório de anúncios ao PARCEIRO
 // Diário (ontem, 06:00 UTC) e semanal (últimos 7 dias, segundas 07:00 UTC
 // com ?mode=weekly). v2.67 (V-1): MENSAL (mês anterior completo, dia 1 às
 // 07:30 UTC com ?mode=monthly) — e-mail com resumo do mês (tabela por
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
           ? `<table style="width:100%;border-collapse:collapse;font-size:13px" cellpadding="6"><thead><tr style="background:#f4f4f5;text-align:left"><th>Anúncio</th><th>Impressões</th><th>Cliques</th><th>CTR</th></tr></thead><tbody>${rep.perAd.map((a) => `<tr style="border-top:1px solid #e4e4e7"><td>${a.name}</td><td>${a.impressions}</td><td>${a.clicks}</td><td>${String(a.ctr).replace('.', ',')}%</td></tr>`).join('')}<tr style="border-top:2px solid #18181b;font-weight:bold"><td>Total</td><td>${rep.totals.impressions}</td><td>${rep.totals.clicks}</td><td>${String(rep.totals.ctr).replace('.', ',')}%</td></tr></tbody></table><p style="color:#71717a;font-size:12px">Valor simulado (CPM 50 MT): ${rep.totals.impressions > 0 ? (rep.totals.impressions / 1000 * 50).toLocaleString('pt-PT', { maximumFractionDigits: 2 }) : '0'} MT — nada é cobrado.</p>`
           : ''
         const html = brandedEmail(title, `<p>Olá,</p><p>Resumo dos seus anúncios na plataforma (${periodLabel}):</p><ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>${monthlyTable}<p>${mode === 'monthly' ? 'Imprima o relatório do mês em PDF na ' : 'Veja o painel completo na '}Área do Parceiro → Anúncios.</p>`, smtp as never)
-        const r = await sendMail({ to, subject: `[Carsai LMS] ${title}`, html })
+        const r = await sendMail({ to, subject: `[Carsai Academy] ${title}`, html })
         if (r && r.ok) emailed++; else emailsFailed++
       } catch { emailsFailed++ }
     }

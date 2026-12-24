@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.143.0 (AX): CRACHÁS de membros (cartões de identificação).
+// Carsai Academy — v2.143.0 (AX): CRACHÁS de membros (cartões de identificação).
 // PT: a área da instituição gera os crachás dos membros activos num diálogo
 //     imprimível (60×85 mm no papel — padrão de crachá vertical). O MODELO é
 //     escolhido na PÁGINA DE GESTÃO (Equipa) e lido das configurações já em
@@ -307,7 +307,7 @@ function CardTeal({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => s
       </div>
       <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 flex items-center justify-between" style={{ background: '#F0FDFA', borderTop: '1.5px solid #99F6E4' }}>
         <p className="text-[9px] font-bold truncate" style={{ color: TEAL_D }}>{c.inst.contact_email || c.inst.name}</p>
-        <p className="text-[8.5px] text-teal-700/70 shrink-0 ml-2" dir="ltr">Carsai LMS</p>
+        <p className="text-[8.5px] text-teal-700/70 shrink-0 ml-2" dir="ltr">Carsai Academy</p>
       </div>
     </div>
   )
@@ -341,7 +341,7 @@ function CardGrafite({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
           <path d="M0 40 C 50 18, 100 52, 150 36 C 205 22, 255 48, 300 30 L 300 64 L 0 64 Z" fill={ORG} opacity="0.9" />
           <path d="M0 54 C 60 34, 110 62, 170 48 C 220 38, 265 56, 300 44 L 300 64 L 0 64 Z" fill="#27272A" />
         </svg>
-        <p className="absolute bottom-2 left-0 right-0 text-center text-[8.5px] text-zinc-400 font-semibold" dir="ltr">{c.inst.website || 'Carsai LMS'}</p>
+        <p className="absolute bottom-2 left-0 right-0 text-center text-[8.5px] text-zinc-400 font-semibold" dir="ltr">{c.inst.website || 'Carsai Academy'}</p>
       </div>
     </div>
   )
@@ -387,7 +387,7 @@ function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
         })()}
         <div className="absolute bottom-0 left-0 right-0" style={{ height: 52 }}>
           <Wave flip a={ORG} b="#7C2D12" className="absolute inset-0 w-full h-full" />
-          <p className="absolute bottom-2 left-0 right-0 text-center text-[8.5px] text-orange-200/90 font-semibold" dir="ltr">{c.inst.website || 'Carsai LMS'}</p>
+          <p className="absolute bottom-2 left-0 right-0 text-center text-[8.5px] text-orange-200/90 font-semibold" dir="ltr">{c.inst.website || 'Carsai Academy'}</p>
         </div>
       </div>
       {/* verso */}
@@ -412,7 +412,7 @@ function CardNoturno({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =
         </div>
         <div className="absolute bottom-4 left-5 right-5">
           <div className="h-px bg-zinc-800 mb-2" />
-          <p className="text-zinc-500 text-[8px] text-center" dir="ltr">{c.inst.contact_email || 'Carsai LMS · carsailms.vercel.app'}</p>
+          <p className="text-zinc-500 text-[8px] text-center" dir="ltr">{c.inst.contact_email || 'Carsai Academy · carsailms.vercel.app'}</p>
         </div>
       </div>
     </div>
@@ -432,7 +432,7 @@ function CardCoral({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => 
       <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 64 }}><Photo m={m} size={88} ring={CORAL} /></div>
       <div className="absolute top-[168px] left-5 right-5"><p className="font-extrabold text-[15px] leading-tight text-slate-900 line-clamp-2">{m.full_name}</p><span className="mt-1 inline-block"><RolePill m={m} c={c} /></span></div>
       <div className="absolute top-[238px] left-5 right-5 space-y-2 text-[10px]">{rows.map(([k, v]) => <p key={k} className="flex justify-between gap-2 border-b border-slate-100 pb-1"><span className="text-slate-400 uppercase text-[8px] font-semibold tracking-wide">{k}</span><span className="text-slate-700 font-semibold truncate max-w-40" dir="auto">{v}</span></p>)}</div>
-      <div className="absolute bottom-0 left-0 right-0 h-9 px-4 flex items-center justify-between" style={{ background: CORAL }}><span className="text-white text-[9px] font-bold truncate">{c.inst.name}</span><span className="text-rose-100 text-[8px]" dir="ltr">Carsai LMS</span></div>
+      <div className="absolute bottom-0 left-0 right-0 h-9 px-4 flex items-center justify-between" style={{ background: CORAL }}><span className="text-white text-[9px] font-bold truncate">{c.inst.name}</span><span className="text-rose-100 text-[8px]" dir="ltr">Carsai Academy</span></div>
     </div>
   )
 }
@@ -471,7 +471,7 @@ function CardVinho({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) => 
       </div>
       <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 flex items-center justify-between bg-white" style={{ borderTop: `2px solid ${WINE}` }}>
         <p className="text-[9px] font-bold truncate" style={{ color: WINE }}>{c.inst.contact_email || c.inst.name}</p>
-        <p className="text-[8.5px] text-stone-400 shrink-0 ml-2" dir="ltr">Carsai LMS</p>
+        <p className="text-[8.5px] text-stone-400 shrink-0 ml-2" dir="ltr">Carsai Academy</p>
       </div>
     </div>
   )
@@ -513,7 +513,7 @@ function CardQuartz({ m, c, t }: { m: BadgeMember; c: CardCtx; t: (k: string) =>
         })()}
       </div>
       <div className="absolute left-6 right-4 text-center" style={{ bottom: 12 }}>
-        <p className="text-[8.5px] font-semibold text-zinc-400 truncate" dir="ltr">{c.inst.website || 'Carsai LMS'}</p>
+        <p className="text-[8.5px] font-semibold text-zinc-400 truncate" dir="ltr">{c.inst.website || 'Carsai Academy'}</p>
       </div>
     </div>
   )

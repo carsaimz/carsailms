@@ -1,6 +1,6 @@
 'use client'
 // ═══════════════════════════════════════════════════════════════
-// Carsai LMS — v2.135: anúncio de REDE EXTERNA num PONTO ESPECÍFICO da página.
+// Carsai Academy — v2.135: anúncio de REDE EXTERNA num PONTO ESPECÍFICO da página.
 // O admin escolhe ONDE cada anúncio aparece (Admin → Configurações →
 // Monetização → «Anúncios em pontos específicos», site_settings.ads_slots):
 //   [{ id, placement, kind: 'html'|'js'|'iframe', enabled, code }]

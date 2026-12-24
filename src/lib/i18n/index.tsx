@@ -1,4 +1,4 @@
-// Carsai LMS — i18n núcleo (idiomas suportados e contexto React)
+// Carsai Academy — i18n núcleo (idiomas suportados e contexto React)
 // v2.158 (DJ): DICCIONÁRIOS LAZY — os 8 idiomas (~1,7 MB) entravam TODOS no
 // bundle inicial do telemóvel. Agora: só o PT (fallback) é eager; os outros 7
 // vivem em chunks próprios e carregam A PEDIDO (idioma activo da localStorage,

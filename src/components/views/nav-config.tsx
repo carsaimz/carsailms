@@ -1,4 +1,4 @@
-// Carsai LMS — v2.158 (DB): configuração das barras laterais num módulo LEVE.
+// Carsai Academy — v2.158 (DB): configuração das barras laterais num módulo LEVE.
 // As constantes viviam DENTRO das views pesadas (admin.tsx 5.7k linhas,
 // student/instructor/…) e o app-root importava-as a partir daí — o que puxava
 // TODO o módulo para o bundle inicial e matava o code-splitting das áreas.

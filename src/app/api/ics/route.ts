@@ -1,4 +1,4 @@
-// Carsai LMS — v2.52 (Lote U-1): exportação do calendário do estudante em .ics
+// Carsai Academy — v2.52 (Lote U-1): exportação do calendário do estudante em .ics
 // v2.55 (Lote X): o feed passa a incluir TAMBÉM os cursos que o utilizador
 // LECIONA (formador vê os horários dos seus cursos na mesma subscrição) e
 // ganha o modo ?reset=1, que revoga o token WebCal e gera outro (o URL antigo
@@ -126,10 +126,10 @@ export async function GET(req: NextRequest) {
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Carsai LMS//Calendario do estudante//PT',
+    'PRODID:-//Carsai Academy//Calendario do estudante//PT',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:${icsEscape('Carsai LMS — o meu calendário')}`,
+    `X-WR-CALNAME:${icsEscape('Carsai Academy — o meu calendário')}`,
   ]
   for (const ev of events) {
     const end = new Date(ev.at + (ev.kind === 'live' ? 3600_000 : 86400_000))

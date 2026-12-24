@@ -1,4 +1,4 @@
-// Carsai LMS — v2.94.0: overlay de arranque — cobre a página INTEIRA até a
+// Carsai Academy — v2.94.0: overlay de arranque — cobre a página INTEIRA até a
 // base de dados responder (Requisito: «tela de loading overlay que cobre
 // página inteira até carregar banco de dados, em todos idiomas»).
 // PT: Mostra o logo da marca (object-contain — nunca esticado) + texto
@@ -46,7 +46,7 @@ export function BootOverlay() {
       aria-hidden={leaving || undefined}
       className={`fixed inset-0 z-[9999999] flex flex-col items-center justify-center gap-5 bg-background transition-opacity duration-300 ${leaving ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
     >
-      <img src="/logo.png" alt="Carsai LMS" className="w-24 h-24 object-contain select-none" draggable={false} />
+      <img src="/logo.png" alt="Carsai Academy" className="w-24 h-24 object-contain select-none" draggable={false} />
       <div className="flex items-center gap-2.5 text-muted-foreground">
         <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden />
         <p className="text-sm" data-testid="boot-loading-text">{slow ? t('boot.slow') : t('boot.loading')}</p>

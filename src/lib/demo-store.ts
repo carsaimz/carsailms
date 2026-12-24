@@ -1,4 +1,4 @@
-// Carsai LMS — Armazenamento demo com API compatível com supabase-js (server-side)
+// Carsai Academy — Armazenamento demo com API compatível com supabase-js (server-side)
 // Usado automaticamente quando NEXT_PUBLIC_SUPABASE_URL não está configurado.
 import fs from 'fs'
 import path from 'path'

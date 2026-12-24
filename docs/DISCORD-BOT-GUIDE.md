@@ -1,4 +1,4 @@
-# 🤖 Carsai LMS Discord Bot — Step-by-step guide
+# 🤖 Carsai Academy Discord Bot — Step-by-step guide
 
 > The bot is already **built and integrated** into the platform (since v2.85/v2.86):
 > you don't need to run any external server. What's missing is **creating the
@@ -37,7 +37,7 @@
 
 ## Part 3 — Paste the credentials into the platform
 
-8. In Carsai LMS, sign in as **admin** → **Admin → Settings → Discord**.
+8. In Carsai Academy, sign in as **admin** → **Admin → Settings → Discord**.
 9. In the **Built-in bot** box, fill in:
    - **Application ID** → from Part 1.
    - **Public key** → the Public Key from Part 1.

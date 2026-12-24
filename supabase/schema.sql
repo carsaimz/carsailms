@@ -1,5 +1,5 @@
 -- ============================================================
--- Carsai LMS v2 — Schema completo do Supabase (PostgreSQL)
+-- Carsai Academy v2 — Schema completo do Supabase (PostgreSQL)
 -- Plataforma de formação online da Carsai Mozambique
 -- Importar via: SQL Editor do Supabase, instalador web ou CLI
 -- Schema version: 2.75
@@ -370,7 +370,7 @@ create table if not exists site_settings (
 );
 
 insert into site_settings (key, value) values
-  ('site_name', '"Carsai LMS"'),
+  ('site_name', '"Carsai Academy"'),
   ('site_tagline', '"Aprende hoje, lidera amanhã"'),
   ('currency', '"MZN"'),
   ('contact_email', '"carsaimozambique@gmail.com"'),
@@ -2286,7 +2286,7 @@ update shop_items set category = 'Doce' where category is null and name in ('Doc
 update shop_items set category = 'Retrô' where category is null and name in ('Moldura Retrô');
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.29
+-- Fim do schema — Carsai Academy v2.29
 -- ============================================================
 -- ============================================================
 -- v2.31 — Verificação KYC · Instituições · Marketplace de materiais
@@ -2737,7 +2737,7 @@ create index if not exists idx_lesson_progress_course on lesson_progress(course_
 create index if not exists idx_enrollments_student on enrollments(student_id);
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.36
+-- Fim do schema — Carsai Academy v2.36
 -- ============================================================
 
 -- ============================================================
@@ -2777,7 +2777,7 @@ insert into site_settings (key, value) values
 on conflict (key) do nothing;
 
 -- ============================================================
--- Fim do schema — Carsai LMS v2.38
+-- Fim do schema — Carsai Academy v2.38
 -- ============================================================
 
 -- ============================================================
@@ -3458,7 +3458,7 @@ end
 $c61$;
 
 -- ============================================================
--- Fim do schema — Carsai LMS (idempotente e re-play seguro)
+-- Fim do schema — Carsai Academy (idempotente e re-play seguro)
 -- ============================================================
 
 -- ============================================================

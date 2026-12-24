@@ -1,4 +1,4 @@
-// Carsai LMS — v2.143.0 (AX): MODELOS de CRACHÁ (cartão de identificação de
+// Carsai Academy — v2.143.0 (AX): MODELOS de CRACHÁ (cartão de identificação de
 // membros) num módulo PRÓPRIO, sem NENHUMA dependência — igual ao padrão do
 // cert-designs.ts.
 // PT: o admin escolhe NA PLATAFORMA (site_settings.idcard_design) qual o

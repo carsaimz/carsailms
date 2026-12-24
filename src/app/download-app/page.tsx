@@ -1,4 +1,4 @@
-// Carsai LMS — v2.122.0: página pública de DOWNLOAD com TODOS OS TIPOS
+// Carsai Academy — v2.122.0: página pública de DOWNLOAD com TODOS OS TIPOS
 // v2.122 (regra: «adicione botão para voltar para home ou header e footer na
 // página de download (e logo deve ser sem fundo)»): LOGO TRANSPARENTE
 // (/brand/logo.png — vermelho sem caixa branca) + BOTÃO «Voltar ao início»
@@ -78,7 +78,7 @@ type Strings = {
 }
 const L: Record<string, Strings> = {
   pt: {
-    title: 'Aplicações Carsai LMS', sub: 'Descarregue a versão mais recente, direto da plataforma oficial',
+    title: 'Aplicações Carsai Academy', sub: 'Descarregue a versão mais recente, direto da plataforma oficial',
     pick: 'Escolha o tipo de ficheiro e clique em «Descarregar»',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Instalador', vPort: 'Portátil', vApp: 'AppImage', vDeb: 'Pacote .deb',
     na: 'Ainda não disponível', prep: 'A preparar…',
@@ -89,12 +89,12 @@ const L: Record<string, Strings> = {
     // v2.157 (CP): badge compacto — o rótulo comprimia o nome/versão letra a letra
     rec: 'Recomendado', recLong: 'Recomendado para o seu sistema', betaNote: 'para testes', relNote: 'estável',
     home: 'Voltar ao início',
-    foot: 'Carsai Mozambique · Carsai LMS — descarregamento seguro através da plataforma oficial',
+    foot: 'Carsai Mozambique · Carsai Academy — descarregamento seguro através da plataforma oficial',
     nov: 'Novidades da versão', novEmpty: 'Sem novidades publicadas para esta versão.',
     how: 'Como instalar', prev: 'Versões anteriores', prevEmpty: 'Ainda não há versões anteriores desta plataforma.', latest: 'mais recente',
   },
   en: {
-    title: 'Carsai LMS apps', sub: 'Get the latest version, straight from the official platform',
+    title: 'Carsai Academy apps', sub: 'Get the latest version, straight from the official platform',
     pick: 'Pick a file type and click “Download”',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installer', vPort: 'Portable', vApp: 'AppImage', vDeb: '.deb package',
     na: 'Not available yet', prep: 'Preparing…',
@@ -104,12 +104,12 @@ const L: Record<string, Strings> = {
     again: 'Download again', err: 'Could not download',
     rec: 'Recommended', recLong: 'Recommended for your system', betaNote: 'for testing', relNote: 'stable',
     home: 'Back to home',
-    foot: 'Carsai Mozambique · Carsai LMS — secure download through the official platform',
+    foot: 'Carsai Mozambique · Carsai Academy — secure download through the official platform',
     nov: "What's new in this version", novEmpty: 'No release notes published for this version yet.',
     how: 'How to install', prev: 'Previous versions', prevEmpty: 'No previous versions of this platform yet.', latest: 'latest',
   },
   es: {
-    title: 'Aplicaciones Carsai LMS', sub: 'Descarga la versión más reciente, directo de la plataforma oficial',
+    title: 'Aplicaciones Carsai Academy', sub: 'Descarga la versión más reciente, directo de la plataforma oficial',
     pick: 'Elige el tipo de archivo y pulsa «Descargar»',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Instalador', vPort: 'Portátil', vApp: 'AppImage', vDeb: 'Paquete .deb',
     na: 'Todavía no disponible', prep: 'Preparando…',
@@ -119,12 +119,12 @@ const L: Record<string, Strings> = {
     again: 'Descargar de nuevo', err: 'No se pudo descargar',
     rec: 'Recomendado', recLong: 'Recomendado para tu sistema', betaNote: 'para pruebas', relNote: 'estable',
     home: 'Volver al inicio',
-    foot: 'Carsai Mozambique · Carsai LMS — descarga segura a través de la plataforma oficial',
+    foot: 'Carsai Mozambique · Carsai Academy — descarga segura a través de la plataforma oficial',
     nov: 'Novedades de la versión', novEmpty: 'Aún no hay novedades publicadas para esta versión.',
     how: 'Cómo instalar', prev: 'Versiones anteriores', prevEmpty: 'Todavía no hay versiones anteriores de esta plataforma.', latest: 'más reciente',
   },
   fr: {
-    title: 'Applications Carsai LMS', sub: 'Téléchargez la dernière version, directement depuis la plateforme officielle',
+    title: 'Applications Carsai Academy', sub: 'Téléchargez la dernière version, directement depuis la plateforme officielle',
     pick: 'Choisissez le type de fichier et cliquez sur « Télécharger »',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installateur', vPort: 'Portable', vApp: 'AppImage', vDeb: 'Paquet .deb',
     na: 'Pas encore disponible', prep: 'Préparation…',
@@ -134,12 +134,12 @@ const L: Record<string, Strings> = {
     again: 'Télécharger à nouveau', err: 'Impossible de télécharger',
     rec: 'Recommandé', recLong: 'Recommandé pour votre système', betaNote: 'pour tester', relNote: 'stable',
     home: 'Retour à l’accueil',
-    foot: 'Carsai Mozambique · Carsai LMS — téléchargement sécurisé via la plateforme officielle',
+    foot: 'Carsai Mozambique · Carsai Academy — téléchargement sécurisé via la plateforme officielle',
     nov: 'Nouveautés de cette version', novEmpty: 'Pas encore de notes publiées pour cette version.',
     how: 'Comment installer', prev: 'Versions précédentes', prevEmpty: 'Pas encore de versions précédentes pour cette plateforme.', latest: 'plus récente',
   },
   de: {
-    title: 'Carsai-LMS-Apps', sub: 'Hol dir die neueste Version, direkt von der offiziellen Plattform',
+    title: 'Carsai-Academy-Apps', sub: 'Hol dir die neueste Version, direkt von der offiziellen Plattform',
     pick: 'Dateityp wählen und auf „Herunterladen“ klicken',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Installer', vPort: 'Portable', vApp: 'AppImage', vDeb: '.deb-Paket',
     na: 'Noch nicht verfügbar', prep: 'Wird vorbereitet…',
@@ -149,12 +149,12 @@ const L: Record<string, Strings> = {
     again: 'Erneut herunterladen', err: 'Download fehlgeschlagen',
     rec: 'Empfohlen', recLong: 'Für dein System empfohlen', betaNote: 'zum Testen', relNote: 'stabil',
     home: 'Zurück zur Startseite',
-    foot: 'Carsai Mozambique · Carsai LMS — sicherer Download über die offizielle Plattform',
+    foot: 'Carsai Mozambique · Carsai Academy — sicherer Download über die offizielle Plattform',
     nov: 'Neu in dieser Version', novEmpty: 'Für diese Version gibt es noch keine Hinweise.',
     how: 'Installation', prev: 'Frühere Versionen', prevEmpty: 'Noch keine früheren Versionen dieser Plattform.', latest: 'neueste',
   },
   sw: {
-    title: 'Programu za Carsai LMS', sub: 'Pakua toleo jipya zaidi, moja kwa moja kutoka jukwaa rasmi',
+    title: 'Programu za Carsai Academy', sub: 'Pakua toleo jipya zaidi, moja kwa moja kutoka jukwaa rasmi',
     pick: 'Chagua aina ya faili kisha bofya «Pakua»',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'Kisakinishi', vPort: 'Portable', vApp: 'AppImage', vDeb: 'Furushi .deb',
     na: 'Haipatikani bado', prep: 'Inaandaliwa…',
@@ -164,12 +164,12 @@ const L: Record<string, Strings> = {
     again: 'Pakua tena', err: 'Imeshindikana kupakua',
     rec: 'Inapendekezwa', recLong: 'Inapendekezwa kwa mfumo wako', betaNote: 'kwa majaribio', relNote: 'imara',
     home: 'Rudi ukurasa wa mwanzo',
-    foot: 'Carsai Mozambique · Carsai LMS — kupakua salama kupitia jukwaa rasmi',
+    foot: 'Carsai Mozambique · Carsai Academy — kupakua salama kupitia jukwaa rasmi',
     nov: 'Habari mpya za toleo', novEmpty: 'Hakuna taarifa mpya zilizochapishwa kwa toleo hili bado.',
     how: 'Jinsi ya kusakinisha', prev: 'Matoleo ya zamani', prevEmpty: 'Hakuna matoleo ya zamani ya jukwaa hili bado.', latest: 'mpya zaidi',
   },
   ar: {
-    title: 'تطبيقات كارساي LMS', sub: 'نزّل أحدث إصدار، مباشرة من المنصة الرسمية',
+    title: 'تطبيقات Carsai Academy', sub: 'نزّل أحدث إصدار، مباشرة من المنصة الرسمية',
     pick: 'اختر نوع الملف ثم انقر «تنزيل»',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: 'المُثبِّت', vPort: 'محمول', vApp: 'AppImage', vDeb: 'حزمة ‎.deb',
     na: 'غير متوفر بعد', prep: 'جارٍ التحضير…',
@@ -179,12 +179,12 @@ const L: Record<string, Strings> = {
     again: 'تنزيل مرة أخرى', err: 'تعذّر التنزيل',
     rec: 'موصى به', recLong: 'موصى به لنظامك', betaNote: 'للتجربة', relNote: 'مستقر',
     home: 'العودة إلى الصفحة الرئيسية',
-    foot: 'كارساي موزمبيق · كارساي LMS — تنزيل آمن عبر المنصة الرسمية',
+    foot: 'كارساي موزمبيق · Carsai Academy — تنزيل آمن عبر المنصة الرسمية',
     nov: 'جديد هذا الإصدار', novEmpty: 'لا توجد ملاحظات منشورة لهذا الإصدار بعد.',
     how: 'طريقة التثبيت', prev: 'الإصدارات السابقة', prevEmpty: 'لا توجد إصدارات سابقة لهذه المنصة بعد.', latest: 'الأحدث',
   },
   zh: {
-    title: 'Carsai LMS 应用', sub: '从官方平台直接获取最新版本',
+    title: 'Carsai Academy 应用', sub: '从官方平台直接获取最新版本',
     pick: '选择文件类型，然后点击「下载」',
     vRel: 'APK Release', vBeta: 'APK Beta', vInst: '安装程序', vPort: '便携版', vApp: 'AppImage', vDeb: '.deb 包',
     na: '尚未提供', prep: '准备中…',
@@ -194,7 +194,7 @@ const L: Record<string, Strings> = {
     again: '再次下载', err: '下载失败',
     rec: '推荐', recLong: '为您的系统推荐', betaNote: '用于测试', relNote: '稳定',
     home: '返回首页',
-    foot: 'Carsai Mozambique · Carsai LMS — 经官方平台安全下载',
+    foot: 'Carsai Mozambique · Carsai Academy — 经官方平台安全下载',
     nov: '本版本更新内容', novEmpty: '此版本暂无发布说明。',
     how: '安装方法', prev: '历史版本', prevEmpty: '该平台暂无历史版本。', latest: '最新',
   },
@@ -308,7 +308,7 @@ export default function DownloadAppPage() {
       // (streaming do servidor com o token da plataforma; sem JS a montar nada)
       const a = document.createElement('a')
       a.href = tag ? `/api/app-download?kind=${kind}&tag=${encodeURIComponent(tag)}` : `/api/app-download?kind=${kind}`
-      a.download = tag ? `CarsaiLMS-${tag}` : (m?.filename || `CarsaiLMS-v${m?.version}`)
+      a.download = tag ? `CarsaiAcademy-${tag}` : (m?.filename || `CarsaiAcademy-v${m?.version}`)
       document.body.appendChild(a)
       a.click()
       a.remove()
@@ -397,7 +397,7 @@ export default function DownloadAppPage() {
       </a>
       <div className="max-w-3xl w-full text-center space-y-5 carsai-page-in">
         {/* v2.122: logo SEM FUNDO (PNG transparente — vermelho puro, sem caixa branca) */}
-        <img src="/brand/logo.png" alt="Carsai LMS" className="h-16 w-auto mx-auto" />
+        <img src="/brand/logo.png" alt="Carsai Academy" className="h-16 w-auto mx-auto" />
         <h1 className="text-2xl md:text-3xl font-black text-[#431407] dark:text-orange-100">{s.title}</h1>
         <p className="text-sm text-[#78350f]/80 dark:text-orange-200/70">{s.sub}</p>
         <p className="text-xs text-[#78350f]/70 dark:text-orange-200/60">{s.pick}</p>

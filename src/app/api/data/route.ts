@@ -1,4 +1,4 @@
-// Carsai LMS — API de dados genérica com políticas de acesso por role
+// Carsai Academy — API de dados genérica com políticas de acesso por role
 // Todas as operações CRUD passam por aqui para garantia de segurança centralizada.
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
@@ -750,7 +750,7 @@ async function handleData(req: NextRequest) {
               const pemail = String((prof.data as Record<string, unknown> | null)?.email || '')
               if (pemail) {
                 const html = brandedEmail(title, `<p>Olá,</p><p>${message}</p><p>Pode rever os seus anúncios na Área do Parceiro.</p>`, cfg as never)
-                void sendMail({ to: pemail, subject: `[Carsai LMS] ${title}`, html }).catch(() => {})
+                void sendMail({ to: pemail, subject: `[Carsai Academy] ${title}`, html }).catch(() => {})
               }
             }
           } catch { /* email best-effort */ }

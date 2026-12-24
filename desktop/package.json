@@ -1,8 +1,8 @@
 {
   "name": "carsai-lms-desktop",
-  "productName": "Carsai LMS",
+  "productName": "Carsai Academy",
   "version": "3.0.0",
-  "description": "Carsai LMS — Desktop app (Windows + Linux) — UI completa embutida — projecto independente Carsai Mozambique",
+  "description": "Carsai Academy — Desktop app (Windows + Linux) — UI completa embutida — projecto independente Carsai Mozambique",
   "main": "main.js",
   "private": true,
   "author": {
@@ -25,7 +25,7 @@
   },
   "build": {
     "appId": "com.carsaimz.lms.desktop",
-    "productName": "Carsai LMS",
+    "productName": "Carsai Academy",
     "copyright": "© Carsai Mozambique — projecto independente (não é uma empresa)",
     "directories": {
       "output": "dist"
@@ -51,18 +51,18 @@
           ]
         }
       ],
-      "artifactName": "CarsaiLMS-Setup-v${version}.${ext}"
+      "artifactName": "CarsaiAcademy-Setup-v${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Carsai LMS",
-      "artifactName": "CarsaiLMS-Setup-v${version}.${ext}"
+      "shortcutName": "Carsai Academy",
+      "artifactName": "CarsaiAcademy-Setup-v${version}.${ext}"
     },
     "portable": {
-      "artifactName": "CarsaiLMS-Portable-v${version}.${ext}"
+      "artifactName": "CarsaiAcademy-Portable-v${version}.${ext}"
     },
     "linux": {
       "icon": "icon.png",
@@ -81,7 +81,7 @@
           ]
         }
       ],
-      "artifactName": "CarsaiLMS-${version}-${arch}.${ext}"
+      "artifactName": "CarsaiAcademy-${version}-${arch}.${ext}"
     }
   }
 }

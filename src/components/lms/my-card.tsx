@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.144.0 (AY): CARTEIRINHA DIGITAL DO MEMBRO.
+// Carsai Academy — v2.144.0 (AY): CARTEIRINHA DIGITAL DO MEMBRO.
 // PT: qualquer membro (estudante ou formador) vê a PRÓPRIA carteirinha no
 //     painel — o cartão usa o MODELO escolhido pelo admin na plataforma
 //     (site_settings.idcard_design), com foto/iniciais, nome, função,
@@ -46,7 +46,7 @@ function useMyCardCtx() {
     // v2.151 (BR): sem «validade» — o crachá é vitalício enquanto a conta existir
     const inst: BadgeInstitution = {
       id: 'platform',
-      name: String(settings?.site_name || 'Carsai LMS'),
+      name: String(settings?.site_name || 'Carsai Academy'),
       logo_base64: brandLogo,
       website: 'carsailms.vercel.app',
       contact_email: String(settings?.contact_email || ''),
@@ -88,7 +88,7 @@ export function MyMemberCardDialog({ open, onOpenChange }: { open: boolean; onOp
     const url = `${siteOrigin()}/u/${encodeURIComponent(card.handle)}`
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: 'Carsai LMS', text: t('mc.shareText').replace('{name}', card.m.full_name), url })
+        await navigator.share({ title: 'Carsai Academy', text: t('mc.shareText').replace('{name}', card.m.full_name), url })
       } else {
         await navigator.clipboard.writeText(url)
         toast.success(t('mc.copied'))

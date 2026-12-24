@@ -1,4 +1,4 @@
-// Carsai LMS — v2.11: Controlo avançado — Analíticas + Gestão de base de dados (admin)
+// Carsai Academy — v2.11: Controlo avançado — Analíticas + Gestão de base de dados (admin)
 'use client'
 import React, { useEffect, useState, useCallback } from 'react'
 import {

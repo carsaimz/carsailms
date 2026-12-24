@@ -1,4 +1,4 @@
-// Carsai LMS — v2.12: validação de cupom em tempo real (pré-visualização no formulário de pagamento)
+// Carsai Academy — v2.12: validação de cupom em tempo real (pré-visualização no formulário de pagamento)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, validateCoupon, verifySupabaseToken } from '@/lib/server-db'

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.27: interceptor de fetch para a app nativa (Cordova/Electron)
+// Carsai Academy — v2.27: interceptor de fetch para a app nativa (Cordova/Electron)
 // PT: Reescreve pedidos relativos '/api/…' para a API de produção e injecta os
 //     headers de autenticação da app (Bearer). Cobre TUDO — api.*, fetch directos
 //     e código futuro — com um único ponto de intervenção.

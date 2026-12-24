@@ -1,4 +1,4 @@
-// Carsai LMS — v2.46: inscrição a preço ZERO pelo servidor (pedido do produto)
+// Carsai Academy — v2.46: inscrição a preço ZERO pelo servidor (pedido do produto)
 //
 // Dois casos chegam aqui (sempre a partir do checkout):
 //  1. Curso gratuito (is_free) — o checkout mostra só a confirmação; esta rota

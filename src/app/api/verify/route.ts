@@ -1,4 +1,4 @@
-// Carsai LMS — Verificação pública de certificados por código (serial)
+// Carsai Academy — Verificação pública de certificados por código (serial)
 // Devolve apenas dados mínimos (nome, curso, data) — sem e-mails nem IDs pessoais.
 import { NextRequest, NextResponse } from 'next/server'
 import { db, DbNotConfiguredError } from '@/lib/server-db'

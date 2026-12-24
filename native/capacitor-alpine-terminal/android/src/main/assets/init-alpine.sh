@@ -1,4 +1,4 @@
-# Carsai LMS — script de arranque do terminal Alpine real (dentro do proot).
+# Carsai Academy — script de arranque do terminal Alpine real (dentro do proot).
 # Corre como o primeiro processo convidado (via /bin/sh); ao fim prepara o
 # ambiente e passa a mão a um sh interactivo que lê do stdin ligado ao WebView.
 # v1.0.0 — adaptado do init-alpine.sh do XCoder (carsaimz/xcoder), sem axs/bash
@@ -16,7 +16,7 @@ cd "$HOME" 2>/dev/null || cd /
 MOTD="$HOME/.motd_shown"
 if [ ! -e "$MOTD" ]; then
     cat <<'EOF'
-Bem-vindo ao terminal Alpine Linux real do Laboratório Carsai LMS.
+Bem-vindo ao terminal Alpine Linux real do Laboratório Carsai Academy.
 
 Sistema:   Alpine Linux (proot, sem root necessário)
 Pacotes:   apk update && apk add <pacote>   (ex.: apk add python3 nodejs gcc)

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.14: Programa de referências
+// Carsai Academy — v2.14: Programa de referências
 // GET /api/referral — devolve código de convite (gera se faltar), link, convidados e pontos ganhos
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'

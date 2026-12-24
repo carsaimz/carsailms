@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): ÁREA PYTHON do Laboratório.
+// Carsai Academy — v2.176 (ET): ÁREA PYTHON do Laboratório.
 // · No NAVEGADOR: editor CodeMirror com autocompletar + snippets + 3 exemplos;
 //   a execução REAL de Python é pesada (runtime de dezenas de MB) e segue a
 //   regra do produto: descarrega-se DENTRO da app e fica guardada no dispositivo.

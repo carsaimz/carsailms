@@ -1,4 +1,4 @@
-// Carsai LMS — v2.22: Factura com número fiscal (página de impressão)
+// Carsai Academy — v2.22: Factura com número fiscal (página de impressão)
 // Acessível ao requisito da conta e ao admin; impressão PDF via ⌘P/Ctrl+P.
 // v2.98: BOTÃO «BAIXAR PDF» (PDF real gerado no navegador, src/lib/invoice-pdf.ts,
 // zero dependências — via downloadAttachment funciona também na app nativa) e o
@@ -57,7 +57,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
   const dlg = useDocLang()
   const docLang = toDocLang(lang)
   // v2.22: nome do site lido directamente das configurações (sem estado duplicado)
-  const siteName = String(settings.site_name || 'Carsai LMS')
+  const siteName = String(settings.site_name || 'Carsai Academy')
 
   useEffect(() => {
     if (!profile) return
@@ -230,7 +230,7 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           deste ficheiro — posições sempre iguais). Fallback: cartão HTML. */}
       {canEmbedPdf() && pdfUrl ? (
         <div className="rounded-2xl border bg-white shadow-sm overflow-hidden" data-testid="invoice-pdf-preview">
-          <iframe ref={frameRef} title="Carsai LMS — Factura" src={pdfUrl} className="block w-full aspect-[595/842]" />
+          <iframe ref={frameRef} title="Carsai Academy — Factura" src={pdfUrl} className="block w-full aspect-[595/842]" />
         </div>
       ) : (
       <Card className="py-0 print:border-0 print:shadow-none carsai-card-glow" id="inv-print">
@@ -241,10 +241,10 @@ export function InvoicePage({ id, paymentId }: { id?: string; paymentId?: string
           {/* cabeçalho: LOGO + organização + número */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              {/* v2.103 (regra): o emissor é sempre a PLATAFORMA — «Carsai LMS» */}
-              <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto rounded-lg shrink-0" />
+              {/* v2.103 (regra): o emissor é sempre a PLATAFORMA — «Carsai Academy» */}
+              <img src="/brand/logo-print.jpg" alt="Carsai Academy" className="h-14 w-auto rounded-lg shrink-0" />
               <div>
-                <p className="text-2xl font-extrabold tracking-tight">Carsai LMS</p>
+                <p className="text-2xl font-extrabold tracking-tight">Carsai Academy</p>
                 {data.org.address && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{data.org.address}</p>}
                 {data.org.nif && <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{t('inv.nif')}: {data.org.nif}</p>}
               </div>

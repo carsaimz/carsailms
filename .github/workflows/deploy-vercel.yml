@@ -1,4 +1,4 @@
-# 🌐 Carsai LMS — Deploy Vercel (sem PC / no PC needed)
+# 🌐 Carsai Academy — Deploy Vercel (sem PC / no PC needed)
 # PT: Deploy de produção em push para main e preview em PRs, usando a Vercel CLI
 #     nos GitHub Actions. Requer segredos: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
 #     Se os segredos não existirem, o job é ignorado silenciosamente.

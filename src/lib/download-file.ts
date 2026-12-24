@@ -1,4 +1,4 @@
-// Carsai LMS — v2.94.0: descarregar ficheiros em TODOS os contextos
+// Carsai Academy — v2.94.0: descarregar ficheiros em TODOS os contextos
 // PT: No browser usa <a download>. Na app nativa (Capacitor/Cordova) o WebView
 //     ignora o atributo download para data-URLs — por isso grava no
 //     armazenamento da app via cordova-plugin-file (mesmo padrão do PDF das

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.100.0: PDF do CERTIFICADO descarregado DIRECTAMENTE.
+// Carsai Academy — v2.100.0: PDF do CERTIFICADO descarregado DIRECTAMENTE.
 // PT: o Regra: «o botão de baixar de certificado não deve levar para página de
 //     impressão, mas sim baixar PDF directamente (com serial como nome do
 //     arquivo)». Este utilitário busca os dados públicos (verify_certificate —
@@ -9,7 +9,7 @@
 //     clique (nada acontecia). Agora: nas apps o download passa pela rota
 //     GET /api/certificates/pdf (attachment HTTPS) — o DownloadListener nativo
 //     (shell ≥ 2.124.0) entrega ao DownloadManager → pasta Downloads do
-//     sistema (Carsai LMS/Certificados); shells antigas abrem o URL no browser
+//     sistema (Carsai Academy/Certificados); shells antigas abrem o URL no browser
 //     do sistema; Electron guarda em ~/Downloads; o site continua a gerar o
 //     PDF localmente (custo zero no servidor).
 // EN: Direct certificate PDF download — public verify data → in-browser PDF →
@@ -92,7 +92,7 @@ export interface CertDownloadResult { how: CertDownloadHow; url?: string }
  * v2.125: DESCARGA do PDF do certificado no contexto certo para cada plataforma.
  * — APP Android (shell ≥ 2.124.0): âncora para /api/certificates/pdf (HTTPS
  *   attachment) → DownloadListener nativo → DownloadManager → pasta Downloads
- *   do sistema (Carsai LMS/Certificados; progresso nas notificações);
+ *   do sistema (Carsai Academy/Certificados; progresso nas notificações);
  * — APP Android ANTIGA (≤ 2.123.0, sem listener): o mesmo URL abre no BROWSER
  *   do sistema (antes a WebView ignorava a data-URL e nada acontecia);
  * — Desktop (Electron): o mesmo URL cai no will-download → ~/Downloads;

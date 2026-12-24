@@ -1,4 +1,4 @@
-// Carsai LMS — Perfil público de formador em /t/[id] (v2.8, traduzido na v2.15)
+// Carsai Academy — Perfil público de formador em /t/[id] (v2.8, traduzido na v2.15)
 // SEO: JSON-LD Person + lista de cursos publicados; CTA para a app.
 // v2.15: textos traduzidos nos 8 idiomas — ?lang=xx tem prioridade, senão Accept-Language.
 import type { Metadata } from 'next'
@@ -104,8 +104,8 @@ export async function generateMetadata({ params, searchParams }: {
   const lang = pickLang(typeof sp.lang === 'string' ? sp.lang : null, h.get('accept-language'))
   const t = makeT(lang)
   const trainer = await getTrainer(id)
-  if (!trainer) return { title: `${t('tp.badge')} — Carsai LMS` }
-  const description = trainer.bio?.slice(0, 160) || `${trainer.full_name} · Carsai LMS`
+  if (!trainer) return { title: `${t('tp.badge')} — Carsai Academy` }
+  const description = trainer.bio?.slice(0, 160) || `${trainer.full_name} · Carsai Academy`
   return {
     title: `${trainer.full_name} — ${t('tp.badge')}`,
     description,
@@ -114,7 +114,7 @@ export async function generateMetadata({ params, searchParams }: {
       title: trainer.full_name,
       description,
       url: `${BASE}/t/${trainer.id}`,
-      siteName: 'Carsai LMS',
+      siteName: 'Carsai Academy',
       type: 'profile',
       images: [{ url: '/og.png', width: 1200, height: 630, alt: trainer.full_name }],
     },

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: webhooks dos provedores de pagamento (server-to-server)
+// Carsai Academy — v2.18: webhooks dos provedores de pagamento (server-to-server)
 // POST /api/payments/webhook/stripe|paypal|mpesa|emola
 // Localiza o pagamento/doação pela referência e aprova (idempotente).
 import { NextRequest, NextResponse } from 'next/server'

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.153 (BV): ÚLTIMO RECURSO — erro no PRÓPRIO root layout.
+// Carsai Academy — v2.153 (BV): ÚLTIMO RECURSO — erro no PRÓPRIO root layout.
 // Padrão oficial do App Router: global-error.tsx define o SEU <html>/<body>
 // (o layout raiz não chega a renderizar) e por isso não tem providers,
 // fontes nem tema — mantém-se mínimo, bilingue (PT/EN) e sem dependências

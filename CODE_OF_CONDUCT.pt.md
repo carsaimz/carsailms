@@ -1,4 +1,4 @@
-# 📜 Código de Conduta — Carsai LMS
+# 📜 Código de Conduta — Carsai Academy
 
 🇵🇹 Português · [🌐 English](CODE_OF_CONDUCT.md)
 

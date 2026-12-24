@@ -1,4 +1,4 @@
-// Carsai LMS — Páginas comunitárias: Depoimentos, Parcerias/Apoio, Doações
+// Carsai Academy — Páginas comunitárias: Depoimentos, Parcerias/Apoio, Doações
 // Todos os dados vêm exclusivamente do banco (sem conteúdo simulado).
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'

@@ -1,4 +1,4 @@
-# 🏆 Carsai LMS — Contribuidores (bilingue PT/EN)
+# 🏆 Carsai Academy — Contribuidores (bilingue PT/EN)
 # PT: Gera/actualiza CONTRIBUTORS.md a partir do histórico git e mantém a tabela
 #     de contribuidores. Corre em cada push para main, mensalmente e manualmente.
 # EN: Generates/updates CONTRIBUTORS.md from git history and maintains the
@@ -66,9 +66,9 @@ jobs:
                       seen[key] = {'name': name, 'email': email, 'login': None}
                       order.append(seen[key])
 
-          pt = ["# 🏆 Contribuidores — Carsai LMS", "",
+          pt = ["# 🏆 Contribuidores — Carsai Academy", "",
                 "Obrigado a todos que constroem a plataforma de formação da Carsai Mozambique! 🇲🇿", ""]
-          en = ["# 🏆 Contributors — Carsai LMS", "",
+          en = ["# 🏆 Contributors — Carsai Academy", "",
                 "Thanks to everyone building the Carsai Mozambique learning platform! 🇲🇿", ""]
           pt.append("| Contribuidor / Contributor | Commits |")
           en.append("| Contributor | Commits |")

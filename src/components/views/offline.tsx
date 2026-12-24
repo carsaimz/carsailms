@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.72 (Lote Z) + v2.91: Leitura offline completa
+// Carsai Academy — v2.72 (Lote Z) + v2.91: Leitura offline completa
 // • Aulas de TEXTO guardadas no dispositivo (localStorage) — v2.72
 // • PDFs de aulas guardados no IndexedDB (src/lib/offline-pdf.ts) — v2.91
 // Funciona sem internet desde que a "casca" da app esteja em cache pelo

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.101.0: escolha do IDIOMA do documento ao BAIXAR.
+// Carsai Academy — v2.101.0: escolha do IDIOMA do documento ao BAIXAR.
 // PT: o Regra: «ao clicar em baixar, deve pedir idioma e retornar certificado
 //     traduzido, o mesmo vale para facturas». Diálogo partilhado por todos os
 //     botões de download de documentos (certificados de curso/trilha + facturas).

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.32: saques (withdrawals)
+// Carsai Academy — v2.32: saques (withdrawals)
 // O formador só vê e levanta o LÍQUIDO: a comissão da plataforma
 // (20% verificado · 25% não verificado · instituição 10%+10%) já foi
 // retirada no earnings_ledger antes do crédito. Partilhado entre

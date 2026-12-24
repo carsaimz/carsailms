@@ -1,4 +1,4 @@
-// Carsai LMS — Chatbot IA multi-provedor (CarsaiBot) com contexto do banco de dados e da página actual
+// Carsai Academy — Chatbot IA multi-provedor (CarsaiBot) com contexto do banco de dados e da página actual
 // v2.13: RAG próprio — responde com base nos chunks indexados dos cursos (embeddings → busca lexical)
 // v2.86: núcleo extraído para src/lib/chatbot-engine.ts — o MESMO cérebro
 // responde no widget do site e no Discord (/chat e /lms chat).
@@ -219,7 +219,7 @@ export async function POST(req: NextRequest) {
   ])
 
   const systemParts: string[] = [
-    String(cfg.chatbot_system_prompt || 'És o CarsaiBot, o assistente virtual oficial do Carsai LMS. Responde de forma amigável, concisa e útil; usa português de Moçambique por defeito, mas responde no idioma do utilizador.'),
+    String(cfg.chatbot_system_prompt || 'És o CarsaiBot, o assistente virtual oficial do Carsai Academy. Responde de forma amigável, concisa e útil; usa português de Moçambique por defeito, mas responde no idioma do utilizador.'),
     String(cfg.chatbot_sources || ''),
     `\n\n## Contexto actual da base de dados (gerado em ${new Date().toLocaleString('pt-PT')}):\n${dbContext}`,
   ]

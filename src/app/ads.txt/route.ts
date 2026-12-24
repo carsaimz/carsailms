@@ -1,4 +1,4 @@
-// Carsai LMS — v2.134: /ads.txt servido a partir do conteúdo definido pelo
+// Carsai Academy — v2.134: /ads.txt servido a partir do conteúdo definido pelo
 // admin em Admin → Configurações → Monetização (site_settings.ads_ads_txt).
 // As redes de monetização (AdSense, Monetag, etc.) verificam a posse do site
 // lendo ESTE ficheiro no domínio — crawlers não executam JavaScript, por isso

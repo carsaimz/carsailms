@@ -1,7 +1,7 @@
 {
   "name": "carsai-capacitor-alpine-terminal",
   "version": "1.0.0",
-  "description": "Carsai LMS — terminal Alpine Linux REAL (proot) dentro da app Android — arquitectura como no XCoder (binarios lib*.so no nativeLibraryDir + rootfs ligado por proot). O lado web consome-o via registerPlugin('AlpineTerminal').",
+  "description": "Carsai Academy — terminal Alpine Linux REAL (proot) dentro da app Android — arquitectura como no XCoder (binarios lib*.so no nativeLibraryDir + rootfs ligado por proot). O lado web consome-o via registerPlugin('AlpineTerminal').",
   "author": "Carsai Mozambique",
   "license": "SEE LICENSE IN README.md",
   "main": "plugin-not-used.js",

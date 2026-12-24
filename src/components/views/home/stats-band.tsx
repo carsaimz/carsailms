@@ -1,4 +1,4 @@
-// Carsai LMS — Faixa de Estatísticas Reais com profundidade 3D (v3.1.0)
+// Carsai Academy — Faixa de Estatísticas Reais com profundidade 3D (v3.1.0)
 'use client'
 import React from 'react'
 import { BookOpen, GraduationCap, Award, Trophy } from 'lucide-react'

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.111: MODO MANUTENÇÃO (helper partilhado)
+// Carsai Academy — v2.111: MODO MANUTENÇÃO (helper partilhado)
 // «página de manutenção com duração, configuração de duração, login apenas admin».
 // Leitura pura das settings — usada pelo gate do router, pelo login e pelo admin.
 export function maintenanceActive(settings: Record<string, unknown> | null | undefined): boolean {

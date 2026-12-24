@@ -1,4 +1,4 @@
-// Carsai LMS — v2.153 (BV): estimativa de força da palavra-passe, sem dependências.
+// Carsai Academy — v2.153 (BV): estimativa de força da palavra-passe, sem dependências.
 // Inspirado no zxcvbn do Dropbox (MIT, github.com/dropbox/zxcvbn) — «low-budget
 // password strength estimation» — com a MESMA ideia (penalizar padrões que os
 // atacantes tentam primeiro: palavras comuns, sequências, repetições, datas)

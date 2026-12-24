@@ -1,4 +1,4 @@
-// Carsai LMS — v2.64 (Lote S-1): país do visitante para segmentação de anúncios.
+// Carsai Academy — v2.64 (Lote S-1): país do visitante para segmentação de anúncios.
 // A Vercel injeta `x-vercel-ip-country` (ISO 2 letras) nos requests de produção;
 // `cf-ipcountry` cobre Cloudflare. Sem header (dev/local) devolve '' — o
 // AdSlot trata vazio como "país desconhecido" e só serve anúncios SEM filtro

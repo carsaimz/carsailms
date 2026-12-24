@@ -1,4 +1,4 @@
-// Carsai LMS — v2.99: emissão MANUAL de certificados (staff)
+// Carsai Academy — v2.99: emissão MANUAL de certificados (staff)
 //
 // requisito: «deve dar para emitir certificado manualmente (mostrar estudantes
 // elegíveis com curso concluído, pago ou não — mas deve dar para emitir sem ser

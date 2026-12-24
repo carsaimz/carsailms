@@ -1,4 +1,4 @@
-// Carsai LMS — v2.131.0: CERTIFICADO MODERNO — moldura MINIMALISTA ARREDONDADA
+// Carsai Academy — v2.131.0: CERTIFICADO MODERNO — moldura MINIMALISTA ARREDONDADA
 //     (anel laranja 2.2pt + filete dourado 0.7pt, ambos com cantos em Bézier;
 //     sai o guilhoché tracejado e os cantos gravados), QUARTOS-DE-DISCO muito
 //     claros nos dois cantos SUPERIORES (acento geométrico discreto), BARRA DE
@@ -213,7 +213,7 @@ function quarterDiscOps(ops: string[], cx: number, cyTop: number, r: number, a0:
 //    branco), ink (texto principal), softInk/faintInk (rótulos), accent
 //    (barra do curso/QR), accentSoft (contornos), boxFill/chipFill/pillFill
 //    (caixa, chips, subtítulo), pillInk, divider, sigLine/sigInk, sealA/sealB,
-//    headerInk («CARSAI LMS»), gradA→gradB (barra de gradiente), mapFill/
+//    headerInk («CARSAI ACADEMY»), gradA→gradB (barra de gradiente), mapFill/
 //    mapStroke (silhuetas laterais), serialInk, watermark (marca d'água JPG
 //    só em papéis claros), qrPlate (prancha branca atrás do QR em papéis
 //    escuros), logo (logótipo no cabeçalho) + logoWhite (variante BRANCA —
@@ -712,7 +712,7 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
     const lw = (lh * logoImg.w) / logoImg.h
     ops.push(drawImageOp('ImLogo', W / 2 - lw / 2, 42, lw, lh, y))
   }
-  centerSpaced(W / 2, 106, 15, 'F2', 'CARSAI LMS', 3, P.headerInk)
+  centerSpaced(W / 2, 106, 15, 'F2', 'CARSAI ACADEMY', 3, P.headerInk)
   // v2.131: BARRA DE GRADIENTE (30 segmentos de 5pt — cores POR DESENHO)
   {
     const SEG = 30, GW = 150, GH = 3, gx0 = W / 2 - GW / 2, gTop = 111.5
@@ -794,7 +794,7 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
 
   // ── SECÇÃO DE ASSINATURAS (v2.103): fixa POR BAIXO, única, separada por
   //    divisor — nada aqui além das assinaturas. Ordem do produto:
-  //    Formador > Carsai Mozambique > Carsai LMS ──
+  //    Formador > Carsai Mozambique > Carsai Academy ──
   ops.push(`${P.divider} RG 0.8 w 88 ${y(470)} m ${(W - 88).toFixed(2)} ${y(470)} l S`)
   const col1 = 150
   const col2 = W / 2
@@ -813,7 +813,7 @@ export async function buildCertificatePdfUrl(input: CertificatePdfInput): Promis
   }
   sig(col1, input.instructor || '', L.instructor)
   sig(col2, CEO_FALLBACK, `${L.dgRole} · Carsai Mozambique`)
-  sig(col3, input.signatoryName || CEO_FALLBACK, `${input.signatoryRole || L.dgRole} · Carsai LMS`)
+  sig(col3, input.signatoryName || CEO_FALLBACK, `${input.signatoryRole || L.dgRole} · Carsai Academy`)
 
   // ── CARIMBOS OFICIAIS (v2.127 — Regra: «carimbos não são mais os mesmos
   //    (oficiais)»): os PNG oficiais de v2.103 voltam, sobre as duas

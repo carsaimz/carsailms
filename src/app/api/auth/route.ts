@@ -1,4 +1,4 @@
-// Carsai LMS — API de autenticação (login, registo, sessão, logout, recuperação de palavra-passe)
+// Carsai Academy — API de autenticação (login, registo, sessão, logout, recuperação de palavra-passe)
 import { NextRequest, NextResponse, after } from 'next/server'
 import { cookies } from 'next/headers'
 import { createHash, randomBytes } from 'crypto'
@@ -197,7 +197,7 @@ export async function POST(req: NextRequest) {
           await admin.from('notifications').insert({
             user_id: referrer.id,
             title: '🎁 Novo aluno por convite',
-            message: `${name} entrou na Carsai LMS com o seu convite (+50 pontos).`,
+            message: `${name} entrou na Carsai Academy com o seu convite (+50 pontos).`,
             link: '/student/referrals',
             type: 'referral',
           } as never)
@@ -356,7 +356,7 @@ export async function POST(req: NextRequest) {
   if (action === 'mfa_enroll') {
     const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value)
     if (!session?.t) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
-    const r = await goTrue('/mfa/factors', { token: session.t, body: { factor_type: 'totp', friendly_name: 'Carsai LMS' } })
+    const r = await goTrue('/mfa/factors', { token: session.t, body: { factor_type: 'totp', friendly_name: 'Carsai Academy' } })
     if (!r?.ok) {
       // v2.39.3: causa real — MFA desactivado no Supabase, token expirado, rede, etc.
       return NextResponse.json({ error: await mfaErrFrom(r) }, { status: 400 })

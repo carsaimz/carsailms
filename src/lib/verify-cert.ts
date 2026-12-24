@@ -1,4 +1,4 @@
-// Carsai LMS — v2.125.0: dados públicos de VERIFICAÇÃO de certificado (partilhados)
+// Carsai Academy — v2.125.0: dados públicos de VERIFICAÇÃO de certificado (partilhados)
 // PT: a lógica vivia DENTRO do case 'verify_certificate' de /api/views; a nova
 //     rota GET /api/certificates/pdf (download DIRECTO do PDF — na app Android o
 //     DownloadListener nativo entrega-o ao DownloadManager) precisava dos MESMOS

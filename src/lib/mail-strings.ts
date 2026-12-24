@@ -1,4 +1,4 @@
-// Carsai LMS — Textos dos e-mails transaccionais em 8 idiomas (v2.7)
+// Carsai Academy — Textos dos e-mails transaccionais em 8 idiomas (v2.7)
 // Interpolação: {name} {site} {url} {subject} {code} — feita no mailer.
 export type MailLang = 'pt' | 'en' | 'es' | 'fr' | 'de' | 'ar' | 'sw' | 'zh'
 

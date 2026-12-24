@@ -1,4 +1,4 @@
-// Carsai LMS — Temas: modo claro/escuro/sistema + cor de destaque (accent)
+// Carsai Academy — Temas: modo claro/escuro/sistema + cor de destaque (accent)
 // v2.18: "look" — ambientes completos que mudam o fundo (clássico, creme, OLED,
 // oceano, floresta, cereja) em combinação com o modo claro/escuro e o accent.
 // v2.43: +5 ambientes IMERSIVOS (néon, cyberpunk, pôr-do-sol, candy, café) que

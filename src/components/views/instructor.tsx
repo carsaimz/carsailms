@@ -1,4 +1,4 @@
-// Carsai LMS — Área do instrutor
+// Carsai Academy — Área do instrutor
 'use client'
 import React, { useEffect, useState, useCallback, Fragment } from 'react'
 import {
@@ -1778,7 +1778,7 @@ export function QuizBuilder({ state, setState, onSave, lessons, courses, t }: {
       const ans = isMc ? String(q.correct_answer || '').toUpperCase() : esc(q.correct_answer)
       return `<li><b>${i + 1}.</b> ${ans || '—'}</li>`
     }).join('')
-    const html = `<!doctype html><html lang="${document.documentElement.lang || 'pt'}"><head><meta charset="utf-8"><title>${esc(state.title)} — Carsai LMS</title><style>
+    const html = `<!doctype html><html lang="${document.documentElement.lang || 'pt'}"><head><meta charset="utf-8"><title>${esc(state.title)} — Carsai Academy</title><style>
       * { box-sizing: border-box; } body { font: 13px/1.5 Georgia, 'Times New Roman', serif; color: #111; max-width: 720px; margin: 24px auto; padding: 0 16px; }
       header { border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: space-between; align-items: baseline; }
       h1 { font-size: 19px; margin: 0; } .meta { color: #444; font-size: 12px; }
@@ -3829,7 +3829,7 @@ export function InstructorReportsPrint() {
       <div className="print-area rounded-2xl border bg-white text-black shadow-sm overflow-hidden">
         <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white px-6 py-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-lg font-black tracking-wide">CARSAI LMS</p>
+            <p className="text-lg font-black tracking-wide">CARSAI ACADEMY</p>
             <p className="text-[11px] uppercase tracking-[0.25em] opacity-90">carsailms.vercel.app</p>
           </div>
           <p className="text-sm font-semibold text-right">{t('rp.title')}</p>

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.60: Slot de anúncio estilo AdSense (admin cria em /admin/ads;
+// Carsai Academy — v2.60: Slot de anúncio estilo AdSense (admin cria em /admin/ads;
 // parceiros gerem os seus em /partner/ads com planos e moderação).
 // Formatos: banner (faixa horizontal, padrão) · native (cartão in-feed) ·
 // interstitial (overlay de ecrã inteiro, no máximo 1× por sessão por local).

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.90: extracção de texto de ficheiros partilhada (PDF / DOCX / TXT / MD)
+// Carsai Academy — v2.90: extracção de texto de ficheiros partilhada (PDF / DOCX / TXT / MD)
 // Usada pela base de conhecimento (/api/knowledge, v2.18) e pela importação de
 // programa com IA (/api/syllabus-import, v2.90). DOCX lido com mammoth
 // (word/document.xml → texto); PDF com unpdf como antes.

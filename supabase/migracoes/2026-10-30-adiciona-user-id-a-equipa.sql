@@ -1,5 +1,5 @@
 -- ============================================================
--- Carsai LMS — Migração: coluna `user_id` na tabela `team_members`
+-- Carsai Academy — Migração: coluna `user_id` na tabela `team_members`
 -- Data: 2026-10-30 | App: v2.150.0 | Schema version: 2.150
 -- ============================================================
 -- PROBLEMA: o lote BP (página Equipa como gestão de membros) associa uma
@@ -9,7 +9,7 @@
 -- gravaria sem a associação).
 --
 -- APLICAÇÃO (escolhe UMA forma):
---   1. Painel admin do Carsai LMS → Base de dados → «Reparar schema»
+--   1. Painel admin do Carsai Academy → Base de dados → «Reparar schema»
 --      (o botão reaplica o schema.sql completo, idempotente), OU
 --   2. SQL Editor do Supabase → colar e correr ESTE ficheiro.
 --

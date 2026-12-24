@@ -1,4 +1,4 @@
-// Carsai LMS — v2.104.0: VERIFICAÇÃO DE ATUALIZAÇÕES da APP (regra: «adicione
+// Carsai Academy — v2.104.0: VERIFICAÇÃO DE ATUALIZAÇÕES da APP (regra: «adicione
 // verificação de atualização e download direto de novas actualizações no app
 // (funcionalidades possíveis apenas no APP)»).
 // PT: A app (Capacitor/WebView) consulta esta rota nas Configurações → Sobre.
@@ -73,7 +73,7 @@ async function listReleases(client: SupabaseClient, max = 8): Promise<ReleaseInf
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
-        'User-Agent': 'CarsaiLMS-Versions',
+        'User-Agent': 'CarsaiAcademy-Versions',
         'X-GitHub-Api-Version': '2022-11-28',
       },
       cache: 'no-store',

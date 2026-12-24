@@ -1,7 +1,7 @@
 # 🤖 CarsaiBot — Análise de código automática (bilingue PT/EN)
-# PT: Bot próprio da Carsai LMS. Em PRs publica um relatório como comentário;
+# PT: Bot próprio da Carsai Academy. Em PRs publica um relatório como comentário;
 #     semanalmente em main publica no summary e abre issue se houver achados críticos.
-# EN: Carsai LMS own bot. On PRs it posts a report as a comment; weekly on main
+# EN: Carsai Academy own bot. On PRs it posts a report as a comment; weekly on main
 #     it writes the summary and opens an issue when critical findings exist.
 name: code-analysis
 

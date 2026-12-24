@@ -1,4 +1,4 @@
-// Carsai LMS — API do instalador / wizard de configuração
+// Carsai Academy — API do instalador / wizard de configuração
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@supabase/supabase-js'

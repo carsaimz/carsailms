@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // ─────────────────────────────────────────────────────────────────────────────
-// Carsai LMS — Bot do Discord (v2.38)
+// Carsai Academy — Bot do Discord (v2.38)
 // ─────────────────────────────────────────────────────────────────────────────
-// Liga o servidor do Discord da comunidade à plataforma Carsai LMS.
+// Liga o servidor do Discord da comunidade à plataforma Carsai Academy.
 // Responde a comandos com dados PÚBLICOS da API (sem credenciais de utilizadores).
 //
 // COMO CORRER (em qualquer computador/servidor com Node 18+):
@@ -49,7 +49,7 @@ const commands = {
   async ajuda(reply) {
     await reply({
       embeds: [{
-        title: '🤖 Carsai LMS — Comandos',
+        title: '🤖 Carsai Academy — Comandos',
         description: [
           `\`${PREFIX} stats\` — estatísticas da plataforma`,
           `\`${PREFIX} cursos [busca]\` — cursos publicados`,
@@ -68,7 +68,7 @@ const commands = {
     if (!s) return reply('⚠️ Não consegui falar com a plataforma agora. Tenta mais tarde.')
     await reply({
       embeds: [{
-        title: '📊 Carsai LMS — Estatísticas',
+        title: '📊 Carsai Academy — Estatísticas',
         color: 0xf97316,
         fields: [
           { name: 'Cursos publicados', value: fmtInt(s.published_courses), inline: true },

@@ -1,4 +1,4 @@
-// Carsai LMS — terminal Alpine real (proot) — plugin Capacitor local.
+// Carsai Academy — terminal Alpine real (proot) — plugin Capacitor local.
 // A plataforma Android é gerada de raiz em cada build (cap add android);
 // este módulo entra como dependência npm file: e o `cap sync` liga-o ao
 // projecto Gradle automaticamente (campo "capacitor" no package.json).

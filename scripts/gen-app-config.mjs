@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Carsai LMS — v2.115: gera public/app-config.json (configuração LOCAL da app)
+// Carsai Academy — v2.115: gera public/app-config.json (configuração LOCAL da app)
 // ═══════════════════════════════════════════════════════════════════════════
 // PT: Pedido do dono — «arquivo para algumas configurações locais… pelo menos
 //     Firebase e outros dados que podem ser processados localmente». Este

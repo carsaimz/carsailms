@@ -1,4 +1,4 @@
-// Carsai LMS — v2.15 Diagnóstico do chatbot (só admin)
+// Carsai Academy — v2.15 Diagnóstico do chatbot (só admin)
 // v2.166 (EJ): MULTI-PROVEDORES — testa CADA provedor configurado (todos em
 // lote, ou um por id para o botão «Testar» de cada linha). Cada tentativa mostra
 // latência e erro real; «working» só aparece quando um provedor respondeu.

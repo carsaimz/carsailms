@@ -1,4 +1,4 @@
-// Carsai LMS — v2.105: revelar/esconder ao rolar (pedido do produto:
+// Carsai Academy — v2.105: revelar/esconder ao rolar (pedido do produto:
 // «animações de texto aparecendo/desaparecendo, em direções diferentes,
 // ao dar scroll — no hero e em algumas páginas… desde que não deixe o site lento»)
 //

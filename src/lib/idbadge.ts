@@ -1,4 +1,4 @@
-// Carsai LMS — v2.144.0 (AY/AZ): número de MEMBRO (matrícula) — módulo NEUTRO
+// Carsai Academy — v2.144.0 (AY/AZ): número de MEMBRO (matrícula) — módulo NEUTRO
 // (sem React) para ser usado no cliente (crachás/carteirinha) E no servidor
 // (histórico escolar, rota /api/transcript/pdf).
 // EN: member badge number — dependency-free module shared by client (ID cards)

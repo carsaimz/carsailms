@@ -1,4 +1,4 @@
-// Carsai LMS — v2.102.0: RÓTULOS dos documentos (certificado/factura) por IDIOMA.
+// Carsai Academy — v2.102.0: RÓTULOS dos documentos (certificado/factura) por IDIOMA.
 // PT: requisito: «ao clicar em baixar, deve pedir idioma e retornar certificado
 //     traduzido, o mesmo vale para facturas». O PDF artesanal (WinAnsi/latin-1)
 //     cobre 6 idiomas com escrita latina — árabe exigiria shaping + fonte árabe
@@ -193,37 +193,37 @@ export const INVOICE_LABELS: Record<DocLang, InvoiceLabels> = {
     docTitle: 'FACTURA', paid: 'PAGO', client: 'CLIENTE', details: 'DETALHES',
     type: 'Tipo', method: 'Metodo', reference: 'Referencia',
     item: 'ITEM', value: 'VALOR', subtotal: 'Subtotal', total: 'TOTAL',
-    processedBy: 'Processado por Carsai LMS',
+    processedBy: 'Processado por Carsai Academy',
   },
   en: {
     docTitle: 'INVOICE', paid: 'PAID', client: 'CLIENT', details: 'DETAILS',
     type: 'Type', method: 'Method', reference: 'Reference',
     item: 'ITEM', value: 'AMOUNT', subtotal: 'Subtotal', total: 'TOTAL',
-    processedBy: 'Processed by Carsai LMS',
+    processedBy: 'Processed by Carsai Academy',
   },
   es: {
     docTitle: 'FACTURA', paid: 'PAGADO', client: 'CLIENTE', details: 'DETALLES',
     type: 'Tipo', method: 'Método', reference: 'Referencia',
     item: 'ARTÍCULO', value: 'IMPORTE', subtotal: 'Subtotal', total: 'TOTAL',
-    processedBy: 'Procesado por Carsai LMS',
+    processedBy: 'Procesado por Carsai Academy',
   },
   fr: {
     docTitle: 'FACTURE', paid: 'PAYÉ', client: 'CLIENT', details: 'DÉTAILS',
     type: 'Type', method: 'Méthode', reference: 'Référence',
     item: 'ARTICLE', value: 'MONTANT', subtotal: 'Sous-total', total: 'TOTAL',
-    processedBy: 'Traité par Carsai LMS',
+    processedBy: 'Traité par Carsai Academy',
   },
   de: {
     docTitle: 'RECHNUNG', paid: 'BEZAHLT', client: 'KUNDE', details: 'DETAILS',
     type: 'Art', method: 'Methode', reference: 'Referenz',
     item: 'POSITION', value: 'BETRAG', subtotal: 'Zwischensumme', total: 'GESAMT',
-    processedBy: 'Verarbeitet von Carsai LMS',
+    processedBy: 'Verarbeitet von Carsai Academy',
   },
   sw: {
     docTitle: 'ANKARA', paid: 'IMELIPWA', client: 'MLIPAJI', details: 'MAELEZO',
     type: 'Aina', method: 'Njia', reference: 'Rejea',
     item: 'KITU', value: 'KIASI', subtotal: 'Jumla ndogo', total: 'JUMLA',
-    processedBy: 'Imechakatwa na Carsai LMS',
+    processedBy: 'Imechakatwa na Carsai Academy',
   },
 }
 
@@ -265,7 +265,7 @@ export const TRANSCRIPT_LABELS: Record<DocLang, TranscriptLabels> = {
     completed: 'Concluido', inProgress: 'Em curso',
     summary: 'RESUMO', completedN: 'Cursos concluidos', inProgressN: 'Em curso', certsN: 'Certificados emitidos',
     noCourses: 'Sem inscricoes registadas ate a data.',
-    contOf: 'continuacao', docNote: 'Documento gerado automaticamente pela plataforma Carsai LMS. A autenticidade das notas pode ser confirmada pelos seriais dos certificados em /verify.',
+    contOf: 'continuacao', docNote: 'Documento gerado automaticamente pela plataforma Carsai Academy. A autenticidade das notas pode ser confirmada pelos seriais dos certificados em /verify.',
     qrHint: 'Perfil publico', page: 'Pagina',
   },
   en: {
@@ -275,7 +275,7 @@ export const TRANSCRIPT_LABELS: Record<DocLang, TranscriptLabels> = {
     completed: 'Completed', inProgress: 'In progress',
     summary: 'SUMMARY', completedN: 'Completed courses', inProgressN: 'In progress', certsN: 'Certificates issued',
     noCourses: 'No enrolments recorded to date.',
-    contOf: 'continued', docNote: 'Document generated automatically by the Carsai LMS platform. Grades can be confirmed through the certificate serials at /verify.',
+    contOf: 'continued', docNote: 'Document generated automatically by the Carsai Academy platform. Grades can be confirmed through the certificate serials at /verify.',
     qrHint: 'Public profile', page: 'Page',
   },
   es: {
@@ -285,7 +285,7 @@ export const TRANSCRIPT_LABELS: Record<DocLang, TranscriptLabels> = {
     completed: 'Completado', inProgress: 'En curso',
     summary: 'RESUMEN', completedN: 'Cursos completados', inProgressN: 'En curso', certsN: 'Certificados emitidos',
     noCourses: 'Sin inscripciones registradas hasta la fecha.',
-    contOf: 'continuación', docNote: 'Documento generado automáticamente por la plataforma Carsai LMS. Las notas pueden confirmarse mediante los seriales de los certificados en /verify.',
+    contOf: 'continuación', docNote: 'Documento generado automáticamente por la plataforma Carsai Academy. Las notas pueden confirmarse mediante los seriales de los certificados en /verify.',
     qrHint: 'Perfil público', page: 'Página',
   },
   fr: {
@@ -295,7 +295,7 @@ export const TRANSCRIPT_LABELS: Record<DocLang, TranscriptLabels> = {
     completed: 'Terminé', inProgress: 'En cours',
     summary: 'RÉSUMÉ', completedN: 'Cours terminés', inProgressN: 'En cours', certsN: 'Certificats émis',
     noCourses: 'Aucune inscription enregistrée à ce jour.',
-    contOf: 'suite', docNote: 'Document généré automatiquement par la plateforme Carsai LMS. Les notes peuvent être confirmées via les numéros de série des certificats sur /verify.',
+    contOf: 'suite', docNote: 'Document généré automatiquement par la plateforme Carsai Academy. Les notes peuvent être confirmées via les numéros de série des certificats sur /verify.',
     qrHint: 'Profil public', page: 'Page',
   },
   de: {
@@ -305,7 +305,7 @@ export const TRANSCRIPT_LABELS: Record<DocLang, TranscriptLabels> = {
     completed: 'Abgeschlossen', inProgress: 'Laufend',
     summary: 'ÜBERSICHT', completedN: 'Abgeschlossene Kurse', inProgressN: 'Laufend', certsN: 'Ausgestellte Zertifikate',
     noCourses: 'Keine Einschreibungen erfasst.',
-    contOf: 'Fortsetzung', docNote: 'Automatisch von der Plattform Carsai LMS erstellt. Noten können über die Zertifikatsserien auf /verify bestätigt werden.',
+    contOf: 'Fortsetzung', docNote: 'Automatisch von der Plattform Carsai Academy erstellt. Noten können über die Zertifikatsserien auf /verify bestätigt werden.',
     qrHint: 'Öffentliches Profil', page: 'Seite',
   },
   sw: {
@@ -315,7 +315,7 @@ export const TRANSCRIPT_LABELS: Record<DocLang, TranscriptLabels> = {
     completed: 'Imekamilika', inProgress: 'Inaendelea',
     summary: 'MUHTASARI', completedN: 'Kozi zilizokamilika', inProgressN: 'Inaendelea', certsN: 'Vyeti vilivyotolewa',
     noCourses: 'Hakuna usajili uliorekodiwa hadi sasa.',
-    contOf: 'endelezo', docNote: 'Hati imezalishwa kiotomatiki na jukwaa la Carsai LMS. Alama zinaweza kuthibitishwa kupitia namba za cheti kwenye /verify.',
+    contOf: 'endelezo', docNote: 'Hati imezalishwa kiotomatiki na jukwaa la Carsai Academy. Alama zinaweza kuthibitishwa kupitia namba za cheti kwenye /verify.',
     qrHint: 'Wasifu wa umma', page: 'Ukurasa',
   },
 }

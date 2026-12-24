@@ -1,4 +1,4 @@
-// Carsai LMS — Rate limiting: memória (janela deslizante) + RPC distribuído (v2.24).
+// Carsai Academy — Rate limiting: memória (janela deslizante) + RPC distribuído (v2.24).
 // Rotas sensíveis usam guardGlobal → RPC rate_limit_hit no Postgres (contadores
 // partilhados entre instâncias do Vercel). Sem banco/falha → fallback em memória.
 import { NextRequest, NextResponse } from 'next/server'

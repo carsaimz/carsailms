@@ -1,4 +1,4 @@
-// Carsai LMS — v2.158 (DJ): carregadores dos dicionários por idioma.
+// Carsai Academy — v2.158 (DJ): carregadores dos dicionários por idioma.
 // IMPORTANTE: só o I18nProvider (src/lib/i18n) importa este módulo — os
 // boundaries da raiz (error/not-found) NÃO o importam, senão o Next
 // pré-carregaria os 7 chunks de idiomas em todas as páginas.

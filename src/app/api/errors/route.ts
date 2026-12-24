@@ -1,4 +1,4 @@
-// Carsai LMS — v2.35: Relatórios de erro do cliente (monitorização auto-hospedada)
+// Carsai Academy — v2.35: Relatórios de erro do cliente (monitorização auto-hospedada)
 // POST /api/errors — grava erros de JS (window.onerror / unhandledrejection) na BD,
 //   com rate limit e truncagem defensiva. O cliente NUNCA insere directamente
 //   (RLS sem INSERT) — só esta API, via service role.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 🤖 Carsai LMS — v2.87.0: pós-patch da plataforma Android (Capacitor)
+ * 🤖 Carsai Academy — v2.87.0: pós-patch da plataforma Android (Capacitor)
  *
  * PT: corre DEPOIS de `npx cap add android` (a plataforma é criada de raiz em
  *     cada build de CI a partir do template do @capacitor/android) e aplica,
@@ -270,7 +270,7 @@ if (existsSync(gsSrc)) {
 // instalador do APK abre automaticamente.
 // Destino: Android 10+ → pasta Downloads pública (sem permissão); Android 6–9
 // → armazenamento privado da app (também sem permissão). v2.125: PDFs de
-// certificado ficam na SUBPASTA «Carsai LMS/Certificados» de Downloads. A abertura do
+// certificado ficam na SUBPASTA «Carsai Academy/Certificados» de Downloads. A abertura do
 // instalador usa o URI do DownloadManager com FLAG_GRANT_READ_URI_PERMISSION —
 // requer REQUEST_INSTALL_PACKAGES no manifest (injectado abaixo).
 const DL_MARKER = 'setDownloadListener'
@@ -341,7 +341,7 @@ public class MainActivity extends BridgeActivity {
             String name = carsaiFileName(contentDisposition, url);
             DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
             req.setTitle(name);
-            req.setDescription("Carsai LMS");
+            req.setDescription("Carsai Academy");
             req.setMimeType(mimeType != null && mimeType.length() > 0
                     ? mimeType : "application/vnd.android.package-archive");
             req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
@@ -351,14 +351,14 @@ public class MainActivity extends BridgeActivity {
                 if (cookie != null && cookie.length() > 0) req.addRequestHeader("Cookie", cookie);
             } catch (Exception ignored) {
             }
-            // v2.125: CERTIFICADOS ficam em Downloads/Carsai LMS/Certificados
-            // (pedido do dono: «pasta Downloads do sistema ou Carsai LMS/certificates»);
+            // v2.125: CERTIFICADOS ficam em Downloads/Carsai Academy/Certificados
+            // (pedido do dono: «pasta Downloads do sistema ou Carsai Academy/certificates»);
             // os restantes ficheiros (APK, anexos) continuam na raiz de Downloads.
             if (url.contains("/api/certificates/")) {
                 if (Build.VERSION.SDK_INT >= 29) {
-                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Carsai LMS/Certificados/" + name);
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Carsai Academy/Certificados/" + name);
                 } else {
-                    req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "Carsai LMS/Certificados/" + name);
+                    req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "Carsai Academy/Certificados/" + name);
                 }
             } else if (Build.VERSION.SDK_INT >= 29) {
                 req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
@@ -444,7 +444,7 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {
             }
         }
-        if (name == null || name.length() == 0) name = "CarsaiLMS.apk";
+        if (name == null || name.length() == 0) name = "CarsaiAcademy.apk";
         return name.replaceAll("[^A-Za-z0-9._-]", "_");
     }
 }

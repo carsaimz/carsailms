@@ -1,4 +1,4 @@
-// Carsai LMS — v2.35: Web Push (VAPID)
+// Carsai Academy — v2.35: Web Push (VAPID)
 // POST { action: 'generate_vapid' } — admin: gera par de chaves VAPID e grava nas
 //   configurações (push_vapid_public/push_vapid_private) — sem terminal, sem PC.
 // POST { action: 'status' }         — admin: indica se as chaves/FCM estão configuradas.

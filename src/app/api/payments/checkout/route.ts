@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: checkout automático (Stripe/PayPal/M-Pesa/e-Mola)
+// Carsai Academy — v2.18: checkout automático (Stripe/PayPal/M-Pesa/e-Mola)
 // POST { provider, kind: 'course'|'donation'|'premium'|'certificate', course_id?, plan?, donation?: {...}, phone?, amount?, email?, donor_name? }
 // Cria a linha pendente (payments|donations), chama o provedor e devolve
 // redirect (stripe/paypal) ou instrução (mpesa/emola push).
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       const paymentId = (ins.data as unknown as { id: string }).id
 
       const r = await createCheckout({
-        provider, amount, currency, description: `Carsai LMS — Assinatura Premium (${planLabel})`,
+        provider, amount, currency, description: `Carsai Academy — Assinatura Premium (${planLabel})`,
         kind: 'course', refId: paymentId, origin,
       }, { phone: String(body.phone || '') })
 
@@ -153,7 +153,7 @@ export async function POST(req: NextRequest) {
         }
         const amount = toProviderAmount(amountMzn)
         currency = inUsd ? status.currency : 'MZN'
-        description = `Carsai LMS — Certificado de trilha: ${path.title}`.slice(0, 120)
+        description = `Carsai Academy — Certificado de trilha: ${path.title}`.slice(0, 120)
         note = `Taxa de certificado de trilha — ${path.title.slice(0, 120)}`
 
         const ins = await db().from('payments').insert({
@@ -193,7 +193,7 @@ export async function POST(req: NextRequest) {
       const fee = !isNaN(feeMzn) && feeMzn > 0 ? feeMzn : 250
       amount = toProviderAmount(fee)
       currency = inUsd ? status.currency : 'MZN'
-      description = `Carsai LMS — Certificado: ${course.title}`.slice(0, 120)
+      description = `Carsai Academy — Certificado: ${course.title}`.slice(0, 120)
       note = `Taxa de certificado — ${course.title.slice(0, 120)}`
 
       const ins = await db().from('payments').insert({
@@ -254,7 +254,7 @@ export async function POST(req: NextRequest) {
       const paymentId = (ins.data as unknown as { id: string }).id
 
       const r = await createCheckout({
-        provider, amount, currency, description: `Carsai LMS — ${course.title}`,
+        provider, amount, currency, description: `Carsai Academy — ${course.title}`,
         kind: 'course', refId: paymentId, origin,
       }, { phone: String(body.phone || '') })
 
@@ -283,7 +283,7 @@ export async function POST(req: NextRequest) {
 
     const r = await createCheckout({
       provider, amount: inUsd ? toProviderAmount(donAmount) : donAmount, currency: donCurrency,
-      description: 'Carsai LMS — doação', kind, refId: donationId, origin,
+      description: 'Carsai Academy — doação', kind, refId: donationId, origin,
     }, { phone: String(body.phone || '') })
 
     if (!r.ok) {

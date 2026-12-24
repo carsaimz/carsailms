@@ -1,4 +1,4 @@
-# 💾 Backup e Restauro — Carsai LMS
+# 💾 Backup e Restauro — Carsai Academy
 
 > Runbook de operação para backups de dados da plataforma (v2.24+).
 

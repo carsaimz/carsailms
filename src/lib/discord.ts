@@ -1,4 +1,4 @@
-// Carsai LMS — v2.86: Integração com Discord (webhook + bot integrado no site + IA /chat)
+// Carsai Academy — v2.86: Integração com Discord (webhook + bot integrado no site + IA /chat)
 // O admin configura o webhook do canal Carsai (Admin → Definições → Discord) e
 // a plataforma espelha eventos importantes no servidor da comunidade.
 // v2.101: SÓ ANÚNCIOS PÚBLICOS chegam ao Discord (regra): courses · posts ·
@@ -94,14 +94,14 @@ export async function discordSend(cfg: DiscordCfg, embed: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        username: 'Carsai LMS',
+        username: 'Carsai Academy',
         embeds: [{
           title: embed.title.slice(0, 250),
           ...(embed.description ? { description: embed.description.slice(0, 2000) } : {}),
           ...(embed.url ? { url: embed.url } : {}),
           color: embed.color ?? 0xf97316,
           ...(embed.fields?.length ? { fields: embed.fields.slice(0, 10).map((f) => ({ name: f.name.slice(0, 250), value: f.value.slice(0, 1000), inline: f.inline ?? false })) } : {}),
-          footer: { text: 'Carsai LMS · carsailms.vercel.app' },
+          footer: { text: 'Carsai Academy · carsailms.vercel.app' },
           timestamp: new Date().toISOString(),
         }],
       }),
@@ -363,13 +363,13 @@ export function verifyDiscordSig(publicKeyHex: string, sigHex: string, timestamp
 /** Definição do comando /lms registado no Discord (subcomandos = tudo sob /lms). */
 export const LMS_COMMAND = {
   name: 'lms',
-  description: 'Carsai LMS — plataforma de ensino',
+  description: 'Carsai Academy — plataforma de ensino',
   description_localizations: {
-    'en-US': 'Carsai LMS — learning platform',
-    'es-ES': 'Carsai LMS — plataforma de aprendizaje',
+    'en-US': 'Carsai Academy — learning platform',
+    'es-ES': 'Carsai Academy — plataforma de aprendizaje',
   },
   options: [
-    { type: 1, name: 'ajuda', description: 'Lista os comandos do Carsai LMS' },
+    { type: 1, name: 'ajuda', description: 'Lista os comandos do Carsai Academy' },
     { type: 1, name: 'chat', description: 'Fala com o CarsaiBot (IA do site)', options: [{ type: 3, name: 'mensagem', description: 'A tua pergunta para a IA', required: true, max_length: 800 }] },
     { type: 1, name: 'stats', description: 'Estatísticas da plataforma' },
     { type: 1, name: 'cursos', description: 'Últimos cursos publicados', options: [{ type: 3, name: 'busca', description: 'Pesquisa por título ou formador', required: false, max_length: 60 }] },
@@ -385,7 +385,7 @@ export const LMS_COMMAND = {
 /** v2.86: atalho directo — /chat chama o MESMO CarsaiBot do widget do site. */
 export const CHAT_COMMAND = {
   name: 'chat',
-  description: 'CarsaiBot — assistente IA do Carsai LMS',
+  description: 'CarsaiBot — assistente IA do Carsai Academy',
   options: [
     { type: 3, name: 'mensagem', description: 'A tua pergunta (cursos, plataforma, câmbio, tempo, …)', required: true, max_length: 800 },
   ],
@@ -434,7 +434,7 @@ export async function runLmsCommand(
       case 'ajuda':
       default:
         return {
-          title: '🤖 Carsai LMS — Comandos',
+          title: '🤖 Carsai Academy — Comandos',
           description: [
             '`/chat mensagem` — falar com o CarsaiBot (IA)',
             '`/lms stats` — estatísticas da plataforma',
@@ -459,7 +459,7 @@ export async function runLmsCommand(
           client.from('enrollments').select('id', { count: 'exact', head: true }),
         ])
         return {
-          title: '📊 Carsai LMS — Estatísticas',
+          title: '📊 Carsai Academy — Estatísticas',
           color: orange,
           fields: [
             { name: 'Cursos publicados', value: fmtInt(courses.count), inline: true },
@@ -587,7 +587,7 @@ export async function runLmsCommand(
           }
         } catch { /* sem contactos configurados */ }
         return {
-          title: '🛟 Apoio — Carsai LMS',
+          title: '🛟 Apoio — Carsai Academy',
           description: [
             contact || `✉️ ${base}/contact`,
             site.invite ? `💬 Comunidade: ${site.invite}` : '',

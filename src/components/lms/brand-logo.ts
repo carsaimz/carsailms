@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.149.0 (BO): LOGÓTIPO DA MARCA para os crachás e prévias.
+// Carsai Academy — v2.149.0 (BO): LOGÓTIPO DA MARCA para os crachás e prévias.
 // PT: as prévias «em grande» e os crachás da PLATAFORMA (admin, carteirinha)
 //     ficavam sem logótipo porque só olhavam para settings.logo_base64 — que
 //     só existe quando o admin CARREGA um logótipo próprio. O logótipo de

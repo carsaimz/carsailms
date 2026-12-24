@@ -1,8 +1,8 @@
 -- ============================================================
--- Carsai LMS — Migração de CURSOS e AULAS (site antigo → Supabase)
+-- Carsai Academy — Migração de CURSOS e AULAS (site antigo → Supabase)
 -- ============================================================
 -- Origem : dump phpMyAdmin do LMS PHP+MySQL (if0_38218178_carsaimz)
--- Destino: estrutura actual do Carsai LMS (supabase/schema.sql v2.22)
+-- Destino: estrutura actual do Carsai Academy (supabase/schema.sql v2.22)
 -- Data   : 2026-09-21
 --
 -- O que este script faz:
@@ -43,7 +43,7 @@
 do $mig_guard$
 begin
   if not exists (select 1 from public.profiles limit 1) then
-    raise exception 'MIGRACAO: nao existe nenhum perfil em public.profiles. Cria primeiro a conta de administrador (wizard/instalador do Carsai LMS) e volta a executar este script.';
+    raise exception 'MIGRACAO: nao existe nenhum perfil em public.profiles. Cria primeiro a conta de administrador (wizard/instalador do Carsai Academy) e volta a executar este script.';
   end if;
 end
 $mig_guard$;

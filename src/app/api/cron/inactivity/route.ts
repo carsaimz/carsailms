@@ -1,4 +1,4 @@
-// Carsai LMS — v2.167 (EK): E-MAILS DE INATIVIDADE «7 EM 7 DIAS» (cron diário)
+// Carsai Academy — v2.167 (EK): E-MAILS DE INATIVIDADE «7 EM 7 DIAS» (cron diário)
 // Enquanto a conta não entra, recebe um e-mail de reengajamento A CADA 7 DIAS
 // (no 7.º, 14.º, 21.º … até 90 dias — depois a cadência pára). No idioma de
 // cada utilizador (preferences.language); o assunto/corpo mostram os dias.
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
   for (const r of ((srows || []) as { key: string; value: unknown }[])) smap.set(r.key, r.value)
   const enabled = smap.get('inactivity_enabled') === true || smap.get('inactivity_enabled') === 'true'
   if (!enabled) return NextResponse.json({ ok: true, status: 'disabled', sent: 0 })
-  const siteName = String(smap.get('site_name') || 'Carsai LMS')
+  const siteName = String(smap.get('site_name') || 'Carsai Academy')
 
   const smtp = await getSmtpConfig()
   if (!isSmtpConfigured(smtp)) return NextResponse.json({ ok: true, status: 'smtp_not_configured', sent: 0 })

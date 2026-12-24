@@ -1,4 +1,4 @@
-// Carsai LMS — v2.31: Verificação KYC · Instituições · Comissões
+// Carsai Academy — v2.31: Verificação KYC · Instituições · Comissões
 //  · InstructorVerification (/instructor/verification): submeter BI/certificado/diploma
 //  · VerificationsAdmin (/admin/verifications): rever submissões → profiles.verified
 //  · InstructorInstitution (/instructor/institution): criar/entrar/gerir instituição

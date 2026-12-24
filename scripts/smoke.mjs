@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Carsai LMS — Smoke tests de produção (v2.24)
+// Carsai Academy — Smoke tests de produção (v2.24)
 // Verifica, contra o ambiente de produção, os fluxos críticos que não criam dados:
 //   1. Homepage com o rodapé a mostrar a versão actual do package.json (com retries — deploy pode demorar)
 //   2. Páginas públicas essenciais com HTTP 200 (/courses, /auth, /premium)

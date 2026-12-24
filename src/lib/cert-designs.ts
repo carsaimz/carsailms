@@ -1,4 +1,4 @@
-// Carsai LMS — v2.143.0 (AW): DESSENHOS (molduras) do certificado num módulo
+// Carsai Academy — v2.143.0 (AW): DESSENHOS (molduras) do certificado num módulo
 // PRÓPRIO, sem NENHUMA dependência — igual ao padrão do cert-motifs.ts.
 // PT: o admin escolhe NA PLATAFORMA (site_settings.certificate_design) qual a
 //     moldura que todos os certificados usam (PDF do navegador e do servidor).

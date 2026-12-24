@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.91: Fórum da comunidade (público)
+// Carsai Academy — v2.91: Fórum da comunidade (público)
 // Lista de tópicos por categoria + detalhe com respostas. Leitura livre
 // (convidados incluídos); publicar/responder exige sessão; moderar é do
 // admin (fixar, bloquear, ocultar, apagar) e o autor pode apagar o próprio

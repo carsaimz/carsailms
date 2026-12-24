@@ -1,4 +1,4 @@
-# Firebase — Step-by-step guide (Carsai LMS)
+# Firebase — Step-by-step guide (Carsai Academy)
 
 > Versão PT: [docs/FIREBASE-GUIA.md](FIREBASE-GUIA.md)
 
@@ -19,7 +19,7 @@ redeploy so the variables take effect).
 ## Step 1 — Create the project
 
 1. Open <https://console.firebase.google.com> and click **Add project**.
-2. Name it (e.g. `Carsai LMS`) and follow the wizard (Analytics may stay on).
+2. Name it (e.g. `Carsai Academy`) and follow the wizard (Analytics may stay on).
 3. On the project page, click the **`</>`** icon (Web) to register a
    **Web App** — nickname `carsailms` and register.
 
@@ -27,7 +27,7 @@ redeploy so the variables take effect).
 
 Firebase shows a `firebaseConfig` block with these values:
 
-| Firebase key | Environment variable in Carsai LMS |
+| Firebase key | Environment variable in Carsai Academy |
 |--------------|-------------------------------------|
 | `apiKey` | `NEXT_PUBLIC_FIREBASE_API_KEY` |
 | `projectId` | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` |

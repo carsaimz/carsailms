@@ -1,4 +1,4 @@
-# Contributing — Carsai LMS
+# Contributing — Carsai Academy
 
 > 🇵🇹 Português abaixo · [Português abaixo](#português)
 

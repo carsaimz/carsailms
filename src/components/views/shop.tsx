@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: Loja (tags, molduras de avatar, VIP) — comprada com pontos
+// Carsai Academy — v2.18: Loja (tags, molduras de avatar, VIP) — comprada com pontos
 // v2.29: abas por tipo com itens únicos + filtros (pesquisa, categoria, raridade,
 // animados, possuídos, compráveis) e ordenação. ShopAdmin ganhou categoria.
 // ShopPage (/student/shop): saldo, catálogo em abas, comprar, equipar/desequipar

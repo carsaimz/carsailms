@@ -1,4 +1,4 @@
-// Carsai LMS — v2.166 (EJ): catálogo de provedores de IA do chatbot.
+// Carsai Academy — v2.166 (EJ): catálogo de provedores de IA do chatbot.
 // Módulo PURO (sem importações de servidor) — usado pelo admin (cliente) e
 // pelo ai-provider (servidor). Cada provedor traz endpoint e modelo POR
 // OMISSÃO, ambos editáveis por entrada na lista de provedores da BD.

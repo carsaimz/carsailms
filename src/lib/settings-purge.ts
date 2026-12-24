@@ -1,4 +1,4 @@
-// Carsai LMS — v2.116.2: purga RESILIENTE das partes base64 legado (app_*_part_*)
+// Carsai Academy — v2.116.2: purga RESILIENTE das partes base64 legado (app_*_part_*)
 // ═══════════════════════════════════════════════════════════════════════════
 // PT: A purga v2.116.1 tentava UM DELETE de ~480 MB — o Supabase (pooler
 //     partilhado) cancela statements longos (statement_timeout ~8 s) e a

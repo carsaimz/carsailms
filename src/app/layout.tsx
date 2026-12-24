@@ -61,10 +61,10 @@ window.ResizeObserver=RO})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://carsailms.vercel.app"),
-  title: "Carsai LMS — Aprende hoje, lidera amanhã",
+  title: "Carsai Academy — Aprende hoje, lidera amanhã",
   description:
     "A escola digital da Carsai Mozambique: formação online com certificado para Moçambique, a comunidade PALOP e o mundo — no navegador e na aplicação Android.",
-  keywords: ["Carsai", "LMS", "cursos online", "Moçambique", "PALOP", "formação", "educação digital"],
+  keywords: ["Carsai", "Academy", "cursos online", "Moçambique", "PALOP", "formação", "educação digital"],
   authors: [{ name: "Carsai Mozambique" }],
   manifest: "/manifest.json",
   icons: {
@@ -72,15 +72,15 @@ export const metadata: Metadata = {
     apple: "/apple-touch-icon.png",
   },
   openGraph: {
-    title: "Carsai LMS",
+    title: "Carsai Academy",
     description: "A escola digital da Carsai Mozambique — de Moçambique para a comunidade PALOP e o mundo",
-    siteName: "Carsai LMS",
+    siteName: "Carsai Academy",
     type: "website",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Carsai LMS" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Carsai Academy" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Carsai LMS",
+    title: "Carsai Academy",
     description: "A escola digital da Carsai Mozambique — de Moçambique para a comunidade PALOP e o mundo",
     images: ["/og.png"],
   },
@@ -123,7 +123,7 @@ const jsonLdOrg = {
 const jsonLdSite = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: 'Carsai LMS',
+  name: 'Carsai Academy',
   url: 'https://carsailms.vercel.app',
   potentialAction: {
     '@type': 'SearchAction',

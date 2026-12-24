@@ -1,4 +1,4 @@
-// Carsai LMS — v2.173 (EQ): ANÚNCIO DE NOVIDADES DO PRODUTO (manual/one-off).
+// Carsai Academy — v2.173 (EQ): ANÚNCIO DE NOVIDADES DO PRODUTO (manual/one-off).
 // v2.175 (ES): os anúncios AUTOMÁTICOS foram desligados (pedido do produto:
 // «não precisa lançar anúncios sempre, eu mesmo faço isso no blog») — o cron
 // diário (vercel.json) e o workflow «announce» foram removidos; esta rota
@@ -32,7 +32,7 @@ const LINK_PATH = '/lab'
 const POST_TITLE = 'Novidade: terminal Alpine REAL na app + Laboratório de prática'
 const POST_EXCERPT = 'O Laboratório ganhou um terminal Alpine Linux REAL dentro da app Android (proot, sem root, instalação opcional num toque) — ao lado do editor CodeMirror, do terminal simulado e das ferramentas. E a plataforma continua com o novo visual institucional.'
 const POST_HTML = `<h2>Terminal Alpine Linux REAL — dentro da app</h2>
-<p>Quem usa a <strong>aplicação Android do Carsai LMS</strong> já pode instalar um <strong>terminal Alpine Linux verdadeiro</strong> no Laboratório, com um toque: a app descarrega e prepara o sistema (≈4 MB) e abre um terminal real por <strong>proot</strong> — a mesma arquitectura do XCoder, sem root e isolada na área privada da app.</p>
+<p>Quem usa a <strong>aplicação Android do Carsai Academy</strong> já pode instalar um <strong>terminal Alpine Linux verdadeiro</strong> no Laboratório, com um toque: a app descarrega e prepara o sistema (≈4 MB) e abre um terminal real por <strong>proot</strong> — a mesma arquitectura do XCoder, sem root e isolada na área privada da app.</p>
 <ul>
 <li><strong>Comandos verdadeiros</strong> — apk, gcc, python, node, grep, sed…: instala pacotes de verdade com <code>apk add</code> e pratica exactamente o que vais usar no mundo real;</li>
 <li><strong>Instalação opcional</strong> — o modo simulado continua disponível para todos (também no navegador); o terminal real é uma escolha, não um requisito;</li>
@@ -156,7 +156,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       else {
         const rows = (people || []) as { id: string; email: string; full_name?: string; status?: string; preferences?: unknown }[]
         const siteRow = await client.from('site_settings').select('value').eq('key', 'site_name').maybeSingle()
-        const site = String((siteRow.data as { value?: unknown } | null)?.value ?? '') || 'Carsai LMS'
+        const site = String((siteRow.data as { value?: unknown } | null)?.value ?? '') || 'Carsai Academy'
         const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
         const smtpCfg = cfg as SmtpConfig
         let sent = 0, failed = 0, skipped = 0

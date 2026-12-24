@@ -1,4 +1,4 @@
-// Carsai LMS — v2.94.0: deep links «carsailms://» — abrir a app directamente
+// Carsai Academy — v2.94.0: deep links «carsailms://» — abrir a app directamente
 // numa rota interna (Requisito: «links que comecem com carsailms»).
 //
 // PT: O APK (Capacitor) recebe o intent-filter pelo cap-android-patch.mjs e o

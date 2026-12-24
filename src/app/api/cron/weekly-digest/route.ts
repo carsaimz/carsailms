@@ -1,4 +1,4 @@
-// Carsai LMS — v2.51 (Lote T-5): digest semanal do estudante
+// Carsai Academy — v2.51 (Lote T-5): digest semanal do estudante
 // v2.53 (Lote V-1): digest semanal do FORMADOR — inscrições novas, dúvidas
 // sem resposta e avaliações 👍/👎 da semana nos cursos dele. Mesma
 // infra-estrutura (cron + botão manual no admin): notificação interna com
@@ -256,9 +256,9 @@ export async function POST(req: NextRequest) {
           'O teu resumo semanal',
           `<p>Olá ${p.full_name || ''},</p><p>Aqui vai o que te espera nos próximos dias:</p><ul>${items.slice(0, 12).map((i) => `<li>${i}</li>`).join('')}</ul><p><a href="${base}/student/dashboard">Continuar a aprender →</a></p>`,
           smtp!,
-          'Carsai LMS',
+          'Carsai Academy',
         )
-        const r = await sendMail({ to: p.email, subject: 'Carsai LMS — o teu resumo semanal', html })
+        const r = await sendMail({ to: p.email, subject: 'Carsai Academy — o teu resumo semanal', html })
         if (r.ok) emailed++; else emailsFailed++
       } catch { emailsFailed++ }
     }
@@ -321,9 +321,9 @@ export async function POST(req: NextRequest) {
           'O teu resumo de formador',
           `<p>Olá ${p.full_name || ''},</p><p>Estado da tua semana nos cursos:</p><ul>${items.slice(0, 12).map((i) => `<li>${i}</li>`).join('')}</ul><p><a href="${base}/instructor/dashboard">Abrir painel do formador →</a></p>`,
           smtp!,
-          'Carsai LMS',
+          'Carsai Academy',
         )
-        const r = await sendMail({ to: p.email, subject: 'Carsai LMS — resumo semanal do formador', html })
+        const r = await sendMail({ to: p.email, subject: 'Carsai Academy — resumo semanal do formador', html })
         if (r.ok) instrEmailed++; else instrFailed++
       } catch { instrFailed++ }
     }
@@ -353,8 +353,8 @@ export async function POST(req: NextRequest) {
         </div>
         <p style="margin:0 0 14px 0;"><strong>Top estudante:</strong> ${esc(s.topLine.replace(/\*\*/g, ''))}</p>
         <p style="margin:0;"><a href="${process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'}/admin" style="color:#b91c1c;">Abrir o painel admin →</a></p>
-      `, smtpCfg!, 'Carsai LMS')
-      await sendMail({ to: smtpCfg!.supportEmail, subject: `Carsai LMS — resumo semanal (${weekKey})`, html })
+      `, smtpCfg!, 'Carsai Academy')
+      await sendMail({ to: smtpCfg!.supportEmail, subject: `Carsai Academy — resumo semanal (${weekKey})`, html })
     }
   } catch { /* o resumo por e-mail nunca bloqueia o cron */ }
 

@@ -1,7 +1,7 @@
-// Carsai LMS — v2.103.0: SECÇÃO DE ASSINATURAS dos documentos (fixa por baixo,
+// Carsai Academy — v2.103.0: SECÇÃO DE ASSINATURAS dos documentos (fixa por baixo,
 // única — Requisito: «a secção de assinaturas deve ser fixa por baixo
 // (única, sem junção de mais nada, apenas secção de assinaturas)»).
-// PT: ORDEM dregra — Formador > Carsai Mozambique > Carsai LMS. Nomes com
+// PT: ORDEM dregra — Formador > Carsai Mozambique > Carsai Academy. Nomes com
 // aspecto manuscrito (Dancing Script via .font-signature); sem membro adequado
 // na equipa, o CEO «Carimo S. Mpinda» assina a plataforma como «Diretor Geral».
 // CARIMBOS OFICIAIS nos assets (regra: «guardar nos assets, assim como logo»):
@@ -94,7 +94,7 @@ export function CertSignatures({ instructor, signatory }: { instructor?: string 
             <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">Diretor Geral · Carsai Mozambique</p>
           </div>
         </div>
-        {/* 3. CARSAI LMS (plataforma) — membro da direcão ou CEO + carimbo OFICIAL */}
+        {/* 3. CARSAI ACADEMY (plataforma) — membro da direcão ou CEO + carimbo OFICIAL */}
         <div className="relative text-center min-w-40">
           <img
             src="/brand/stamp-lms.png" alt="" aria-hidden
@@ -104,7 +104,7 @@ export function CertSignatures({ instructor, signatory }: { instructor?: string 
             {dirName}
           </p>
           <div className="border-t border-[#431407]/40 mt-1 pt-1">
-            <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{dirRole} · Carsai LMS</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#78350f]/70">{dirRole} · Carsai Academy</p>
           </div>
         </div>
       </div>

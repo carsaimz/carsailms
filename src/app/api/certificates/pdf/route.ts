@@ -1,4 +1,4 @@
-// Carsai LMS — v2.125.0: DOWNLOAD DIRECTO do PDF do certificado (GET público)
+// Carsai Academy — v2.125.0: DOWNLOAD DIRECTO do PDF do certificado (GET público)
 //
 // PT: Na app ANDROID o WebView ignora downloads de data:/blob: URLs (o gerador
 //     corria no navegador e devolvia uma data-URL — o clique na âncora não
@@ -6,7 +6,7 @@
 //     src/lib/certificate-pdf.ts) como resposta «attachment» sobre HTTPS:
 //       · Android (shell ≥ 2.124.0): o DownloadListener NATIVO da MainActivity
 //         entrega ao DownloadManager → progresso nas notificações e ficheiro
-//         na pasta Downloads/Carsai LMS/Certificados (patch v2.125);
+//         na pasta Downloads/Carsai Academy/Certificados (patch v2.125);
 //       · Desktop (Electron): will-download guarda em ~/Downloads;
 //       · shells antigas (≤ 2.123.0): o cliente abre este URL no BROWSER do
 //         sistema (Chrome descarrega com progresso);

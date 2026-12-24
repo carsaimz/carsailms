@@ -1,4 +1,4 @@
-// Carsai LMS — Raiz da aplicação (router History API + layouts)
+// Carsai Academy — Raiz da aplicação (router History API + layouts)
 // v2.158 (DB): CODE-SPLITTING por área — o app-root importava TODAS as vistas
 // (admin 5.7k linhas, student, instructor, organização, parceiro, …) num único
 // grafo eager: o telemóvel descarregava ~29k linhas de vistas antes de pintar
@@ -597,11 +597,11 @@ function useOAuthCallback() {
           if (!alive0) return
           if (j.session) {
             try { window.localStorage.setItem('carsai:app-oauth-session', j.session) } catch { /* ignore */ }
-            document.title = 'Carsai LMS — sessão entregue à app ✓'
+            document.title = 'Carsai Academy — sessão entregue à app ✓'
           } else {
-            document.title = 'Carsai LMS — falha ao entregar a sessão'
+            document.title = 'Carsai Academy — falha ao entregar a sessão'
           }
-        } catch { document.title = 'Carsai LMS — falha ao entregar a sessão' }
+        } catch { document.title = 'Carsai Academy — falha ao entregar a sessão' }
       })()
       return () => { alive0 = false }
     }

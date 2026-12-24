@@ -1,4 +1,4 @@
-// Carsai LMS — v2.68 (W-3): FAQ completo e PESQUISÁVEL (/faq)
+// Carsai Academy — v2.68 (W-3): FAQ completo e PESQUISÁVEL (/faq)
 // 21 perguntas × 7 categorias (conta, cursos, pagamentos, certificados,
 // comunidade, parceiros, técnica) × 8 idiomas — conteúdo em faq-data.ts.
 // Pesquisa cliente (diacríticos ignorados) + filtros por categoria +

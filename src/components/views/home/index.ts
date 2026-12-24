@@ -1,4 +1,4 @@
-// Carsai LMS — Barrel da landing page modular (v3.1.0)
+// Carsai Academy — Barrel da landing page modular (v3.1.0)
 export { HomePage } from './home-page'
 export { SponsorsStrip } from './sponsors-strip'
 export { HeroSection } from './hero-section'

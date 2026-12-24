@@ -1,4 +1,4 @@
-// Carsai LMS — v2.27: modo app (Cordova/Electron) — UI completa embutida
+// Carsai Academy — v2.27: modo app (Cordova/Electron) — UI completa embutida
 // PT: A app nativa carrega a UI inteira localmente (export estático) e fala
 //     com a API de produção em HTTPS, autenticando por header Bearer (a
 //     sessão assinada viaja no header em vez do cookie httpOnly, porque o

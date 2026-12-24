@@ -1,4 +1,4 @@
-// Carsai LMS — v2.51 (Lote T-4): lembretes do calendário do estudante
+// Carsai Academy — v2.51 (Lote T-4): lembretes do calendário do estudante
 // Cria, de forma IDEMPOTENTE, notificações internas + push para:
 //  • aulas ao vivo (lessons.lesson_type='live') e prazos de trabalhos
 //    (assignments.due_date) dos cursos em que o utilizador está inscrito;

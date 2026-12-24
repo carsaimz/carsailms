@@ -1,4 +1,4 @@
-// Carsai LMS — v2.153 (BV): 404 GLOBAL — página «não encontrado» ao nível da raiz
+// Carsai Academy — v2.153 (BV): 404 GLOBAL — página «não encontrado» ao nível da raiz
 // (padrão oficial do App Router de Next.js: not-found.tsx apanha rotas sem
 // correspondência e notFound()). Vive FORA do AppRoot (sem I18nProvider), por
 // isso lê o idioma directamente de localStorage (carsai_lang) sobre DICTS —

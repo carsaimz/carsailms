@@ -1,4 +1,4 @@
-// Carsai LMS — v2.138 (AH): EXPORTAR OS MEUS DADOS (self-service)
+// Carsai Academy — v2.138 (AH): EXPORTAR OS MEUS DADOS (self-service)
 // Devolve um JSON com TODOS os dados que a plataforma guarda sobre o
 // utilizador autenticado — perfil, aprendizagem, testes, certificados,
 // pagamentos, pontos, contribuições (posts/fórum/comentários), notificações
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
 
   const bundle = {
     exported_at: new Date().toISOString(),
-    app: 'Carsai LMS',
+    app: 'Carsai Academy',
     format: 'carsailms-data-export/1',
     profile: safeProfile,
     learning: {

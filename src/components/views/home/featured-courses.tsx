@@ -1,4 +1,4 @@
-// Carsai LMS — Cursos em Destaque (v3.1.0)
+// Carsai Academy — Cursos em Destaque (v3.1.0)
 'use client'
 import React from 'react'
 import { ArrowRight } from 'lucide-react'

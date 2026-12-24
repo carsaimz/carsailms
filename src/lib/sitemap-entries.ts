@@ -1,4 +1,4 @@
-// Carsai LMS — v2.134: construtor de entradas do sitemap (partilhado pela rota
+// Carsai Academy — v2.134: construtor de entradas do sitemap (partilhado pela rota
 // /sitemap.xml). Extraído de src/app/sitemap.ts para a rota poder emitir XML
 // com folha de estilo (leitura organizada no navegador) sem perder nenhuma URL.
 import type { MetadataRoute } from 'next'

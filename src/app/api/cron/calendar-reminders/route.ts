@@ -1,4 +1,4 @@
-// Carsai LMS — v2.51 (Lote T-4): cron dos lembretes do calendário
+// Carsai Academy — v2.51 (Lote T-4): cron dos lembretes do calendário
 // Vercel Cron (horário) + chamada manual do admin. Para cada estudante
 // inscrito em cursos com aula ao vivo ou prazo de trabalho nas próximas
 // 24 h, garante as notificações "Hoje" / "Falta 1 hora" (idempotente —

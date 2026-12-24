@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.144.0 (BA): PRÉ-VISUALIZAÇÃO «EM GRANDE» dos desenhos.
+// Carsai Academy — v2.144.0 (BA): PRÉ-VISUALIZAÇÃO «EM GRANDE» dos desenhos.
 // PT: nas Configurações (admin), o olho ao lado de cada miniatura abre o
 //     modelo EM TAMANHO REAL antes de o escolher:
 //       · certificado — o PDF REAL gerado no navegador (buildCertificatePdfUrl
@@ -20,7 +20,7 @@ import { useBrandLogo } from '@/components/lms/brand-logo'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-const SAMPLE_INST: BadgeInstitution = { id: 'preview', name: 'Carsai LMS', website: 'carsailms.vercel.app' }
+const SAMPLE_INST: BadgeInstitution = { id: 'preview', name: 'Carsai Academy', website: 'carsailms.vercel.app' }
 // v2.148 (BL): amostra COM troca de função — a pílula do cargo muda de
 // cor (estudante azul, formador teal, equipa do projecto violeta).
 // v2.149 (BM): a AMOSTRA também mostra a diferença de CONTEÚDO — o estudante

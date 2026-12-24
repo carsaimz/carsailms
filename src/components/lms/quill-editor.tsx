@@ -1,4 +1,4 @@
-// Carsai LMS — Editor de texto enriquecido baseado em Quill 2 (v2.15)
+// Carsai Academy — Editor de texto enriquecido baseado em Quill 2 (v2.15)
 // Substitui o antigo RichEditor (document.execCommand, depreciado nos browsers).
 //
 // Variantes de toolbar:

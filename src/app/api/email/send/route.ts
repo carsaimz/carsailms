@@ -1,4 +1,4 @@
-// Carsai LMS — Envio de e-mails (admin): mensagens manuais para utilizadores seleccionados + teste SMTP
+// Carsai Academy — Envio de e-mails (admin): mensagens manuais para utilizadores seleccionados + teste SMTP
 // POST { mode: 'send', to: { type: 'all' | 'role' | 'list', value? }, subject, html }
 // POST { mode: 'test' }  — envia e-mail de teste para o e-mail do próprio admin (ou body.to)
 import { NextRequest, NextResponse } from 'next/server'

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: aprovação automática de pagamentos (server-side)
+// Carsai Academy — v2.18: aprovação automática de pagamentos (server-side)
 // Partilhado entre /api/payments/confirm e /api/payments/webhook/[provider].
 // v2.23: pagamentos com prem_plan activam a assinatura Premium.
 // v2.26: Premium já não desbloqueia todos os cursos — cria um prem_grant com

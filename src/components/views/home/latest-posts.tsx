@@ -1,4 +1,4 @@
-// Carsai LMS — Últimos Posts do Blog (v3.1.0, acessível por teclado + 3D tilt)
+// Carsai Academy — Últimos Posts do Blog (v3.1.0, acessível por teclado + 3D tilt)
 'use client'
 import React from 'react'
 import { ArrowRight } from 'lucide-react'

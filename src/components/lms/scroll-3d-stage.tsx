@@ -1,4 +1,4 @@
-// Carsai LMS — Motor 3D Minimalista Orientado ao Scroll (v3.1.0)
+// Carsai Academy — Motor 3D Minimalista Orientado ao Scroll (v3.1.0)
 //
 // Performance (60fps GPU-only):
 // • Zero WebGL/Three.js, zero re-renders React ao fazer scroll

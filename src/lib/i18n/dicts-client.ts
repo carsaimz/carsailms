@@ -1,4 +1,4 @@
-// Carsai LMS — v2.158 (DJ): registo de dicionários do CLIENTE — módulo LEVE
+// Carsai Academy — v2.158 (DJ): registo de dicionários do CLIENTE — módulo LEVE
 // e SEM import() dinâmico (de propósito!). O error.tsx e o not-found.tsx
 // (boundaries da raiz, montados em TODAS as páginas) importam daqui: se
 // referenciassem os chunks dos idiomas, o Next passaria a pré-carregar os

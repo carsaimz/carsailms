@@ -1,4 +1,4 @@
-// Carsai LMS — v2.80.0: fontes PERSONALIZADAS do utilizador.
+// Carsai Academy — v2.80.0: fontes PERSONALIZADAS do utilizador.
 // Port das lógicas do gestor de fontes do carsaimz/xcoder (pedido do produto:
 // "pegasse fontes e seu layout de seleção, incluindo lógicas") adaptadas à web:
 //   xcoder: ficheiro .ttf/.otf/.woff → DATA_STORAGE/fonts + internalUri + CSS

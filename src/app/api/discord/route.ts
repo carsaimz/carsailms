@@ -1,4 +1,4 @@
-// Carsai LMS — v2.38: teste do webhook do Discord (admin)
+// Carsai Academy — v2.38: teste do webhook do Discord (admin)
 // POST { action: 'test', webhook? } — envia mensagem de teste no webhook configurado
 // (ou no passado no corpo, ainda não guardado). Nunca expõe o webhook guardado.
 import { NextRequest, NextResponse } from 'next/server'
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ok = await discordSend({ ...cfg, webhook }, {
-    title: '✅ Teste de integração — Carsai LMS',
+    title: '✅ Teste de integração — Carsai Academy',
     description: 'Se vês esta mensagem no canal, a ligação entre a plataforma e o Discord está a funcionar.',
     color: 0x22c55e,
   })

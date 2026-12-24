@@ -1,4 +1,4 @@
-# 📱 Carsai LMS — Build Android com **Capacitor** (100% GitHub Actions — sem PC / no PC needed)
+# 📱 Carsai Academy — Build Android com **Capacitor** (100% GitHub Actions — sem PC / no PC needed)
 # PT: v2.87.0 migrou de Cordova para Capacitor (o sucessor oficial, mantido pela
 #     Ionic). A app REAL (UI completa embutida + dados da API de produção com
 #     sessão Bearer) é servida pelo servidor local do Capacitor na RAIZ de
@@ -200,7 +200,7 @@ jobs:
           # v2.115 (dono: «mudamos debug para beta») — o RENOME passa a acontecer
           # AQUI, antes do attach: a GitHub Release também mostra -beta.apk
           # (antes só a plataforma via o nome beta; a release ficava «-debug»)
-          mv android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-beta.apk"
+          mv android/app/build/outputs/apk/debug/app-debug.apk "output/CarsaiAcademy-v${{ steps.vars.outputs.version }}-beta.apk"
 
       - name: 🔨 Build APK Release + AAB assinados / signed (Capacitor/Gradle)
         if: steps.keystore.outputs.available == 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
@@ -222,9 +222,9 @@ jobs:
             echo "::error::Culprito habitual: signingConfig ausente (CARSAI_SIGNING≠1 no patch) ou keystore/props inválidos. NÃO publicar APK unsigned."
             exit 1
           fi
-          cp "$APK" "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk"
+          cp "$APK" "output/CarsaiAcademy-v${{ steps.vars.outputs.version }}-release.apk"
           AAB=android/app/build/outputs/bundle/release/app-release.aab
-          [ -f "$AAB" ] && cp "$AAB" "output/CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab" || echo "::warning::AAB ausente — segue só o APK"
+          [ -f "$AAB" ] && cp "$AAB" "output/CarsaiAcademy-v${{ steps.vars.outputs.version }}-release.aab" || echo "::warning::AAB ausente — segue só o APK"
 
       - name: Aviso keystore ausente / Missing keystore warning
         if: steps.keystore.outputs.available != 'true' && (github.event_name != 'workflow_dispatch' || inputs.build_type != 'debug')
@@ -237,7 +237,7 @@ jobs:
           # hub público leva a SECÇÃO do CHANGELOG.md desta versão como body
           V="${{ steps.vars.outputs.version }}"
           awk -v sec="## [v$V]" 'index($0,sec)==1{f=1;next} f&&/^## \[v/{exit} f' CHANGELOG.md > body.md 2>/dev/null || true
-          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai LMS." > body.md
+          [ -s body.md ] || echo "Publicação v$V da plataforma Carsai Academy." > body.md
           echo "body.md: $(wc -l < body.md) linhas"
 
       - name: 🚀 Anexar à Release / Attach to Release
@@ -274,7 +274,7 @@ jobs:
           BET=$(ls output/*-beta.apk 2>/dev/null | head -1)
           if [ -z "$BET" ]; then
             OLD=$(ls output/*-debug.apk 2>/dev/null | head -1)
-            if [ -n "$OLD" ]; then mv "$OLD" "output/CarsaiLMS-v${APP_VERSION}-beta.apk"; BET="output/CarsaiLMS-v${APP_VERSION}-beta.apk"; fi
+            if [ -n "$OLD" ]; then mv "$OLD" "output/CarsaiAcademy-v${APP_VERSION}-beta.apk"; BET="output/CarsaiAcademy-v${APP_VERSION}-beta.apk"; fi
           fi
           [ -n "$REL" ] || REL="$BET"
           if [ -z "$REL" ] && [ -z "$BET" ]; then echo "::warning::Sem APK para publicar."; exit 0; fi
@@ -344,9 +344,9 @@ jobs:
             echo ""
             echo "| Artefacto / Artifact | Tipo / Type |"
             echo "|---|---|"
-            echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-beta.apk | APK Beta (ex-debug) |"
+            echo "| CarsaiAcademy-v${{ steps.vars.outputs.version }}-beta.apk | APK Beta (ex-debug) |"
             if [ "${{ steps.keystore.outputs.available }}" = "true" ]; then
-              echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-release.apk | APK Release (assinado/signed) |"
-              echo "| CarsaiLMS-v${{ steps.vars.outputs.version }}-release.aab | AAB Play Store (assinado/signed) |"
+              echo "| CarsaiAcademy-v${{ steps.vars.outputs.version }}-release.apk | APK Release (assinado/signed) |"
+              echo "| CarsaiAcademy-v${{ steps.vars.outputs.version }}-release.aab | AAB Play Store (assinado/signed) |"
             fi
           } >> $GITHUB_STEP_SUMMARY

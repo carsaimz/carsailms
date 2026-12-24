@@ -1,4 +1,4 @@
-// Carsai LMS — Página inicial reestruturada, modular e 3D (v3.1.0)
+// Carsai Academy — Página inicial reestruturada, modular e 3D (v3.1.0)
 'use client'
 import React, { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -75,7 +75,7 @@ export function HomePage() {
         <LatestPostsSection posts={posts} />
       </div>
 
-      {/* 6. Porquê o Carsai LMS? */}
+      {/* 6. Porquê o Carsai Academy? */}
       <WhySection />
 
       {/* 7. CTA final */}

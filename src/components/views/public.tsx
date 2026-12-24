@@ -1,4 +1,4 @@
-// Carsai LMS — Páginas públicas
+// Carsai Academy — Páginas públicas
 'use client'
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import {
@@ -11,6 +11,7 @@ import {
 import { Reveal } from '@/components/lms/reveal'
 import { Page3DBackdrop, Page3DHero } from '@/components/lms/page-3d'
 import { Tilt3DCard } from '@/components/lms/scroll-3d-stage'
+import { SponsorsStrip } from './home'
 import { maintenanceActive } from '@/lib/maintenance'
 // v2.169 (EM): tipos de curso — filtro de formato + detalhe distingue «ao vivo»
 import { courseTypeOf } from '@/lib/live-course'
@@ -335,7 +336,7 @@ export function CourseDetailPage({ id }: { id: string }) {
     const text = t('co.shareCourseText').replace('{course}', course.title || '').replace('{url}', url)
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: course.title || 'Carsai LMS', text, url })
+        await navigator.share({ title: course.title || 'Carsai Academy', text, url })
       } else {
         await navigator.clipboard.writeText(url)
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
@@ -941,7 +942,7 @@ export function PostDetailPage({ id }: { id: string }) {
     const text = t('bl.shareText').replace('{title}', post.title || '').replace('{url}', url)
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: post.title || 'Carsai LMS', text, url })
+        await navigator.share({ title: post.title || 'Carsai Academy', text, url })
       } else {
         await navigator.clipboard.writeText(url)
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
@@ -963,7 +964,7 @@ export function PostDetailPage({ id }: { id: string }) {
       headline: post.title,
       datePublished: post.created_at,
       dateModified: (post as unknown as { updated_at?: string }).updated_at || post.created_at,
-      author: { '@type': 'Person', name: post.author_name || 'Carsai LMS' },
+      author: { '@type': 'Person', name: post.author_name || 'Carsai Academy' },
       publisher: { '@type': 'Organization', name: 'Carsai Mozambique' },
       // v2.160 (DU): /n<slug> era a rota antiga — o JSON-LD apontava para uma
       // página que não existe; /post/<slug> + siteOrigin() como no share

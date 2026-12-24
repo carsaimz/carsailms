@@ -1,4 +1,4 @@
-// Carsai LMS — Sessões httpOnly assinadas (server)
+// Carsai Academy — Sessões httpOnly assinadas (server)
 import 'server-only'
 import crypto from 'crypto'
 

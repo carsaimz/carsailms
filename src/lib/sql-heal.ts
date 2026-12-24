@@ -1,4 +1,4 @@
-// Carsai LMS — v2.169 (EM): auto-reparação pontual da coluna courses.course_type.
+// Carsai Academy — v2.169 (EM): auto-reparação pontual da coluna courses.course_type.
 // A separação «padrão vs. ao vivo» escreve course_type em /api/data; se a coluna
 // ainda não existe na BD (Reparar schema não correu), a escrita v2.75 largaria o
 // campo em silêncio e o tipo nunca chegaria à BD. Aqui tentamos CRIAR a coluna

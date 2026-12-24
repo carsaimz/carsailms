@@ -1,4 +1,4 @@
-// Carsai LMS — v2.145.0 (BE): PDF dos CRACHÁS de membros — descarregamento real.
+// Carsai Academy — v2.145.0 (BE): PDF dos CRACHÁS de membros — descarregamento real.
 // PT: o diálogo dos crachás imprimia (window.print) mas não DESCARREGAVA.
 //     Este gerador produz um PDF A4 RETRATO com os cartões 54×85 mm em grelha
 //     3×3 (9 por página), nos MESMOS modelos do diálogo HTML — as posições são
@@ -191,7 +191,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
   const pages = cardMode
     ? (backMode ? Math.max(1, members.length * 2) : Math.max(1, members.length))
     : Math.max(1, Math.ceil(members.length / perPage))
-  const siteShort = (input.institution.website || 'Carsai LMS').replace(/^https?:\/\//, '')
+  const siteShort = (input.institution.website || 'Carsai Academy').replace(/^https?:\/\//, '')
 
   // ── assets partilhados — a ORDEM de add fixa as refs ──
   const builder = new PdfBuilder()
@@ -442,7 +442,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         rectPx(0, 384, 300, 42, C.tealBg)
         ops.push(`${rgb(C.tealBrd)} RG 1.1 w ${(x0).toFixed(2)} ${parseFloat(yOf(y0 + 384 * SY)).toFixed(2)} m ${(x0 + CW).toFixed(2)} ${parseFloat(yOf(y0 + 384 * SY)).toFixed(2)} l S`)
         tx(16, 398, 9, 'F2', fit(input.institution.email || input.institution.name, 200 * SX, 9 * SX, true), C.tealD, true)
-        tRight(284, 399, 8.5, 'Carsai LMS', blend(C.teal, C.slate700, 0.4))
+        tRight(284, 399, 8.5, 'Carsai Academy', blend(C.teal, C.slate700, 0.4))
       }
 
       if (D === 'grafite') {
@@ -511,7 +511,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         rolePill(0, 188, 20)
         const rows = rowsN(4)
         rows.forEach(([k, v], ri) => { const ry = 232 + ri * 29; tx(20, ry, 8, 'F2', k.toUpperCase(), C.slate400); tRight(280, ry + 1, 10, fit(v, 190 * SX, 10 * SX), C.slate700, 'F2'); ops.push(`${rgb(C.slate200)} RG 0.6 w ${(x0 + 20 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} m ${(x0 + 280 * SX).toFixed(2)} ${parseFloat(yOf(y0 + (ry + 18) * SY)).toFixed(2)} l S`) })
-        rectPx(0, 390, 300, 36, CORAL); tx(16, 402, 9, 'F2', fit(input.institution.name, 180 * SX, 9 * SX, true), C.white, true); tRight(284, 404, 8.5, 'Carsai LMS', PALE)
+        rectPx(0, 390, 300, 36, CORAL); tx(16, 402, 9, 'F2', fit(input.institution.name, 180 * SX, 9 * SX, true), C.white, true); tRight(284, 404, 8.5, 'Carsai Academy', PALE)
       }
 
       if (D === 'vinho') {
@@ -542,7 +542,7 @@ export async function buildIdcardsPdfUrl(input: BadgePdfInput): Promise<string> 
         // rodapé claro com filete vinho (2px)
         ops.push(`${rgb(C.wine)} RG 1.6 w ${(x0).toFixed(2)} ${parseFloat(yOf(y0 + 384 * SY)).toFixed(2)} m ${(x0 + CW).toFixed(2)} ${parseFloat(yOf(y0 + 384 * SY)).toFixed(2)} l S`)
         tx(16, 398, 9, 'F2', fit(input.institution.email || input.institution.name, 200 * SX, 9 * SX, true), C.wine, true)
-        tRight(284, 399, 8.5, 'Carsai LMS', C.zinc400)
+        tRight(284, 399, 8.5, 'Carsai Academy', C.zinc400)
       }
 
       if (D === 'quartz') {

@@ -1,4 +1,4 @@
-// Carsai LMS — Command Palette (⌘K / Ctrl+K): pesquisa global e navegação rápida
+// Carsai Academy — Command Palette (⌘K / Ctrl+K): pesquisa global e navegação rápida
 // v2.50 — Backlog: PESQUISA GLOBAL UNIFICADA — cursos + trilhas + posts + aulas
 // (títulos + conteúdo via knowledge_chunks), tudo numa só caixa. Sem texto,
 // mantém o comportamento antigo (páginas + últimos cursos publicados).

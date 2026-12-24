@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): LABORATÓRIO — 6 ÁREAS, nas áreas de estudante E de
+// Carsai Academy — v2.176 (ET): LABORATÓRIO — 6 ÁREAS, nas áreas de estudante E de
 // formador (rotas student/lab + instructor/lab dentro das shells; /lab continua
 // público e deep-linkable). Organização por áreas (pedido do produto: «mais
 // organizado e bem dividido»), agora com PYTHON e BASE DE DADOS:
@@ -128,7 +128,7 @@ export function LabPage() {
         <div className="carsai-blueprint" aria-hidden />
         <div className="carsai-halo" aria-hidden />
         <div className="relative mx-auto max-w-7xl px-4 py-12">
-          <span className="carsai-eyebrow" style={{ color: 'oklch(0.85 0.13 65)' }}>Carsai LMS</span>
+          <span className="carsai-eyebrow" style={{ color: 'oklch(0.85 0.13 65)' }}>Carsai Academy</span>
           <h1 className="carsai-h1-hero carsai-display mt-2 font-bold" data-testid="lab-title">
             {t('lab.title')} <FlaskConical className="inline h-8 w-8 text-orange-400" aria-hidden />
           </h1>

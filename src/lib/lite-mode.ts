@@ -1,4 +1,4 @@
-// Carsai LMS — v2.158 (DI): MODO LEVE — interruptor nas definições de aparência
+// Carsai Academy — v2.158 (DI): MODO LEVE — interruptor nas definições de aparência
 // que desliga animações/efeitos pesados (a cena three.js do herói, transições,
 // parallax) para o telemóvel ficar rápido em redes lentas («ser leve no mobile»).
 // O tema init (layout, beforeInteractive) aplica a classe .lite cedo — sem flash.

@@ -1,4 +1,4 @@
-# 📜 Code of Conduct — Carsai LMS
+# 📜 Code of Conduct — Carsai Academy
 
 🌐 English · [🇵🇹 Português](CODE_OF_CONDUCT.pt.md)
 

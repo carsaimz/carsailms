@@ -1,4 +1,4 @@
-// Carsai LMS — v2.51 (B-5): sugestão de resposta do CarsaiBot no Q&A
+// Carsai Academy — v2.51 (B-5): sugestão de resposta do CarsaiBot no Q&A
 // O FORMADOR (dono do curso) ou admin pede uma sugestão para responder a
 // uma dúvida: o servidor pesquisa knowledge_chunks do curso (RAG — RPC
 // search_knowledge + trechos do curso) e pede à IA uma resposta curta e
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
   const context = chunks.filter(Boolean).map((c) => c.slice(0, 600)).slice(0, 6).join('\n---\n')
 
   const cfg = await getChatbotConfig()
-  const sys = 'És o assistente pedagógico do formador da plataforma Carsai LMS. Com base APENAS no material do curso abaixo, redige uma resposta curta (máximo 120 palavras), clara, em português de Moçambique, direta à dúvida do estudante. Não inventes factos que não estejam no material. Responde apenas com o texto da resposta, sem saudações nem prefixos.'
+  const sys = 'És o assistente pedagógico do formador da plataforma Carsai Academy. Com base APENAS no material do curso abaixo, redige uma resposta curta (máximo 120 palavras), clara, em português de Moçambique, direta à dúvida do estudante. Não inventes factos que não estejam no material. Responde apenas com o texto da resposta, sem saudações nem prefixos.'
   const userMsg = `Material do curso:\n${context || '(sem material indexado)'}\n\nDúvida do estudante: ${qa.question}\n\nRedige a resposta para o formador enviar.`
   const r = await callProviderDetailed(cfg, [
     { role: 'system', content: sys },

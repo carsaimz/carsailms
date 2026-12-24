@@ -1,4 +1,4 @@
-// Carsai LMS — v2.51: envio push partilhado (Web Push VAPID + FCM legado)
+// Carsai Academy — v2.51: envio push partilhado (Web Push VAPID + FCM legado)
 // Extraído de src/app/api/notifications/route.ts para ser reutilizável
 // pelos lembretes do calendário e pelo digest semanal (sem duplicar código).
 // v2.97: FCM HTTP v1 (conta de serviço) — a API legada foi descontinuada

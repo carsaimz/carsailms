@@ -1,4 +1,4 @@
-// Carsai LMS — Cliente de API (browser)
+// Carsai Academy — Cliente de API (browser)
 'use client'
 import { APP_BUNDLE, apiUrl, authHeaders, setAppSession } from './app-shell'
 

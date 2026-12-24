@@ -1,4 +1,4 @@
-// Carsai LMS — v2.51 (B-1): sub-contas institucionais por turma
+// Carsai Academy — v2.51 (B-1): sub-contas institucionais por turma
 // Continuação do bulk-enroll (v2.22): o requisito de uma instituição (ou admin)
 // cria contas de ESTUDANTE para as suas turmas, agrupadas por "cohort"
 // (turma/etiqueta). Acções: create/bulk, set_status (activar/suspender),
@@ -106,10 +106,10 @@ export async function POST(req: NextRequest) {
           try {
             const html = brandedEmail(
               'A tua conta da instituição está pronta',
-              `<p>Olá ${name},</p><p>A <b>${inst.name}</b> criou a tua conta na Carsai LMS${cohort ? ` (turma: <b>${cohort}</b>)` : ''}.</p><p><b>E-mail:</b> ${t.email}<br/><b>Palavra-passe temporária:</b> ${tempPassword}</p><p><a href="${base}/auth?tab=login">Entrar na plataforma →</a></p>`,
-              smtp, 'Carsai LMS',
+              `<p>Olá ${name},</p><p>A <b>${inst.name}</b> criou a tua conta na Carsai Academy${cohort ? ` (turma: <b>${cohort}</b>)` : ''}.</p><p><b>E-mail:</b> ${t.email}<br/><b>Palavra-passe temporária:</b> ${tempPassword}</p><p><a href="${base}/auth?tab=login">Entrar na plataforma →</a></p>`,
+              smtp, 'Carsai Academy',
             )
-            const r = await sendMail({ to: t.email, subject: 'Carsai LMS — a tua conta da instituição', html })
+            const r = await sendMail({ to: t.email, subject: 'Carsai Academy — a tua conta da instituição', html })
             emailed = r.ok
           } catch { /* e-mail opcional */ }
         }
@@ -157,10 +157,10 @@ export async function POST(req: NextRequest) {
       if (smtpOk && smtp) {
         const html = brandedEmail(
           'Redefinir a tua palavra-passe',
-          `<p>Olá ${p.full_name || ''},</p><p>Aqui está o link para definires a tua palavra-passe na Carsai LMS (${inst.name}):</p><p><a href="${actionLink}">Definir palavra-passe →</a></p>`,
-          smtp, 'Carsai LMS',
+          `<p>Olá ${p.full_name || ''},</p><p>Aqui está o link para definires a tua palavra-passe na Carsai Academy (${inst.name}):</p><p><a href="${actionLink}">Definir palavra-passe →</a></p>`,
+          smtp, 'Carsai Academy',
         )
-        const r = await sendMail({ to: p.email, subject: 'Carsai LMS — define a tua palavra-passe', html })
+        const r = await sendMail({ to: p.email, subject: 'Carsai Academy — define a tua palavra-passe', html })
         emailed = r.ok
       }
       return NextResponse.json({ ok: true, setup_link: actionLink, emailed })

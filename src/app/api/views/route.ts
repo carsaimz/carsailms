@@ -1,4 +1,4 @@
-// Carsai LMS — Views compostas (joins calculados server-side)
+// Carsai Academy — Views compostas (joins calculados server-side)
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
@@ -2517,7 +2517,7 @@ async function handleViews(req: NextRequest) {
             donation,
             course_title,
             org: {
-              name: String(meta.org_name || sMap.bill_org_name || sMap.site_name || 'Carsai LMS'),
+              name: String(meta.org_name || sMap.bill_org_name || sMap.site_name || 'Carsai Academy'),
               nif: String(meta.org_nif || sMap.bill_nif || ''),
               address: String(meta.org_address || sMap.bill_address || ''),
               footer_note: String(meta.footer_note || sMap.bill_footer_note || ''),

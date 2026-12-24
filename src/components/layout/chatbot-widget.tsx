@@ -1,4 +1,4 @@
-// Carsai LMS — Widget flutuante do CarsaiBot (assistente IA com contexto da página)
+// Carsai Academy — Widget flutuante do CarsaiBot (assistente IA com contexto da página)
 // v2.13: voz — ouvir as respostas (TTS) e falar com o microfone (STT)
 // v2.37: IA 100% nos provedores — o modelo local/on-device foi REMOVIDO (nunca
 //        chegava a 100% e não era usado); o CarsaiBrain é apenas contexto da IA.

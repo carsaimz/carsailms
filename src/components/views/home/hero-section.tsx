@@ -1,4 +1,4 @@
-// Carsai LMS — Hero Section 3D Minimalista (v3.1.0)
+// Carsai Academy — Hero Section 3D Minimalista (v3.1.0)
 // Mantém 100svh, FluidBackdrop, blueprint, swooshes, dança de fontes com guarda
 // reduced-motion/lite (sem reflow contínuo), LogoMarquee e todos os data-testid.
 'use client'
@@ -140,7 +140,7 @@ export function HeroSection({
             <Reveal dir="down" className="flex items-center gap-3 mb-4" testid="hero-logo">
               <div className="relative shrink-0">
                 <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-primary/50 via-chart-1/20 to-transparent blur-md" aria-hidden />
-                <img src="/logo.png" alt="Carsai LMS" width={56} height={56}
+                <img src="/logo.png" alt="Carsai Academy" width={56} height={56}
                   className="relative w-14 h-14 rounded-2xl bg-black ring-1 ring-white/20 shadow-lg object-contain" />
               </div>
               <div className="h-9 w-px bg-gradient-to-b from-primary/80 to-transparent shrink-0" aria-hidden />
@@ -232,7 +232,7 @@ export function HeroSection({
               <div className="carsai-float-3d relative w-full h-full flex items-center justify-center">
                 <img
                   src="/brand/hero-3d-sculpture.jpg"
-                  alt="Carsai LMS"
+                  alt="Carsai Academy"
                   width={560}
                   height={560}
                   className="carsai-hero-3d-media w-full h-full object-contain select-none"

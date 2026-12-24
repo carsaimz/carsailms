@@ -1,4 +1,4 @@
-# Firebase — Guia passo a passo (Carsai LMS)
+# Firebase — Guia passo a passo (Carsai Academy)
 
 > EN version: [docs/FIREBASE-GUIDE.md](FIREBASE-GUIDE.md)
 
@@ -19,7 +19,7 @@ necessário** (além do redeploy da Vercel para as variáveis ficarem activas).
 ## Passo 1 — Criar o projecto
 
 1. Abra <https://console.firebase.google.com> e clique **Adicionar projecto**.
-2. Dê o nome (ex.: `Carsai LMS`) e siga o assistente (Analytics pode ficar activo).
+2. Dê o nome (ex.: `Carsai Academy`) e siga o assistente (Analytics pode ficar activo).
 3. Na página do projecto, clique no ícone **`</>`** (Web) para registar uma
    **Web App** — dê o apelido `carsailms` e registe.
 
@@ -27,7 +27,7 @@ necessário** (além do redeploy da Vercel para as variáveis ficarem activas).
 
 O Firebase mostra um bloco `firebaseConfig` com estes valores:
 
-| Chave do Firebase | Variável de ambiente no Carsai LMS |
+| Chave do Firebase | Variável de ambiente no Carsai Academy |
 |-------------------|-----------------------------------|
 | `apiKey` | `NEXT_PUBLIC_FIREBASE_API_KEY` |
 | `projectId` | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` |

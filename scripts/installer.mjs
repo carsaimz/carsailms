@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ═══════════════════════════════════════════════════════════════
-// Carsai LMS — Instalador interactivo (CLI)
+// Carsai Academy — Instalador interactivo (CLI)
 // Configura: Supabase (schema + admin), Firebase, Vercel (env + deploy)
 // Uso: node scripts/installer.mjs
 // ═══════════════════════════════════════════════════════════════
@@ -234,7 +234,7 @@ async function main() {
 
   // 4. Configurações iniciais
   title('4/6 · Configurações iniciais do site')
-  const siteName = await ask('Nome do site', 'Carsai LMS')
+  const siteName = await ask('Nome do site', 'Carsai Academy')
   const tagline = await ask('Slogan', 'Aprende hoje, lidera amanhã')
   const contactEmail = await ask('E-mail de contacto', 'geral@carsai.co.mz')
   if (sbUrl && sbService) {

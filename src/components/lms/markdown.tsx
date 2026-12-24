@@ -1,4 +1,4 @@
-// Carsai LMS — Renderização de Markdown + HTML nas respostas do CarsaiBot
+// Carsai Academy — Renderização de Markdown + HTML nas respostas do CarsaiBot
 'use client'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'

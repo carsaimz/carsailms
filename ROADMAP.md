@@ -1,4 +1,4 @@
-# 🗺️ Carsai LMS — ROADMAP
+# 🗺️ Carsai Academy — ROADMAP
 
 🌐 English · [🇵🇹 Português (completo)](ROADMAP.pt.md)
 
@@ -11,7 +11,7 @@
 - **Stack:** Next.js + React · Supabase · Firebase · Vercel · Capacitor (Android) · Electron (Windows) · CarsaiBot (AI)
 
 > [!IMPORTANT]
-> **Carsai Mozambique, Carsai LMS, CarsaiDev** are **not companies** — they are independent projects that are part of the main project **Carsai Mozambique** (also not a registered company).
+> **Carsai Mozambique, Carsai Academy, CarsaiDev** are **not companies** — they are independent projects that are part of the main project **Carsai Mozambique** (also not a registered company).
 
 ---
 
@@ -347,7 +347,7 @@
 - i18n: +pc.printClosing ×8, +st.up* ×7 ×8, formal connectors — audit 2.683 used, 0 missing. No schema change.
 
 ### v2.103.0 — 2026-10-06
-- Shipped: invoice issuer fixed to "Carsai LMS" (was pulling the org name from the DB), circular stamps baked into assets from the uploaded stamp sources (stamp-lms + stamp-carsaimz, stamped over the direction signatures), third signature column Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS), rich corner ornaments (brackets + stripes + diamonds + chevron arrows), tiny seal in the top-right corner, signatures as a fixed bottom-only section
+- Shipped: invoice issuer fixed to "Carsai Academy" (was pulling the org name from the DB), circular stamps baked into assets from the uploaded stamp sources (stamp-lms + stamp-carsaimz, stamped over the direction signatures), third signature column Carsai Mozambique (Formador > Carsai Mozambique > Carsai Academy), rich corner ornaments (brackets + stripes + diamonds + chevron arrows), tiny seal in the top-right corner, signatures as a fixed bottom-only section
 - Under the hood: stamps-v2103.py (arc text, rings, alpha normalisation), i18n complete dynamic-key sweep (nf.type.message/comment/review/assignment/live, s.archived, lty.multiple_choice/short_answer ×8) + humanized badge fallback (audit 0 missing), tests extended (seal coordinates, chevrons, 3 captions, invoice issuer override)
 ### v2.102.0 — 2026-10-06
 - Shipped: certificate reads as ONE sentence — «Certifica-se de que [Student] concluiu com sucesso o curso [Course]» (owner's wording); old two-line body and "Awarded to" removed; same sentence structure in the HTML fallback card and in all 6 document languages (DE word order respected)
@@ -717,7 +717,7 @@
 - [x] **Weekly study goal (V-2)**: the student sets how many lessons to complete per week (1–70) and the dashboard shows this week's progress (since Monday 00:00) with a bar and celebration on completion; `study_goals` table (own-row upsert, server-side validation)
 - [x] **Discount bundles in the shop (V-3)**: admin creates bundles of 2+ non-VIP cosmetics for a single price below the sum; "Bundles" section in the shop with included items (owned ones struck through) and savings; the server only charges for missing items (rollback on failure); full CRUD in the shop manager
 - [x] **Automatic milestone gifts (V-3)**: items with `gift_trigger` enter the inventory FREE — `first_certificate` via a TRIGGER on `certificates` (catches every issuance path) and `streak_30` inside `touch_streak`; idempotent, with a "🎁 Gift unlocked!" notification
-- [x] **Instructor reports as PDF (V-4)**: a "PDF version" button opens `/reports/print` — a printable page with the CARSAI LMS header, 4-number summary and the 3 tables (retention with satisfaction, quizzes, lessons); "Print / Save PDF" uses the browser dialog
+- [x] **Instructor reports as PDF (V-4)**: a "PDF version" button opens `/reports/print` — a printable page with the CARSAI ACADEMY header, 4-number summary and the 3 tables (retention with satisfaction, quizzes, lessons); "Print / Save PDF" uses the browser dialog
 - [x] Hygiene: schema v2.53 (`study_goals`, `shop_bundles`, `gift_trigger`, `grant_milestone_gift` RPC, `trg_cert_gift` trigger), `study_week`/`shop_bundles` views, `purchase_bundle` on `/api/shop`, +22 i18n keys ×8 languages — i18n-check 0 missing, usage audit 0
 
 ### v2.52 — Lote U complete: calendar .ics, 👍/👎 lesson rating, study heatmap, push on the weekly digest (2026-09-26)
@@ -799,7 +799,7 @@
 
 ### v2.37 — navigation restored, brand logo, AI without local fallback, slug URLs, per-page SEO (2026-09-22)
 - [x] **Critical navigation fix**: since v2.35 every page stayed stuck on home (URL changed, view didn't) — `initRouter` + session/settings restored on the right component
-- [x] **Hero logo fixed**: `/logo.svg` was the z.ai logo — the hero now uses the official CARSAI LMS mark (`/logo.png`) and the SVG becomes an own vector mark
+- [x] **Hero logo fixed**: `/logo.svg` was the z.ai logo — the hero now uses the official CARSAI ACADEMY mark (`/logo.png`) and the SVG becomes an own vector mark
 - [x] **Chatbot 100% AI**: CarsaiBrain no longer answers — context only; with no provider a clear translated error is shown
 - [x] **On-device AI removed** (downloads that never finished): module, UI and i18n keys deleted
 - [x] **Env provider chain**: automatic fallback ZAI_BASE_URL → OPENROUTER → GROQ → OPENAI → GEMINI (chat, quizzes and admin diagnostics)

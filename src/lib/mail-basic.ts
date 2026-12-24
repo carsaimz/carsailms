@@ -1,4 +1,4 @@
-// Carsai LMS — v2.145.0 (BD): textos dos e-mails automáticos COMPLEMENTARES.
+// Carsai Academy — v2.145.0 (BD): textos dos e-mails automáticos COMPLEMENTARES.
 // PT: a v2.7/v2.86 cobriu os eventos principais (pagamentos, certificados,
 //     inscrições, tickets, mensagens…). Este módulo fecha o ciclo pedido
 //     («e-mails para todo tipo de aviso»): dúvidas respondidas, verificação de

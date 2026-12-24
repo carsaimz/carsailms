@@ -1,4 +1,4 @@
-// Carsai LMS — v2.51 (Lote T-1): registo global do service worker
+// Carsai Academy — v2.51 (Lote T-1): registo global do service worker
 // Activa o offline shell (cache das páginas visitadas + /offline.html) e o
 // push (v2.35) em todas as plataformas sem depender do card do perfil.
 'use client'

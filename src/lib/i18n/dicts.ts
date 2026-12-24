@@ -1,4 +1,4 @@
-// Carsai LMS — Agregador de dicionários (SERVIDOR)
+// Carsai Academy — Agregador de dicionários (SERVIDOR)
 // + text-fixes: as correcções de texto do produto (números reais,
 // «Certificado verificável», sem «milhares») valem também para as páginas SSR
 // (/status, /t, /press, error/not-found) e para o chatbot, que leem deste

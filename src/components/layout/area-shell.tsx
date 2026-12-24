@@ -1,4 +1,4 @@
-// Carsai LMS — v2.11: Shell próprio por área (admin / formador / estudante)
+// Carsai Academy — v2.11: Shell próprio por área (admin / formador / estudante)
 // Cada área tem o SEU header e a sua sidebar (offcanvas no mobile) — não partilha
 // o header/rodapé públicos. Identidade visual distinta por área.
 'use client'

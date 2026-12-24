@@ -1,4 +1,4 @@
-// Carsai LMS — v2.153 (BV): IMPORTAÇÃO DE UTILIZADORES POR CSV (apenas ADMIN).
+// Carsai Academy — v2.153 (BV): IMPORTAÇÃO DE UTILIZADORES POR CSV (apenas ADMIN).
 // Padrão essencial dos LMS públicos (Moodle «Upload users», Open edX «Bulk
 // create accounts»): o admin descarrega o modelo, preenche nome;e-mail;cargo
 // (e turma opcional) e importa em massa. Cada linha cria a CONTA (auth +
@@ -99,10 +99,10 @@ export async function POST(req: NextRequest) {
         try {
           const html = brandedEmail(
             'A tua conta está pronta',
-            `<p>Olá ${name},</p><p>A tua conta na <b>Carsai LMS</b> foi criada pela equipa da plataforma.</p><p><b>E-mail:</b> ${email}<br/><b>Palavra-passe temporária:</b> ${tempPassword}</p><p>Por segurança, redefine a palavra-passe após o primeiro acesso.</p><p><a href="${base}/auth?tab=login">Entrar na plataforma →</a></p>`,
-            smtp, 'Carsai LMS',
+            `<p>Olá ${name},</p><p>A tua conta na <b>Carsai Academy</b> foi criada pela equipa da plataforma.</p><p><b>E-mail:</b> ${email}<br/><b>Palavra-passe temporária:</b> ${tempPassword}</p><p>Por segurança, redefine a palavra-passe após o primeiro acesso.</p><p><a href="${base}/auth?tab=login">Entrar na plataforma →</a></p>`,
+            smtp, 'Carsai Academy',
           )
-          await sendMail({ to: email, subject: 'Carsai LMS — a tua conta está pronta', html })
+          await sendMail({ to: email, subject: 'Carsai Academy — a tua conta está pronta', html })
         } catch { /* e-mail opcional */ }
       }
       results.push({ email, name, role, cohort, status: 'created', temp_password: tempPassword })

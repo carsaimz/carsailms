@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: confirmação no retorno do checkout (redirect flows)
+// Carsai Academy — v2.18: confirmação no retorno do checkout (redirect flows)
 // POST { provider, ref (payments/donations id), session_id? (stripe), token? (paypal order id) }
 // O utilizador volta ao site com ?confirm=<id>&provider=… — a UI chama esta rota,
 // que valida junto do provedor e aprova o pagamento (server-side).

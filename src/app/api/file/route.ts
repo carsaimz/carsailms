@@ -1,4 +1,4 @@
-// Carsai LMS — v2.31: descarrego seguro de ficheiros (materiais e documentos KYC)
+// Carsai Academy — v2.31: descarrego seguro de ficheiros (materiais e documentos KYC)
 // O file_base64 nunca sai em listagens — só por aqui, com permissão verificada:
 //  · material → comprador com compra aprovada, vendedor, ou admin
 //  · kyc      → dono da submissão ou admin (revisão)

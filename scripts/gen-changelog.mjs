@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 📝 Carsai LMS — Gerador de CHANGELOG bilingue / Bilingual CHANGELOG generator
+ * 📝 Carsai Academy — Gerador de CHANGELOG bilingue / Bilingual CHANGELOG generator
  * Recolhe commits desde a última tag e antecipa uma secção no CHANGELOG.md.
  * Collects commits since the last tag and prepends a section to CHANGELOG.md.
  *
@@ -64,7 +64,7 @@ for (const [key, label] of Object.entries(cats)) {
 if (!clean.length) section += `_Nenhum commit desde a última tag / No commits since last tag._\n\n`
 
 const FILE = 'CHANGELOG.md'
-const header = `# 📝 Changelog — Carsai LMS\n\nTodas as alterações notáveis deste projecto são documentadas aqui (PT/EN).\nAll notable changes to this project are documented here (PT/EN).\n\nFormato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).\n`
+const header = `# 📝 Changelog — Carsai Academy\n\nTodas as alterações notáveis deste projecto são documentadas aqui (PT/EN).\nAll notable changes to this project are documented here (PT/EN).\n\nFormato baseado em / Format based on [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).\n`
 
 let content = existsSync(FILE) ? readFileSync(FILE, 'utf8') : header
 if (!content.startsWith('# 📝 Changelog')) content = header + content

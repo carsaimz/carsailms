@@ -1,4 +1,4 @@
-// Carsai LMS — Mailer (SMTP) — envio de e-mails transaccionais e manuais
+// Carsai Academy — Mailer (SMTP) — envio de e-mails transaccionais e manuais
 // Configuração: Admin → Configurações → Email (site_settings smtp_*) com fallback
 // para variáveis de ambiente SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/SMTP_FROM_*.
 // v2.7: templates nos 8 idiomas (preferência do utilizador em profiles.preferences.language)
@@ -43,7 +43,7 @@ export async function getSmtpConfig(): Promise<SmtpConfig | null> {
   const secure = s.smtp_secure !== undefined ? s.smtp_secure === true || s.smtp_secure === 'true' : port === 465
   return {
     host, port, user, pass, secure,
-    fromName: String(s.smtp_from_name || process.env.SMTP_FROM_NAME || s.site_name || 'Carsai LMS'),
+    fromName: String(s.smtp_from_name || process.env.SMTP_FROM_NAME || s.site_name || 'Carsai Academy'),
     fromEmail: String(s.smtp_from_email || process.env.SMTP_FROM_EMAIL || user),
     supportEmail: String(s.support_email || 'carimosaidempinda@gmail.com'),
     contactEmail: String(s.contact_email || 'carsaimozambique@gmail.com'),
@@ -104,7 +104,7 @@ const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const DIRS: Partial<Record<MailLang, string>> = { ar: 'rtl' }
 
 /** Template HTML com a marca Carsai (cabeçalho vermelho, corpo, rodapé com contactos) no idioma indicado. */
-export function brandedEmail(title: string, bodyHtml: string, cfg: SmtpConfig, siteName = 'Carsai LMS', lang: MailLang = 'pt'): string {
+export function brandedEmail(title: string, bodyHtml: string, cfg: SmtpConfig, siteName = 'Carsai Academy', lang: MailLang = 'pt'): string {
   const m = MAIL[lang] || MAIL.pt
   const dir = DIRS[lang] || 'ltr'
   return `<!doctype html>
@@ -219,7 +219,7 @@ export async function notifyDataEvent(table: string, op: string, row: Record<str
     if (!isSmtpConfigured(cfg)) return
     const client = getAdminClient()
     if (!client) return
-    const site = String((await loadSettingsMap()).site_name || 'Carsai LMS')
+    const site = String((await loadSettingsMap()).site_name || 'Carsai Academy')
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
     const pt = MAIL.pt
     const prev = extra?.prev as Record<string, unknown> | null | undefined
@@ -1014,7 +1014,7 @@ async function emailFanOut(client: NotifDb, note: { title: string; message: stri
   if (!isSmtpConfigured(cfg)) return
   const st = await loadSettingsMap()
   if (st.notifications_email_enabled === 'false') return // interruptor global (igual ao envio manual do admin)
-  const site = String(st.site_name || 'Carsai LMS')
+  const site = String(st.site_name || 'Carsai Academy')
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
   const byLang = new Map<MailLang, UserContact[]>()
   for (const r of recipients) {
@@ -1571,7 +1571,7 @@ export async function notifyReferralBonus(inviterId: string, studentName: string
     if (!client) return
     const c = await getNotifContact(client, String(inviterId || ''))
     if (!c) return
-    const site = String((await loadSettingsMap()).site_name || 'Carsai LMS')
+    const site = String((await loadSettingsMap()).site_name || 'Carsai Academy')
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
     await sendMb(cfg, site, base, c, 'ref_new', { name: escapeHtml(studentName || '—') }, 'student/referrals')
   } catch { /* nunca bloqueia o registo */ }
@@ -1612,7 +1612,7 @@ export async function notifyBotEscalation(opts: {
     // 2) e-mail brandido para o suporte (convenção: e-mails de equipa em PT)
     const cfg = await getSmtpConfig()
     if (!cfg || !isSmtpConfigured(cfg)) return
-    const site = String((await loadSettingsMap()).site_name || 'Carsai LMS')
+    const site = String((await loadSettingsMap()).site_name || 'Carsai Academy')
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
     const html = brandedEmail('CarsaiBot — pedido de ajuda humana', `
       ${p('O assistente virtual não conseguiu ajudar um utilizador e a conversa precisa de atenção humana.')}
@@ -1632,7 +1632,7 @@ export async function sendWelcomeEmail(email: string, name: string, lang: MailLa
   try {
     const cfg = await getSmtpConfig()
     if (!isSmtpConfigured(cfg)) return
-    const site = String((await loadSettingsMap()).site_name || 'Carsai LMS')
+    const site = String((await loadSettingsMap()).site_name || 'Carsai Academy')
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://carsailms.vercel.app'
     const m: MailStrings = MAIL[lang] || MAIL.pt
     const vars = { name: name || '…', site }
@@ -1650,7 +1650,7 @@ export async function sendWelcomeEmail(email: string, name: string, lang: MailLa
 export async function sendPasswordResetEmail(email: string, name: string, resetUrl: string, lang: MailLang = 'pt'): Promise<MailResult> {
   const cfg = await getSmtpConfig()
   if (!isSmtpConfigured(cfg)) return { ok: false, error: 'SMTP_NOT_CONFIGURED' }
-  const site = String((await loadSettingsMap()).site_name || 'Carsai LMS')
+  const site = String((await loadSettingsMap()).site_name || 'Carsai Academy')
   const m = MAIL[lang] || MAIL.pt
   const vars = { name: name || '…', site }
   const html = brandedEmail(m.rs_title, `

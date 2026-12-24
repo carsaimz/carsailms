@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 🤖 CarsaiBot — Bot de análise de código da Carsai LMS (bilingue PT/EN)
- * 🤖 CarsaiBot — Carsai LMS code-analysis bot (bilingual PT/EN)
+ * 🤖 CarsaiBot — Bot de análise de código da Carsai Academy (bilingue PT/EN)
+ * 🤖 CarsaiBot — Carsai Academy code-analysis bot (bilingual PT/EN)
  *
  * Uso / Usage:
  *   node scripts/carsai-bot.mjs          # relatório no terminal / terminal report

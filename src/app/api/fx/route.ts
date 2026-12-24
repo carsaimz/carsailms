@@ -1,4 +1,4 @@
-// Carsai LMS — v2.167 (EK): câmbio vs MZN para as DOAÇÕES
+// Carsai Academy — v2.167 (EK): câmbio vs MZN para as DOAÇÕES
 // «nas doações nem converte valor doado em outra moeda para MZN» — agora o
 // admin e a página pública convertem automaticamente. Fonte: open.er-api.com
 // (gratuita, sem chave), cache de 12 h em memória; se a rede falhar, uma tabela

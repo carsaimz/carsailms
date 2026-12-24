@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: Clientes de pagamento (SDKs via REST, sem dependências)
+// Carsai Academy — v2.18: Clientes de pagamento (SDKs via REST, sem dependências)
 // Métodos AUTOMÁTICOS (confirmação por API/webhook):
 //   • Stripe — Checkout Sessions (cartão internacional)
 //   • PayPal — Orders v2 (PayPal / cartão)
@@ -160,7 +160,7 @@ async function paypalCheckout(s: SettingsMap, input: CheckoutInput): Promise<Che
           amount: { currency_code: input.currency, value: input.amount.toFixed(2) },
         }],
         application_context: {
-          brand_name: 'Carsai LMS',
+          brand_name: 'Carsai Academy',
           user_action: 'PAY_NOW',
           return_url: `${input.origin}/student/payments?confirm=${input.refId}&kind=${input.kind}&provider=paypal`,
           cancel_url: `${input.origin}/${input.kind === 'donation' ? 'donate' : 'student/payments'}?canceled=1`,

@@ -1,4 +1,4 @@
-// Carsai LMS — v3.2.0: palco 3D reutilizável para páginas internas e dashboards
+// Carsai Academy — v3.2.0: palco 3D reutilizável para páginas internas e dashboards
 // 100% CSS/GPU (perspectiva, formas flutuantes e tilt dos cartões existentes),
 // sem WebGL e desligado em mobile estreito / prefers-reduced-motion / html.lite.
 'use client'

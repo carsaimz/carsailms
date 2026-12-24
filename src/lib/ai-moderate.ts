@@ -1,4 +1,4 @@
-// Carsai LMS — v2.90: moderação IA de dúvidas (lesson_qa)
+// Carsai Academy — v2.90: moderação IA de dúvidas (lesson_qa)
 // ROADMAP "AI moderation of the Q&A — flag sensitive content before the
 // instructor sees it". A pergunta é SEMPRE gravada primeiro (nunca se perde
 // conteúdo por falha de IA); a classificação corre em seguida e, quando o

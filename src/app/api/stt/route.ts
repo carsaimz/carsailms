@@ -1,4 +1,4 @@
-// Carsai LMS — v2.13: voz do CarsaiBot — Speech-to-Text (SDK Z.ai, backend only)
+// Carsai Academy — v2.13: voz do CarsaiBot — Speech-to-Text (SDK Z.ai, backend only)
 // POST { audio: base64 } → { text }. Limite ~3.5 MB de áudio binário.
 import { NextRequest, NextResponse } from 'next/server'
 import { guard } from '@/lib/rate-limit'

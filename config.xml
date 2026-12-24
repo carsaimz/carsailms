@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <!--
-  Carsai LMS — Apache Cordova (v2.44)
+  Carsai Academy — Apache Cordova (v2.44)
   PT: v2.44: a app volta a carregar a PLATAFORMA WEB de produção
       (carsailms.vercel.app) em vez do export estático embutido (v2.27–v2.43) —
       no WebView o export abria SEM CSS e SEM dados. O shell www/index.html
@@ -18,7 +18,7 @@
 <widget id="com.carsaimz.lms" version="2.86.2" android-versionCode="28602"
         xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0"
         xmlns:android="http://schemas.android.com/apk/res/android">
-  <name>Carsai LMS</name>
+  <name>Carsai Academy</name>
   <description>
     Plataforma de formação online da Carsai Mozambique — Learn today, lead tomorrow.
   </description>

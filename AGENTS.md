@@ -16,7 +16,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-# Carsai LMS — agent notes
+# Carsai Academy — agent notes
 
 Single Next.js 16 App Router app (`carsai-lms`, v3.0.0) with a React SPA inside it. Product language is **Portuguese (Mozambique)**; code comments and docs are Portuguese-first with English mirrors (`*.md` / `*.pt.md`).
 

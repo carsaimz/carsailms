@@ -1,4 +1,4 @@
-// Carsai LMS — v2.13: Base de conhecimento do CarsaiBot (RAG próprio) — admin
+// Carsai Academy — v2.13: Base de conhecimento do CarsaiBot (RAG próprio) — admin
 // Indexa o conteúdo dos cursos (lições) em chunks com embeddings opcionais;
 // sem provedor de embeddings, a busca lexical (tsvector pt) alimenta o bot.
 // v2.18: upload de ficheiros PDF/TXT/MD como fonte extra de conhecimento.

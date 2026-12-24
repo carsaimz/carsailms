@@ -1,4 +1,4 @@
-// Carsai LMS — v2.109: BANDEIRAS dos idiomas (Requisito: «vamos incluir
+// Carsai Academy — v2.109: BANDEIRAS dos idiomas (Requisito: «vamos incluir
 // bandeiras nos idiomas»).
 // PT: SVG PRÓPRIO em vez de emoji de bandeira (🇵🇹) — o emoji regional NÃO
 //     renderiza em Android/Windows (aparece «PT» em vez da bandeira); o SVG

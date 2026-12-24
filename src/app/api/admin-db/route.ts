@@ -1,4 +1,4 @@
-// Carsai LMS — v2.11: API de gestão de base de dados (apenas administradores)
+// Carsai Academy — v2.11: API de gestão de base de dados (apenas administradores)
 // Ações: tables (listar + contagens) | browse (registos paginados + pesquisa)
 //        | delete (apagar registo) | delete_many (v2.167: apagar seleccionados)
 //        | truncate (v2.167: esvaziar tabela) | export (CSV até 5000 linhas)

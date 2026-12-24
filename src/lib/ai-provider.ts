@@ -1,4 +1,4 @@
-// Carsai LMS — chamadas IA partilhadas (chatbot + quiz-gen + qa-suggest + syllabus-import + content-gen + moderação + embeddings)
+// Carsai Academy — chamadas IA partilhadas (chatbot + quiz-gen + qa-suggest + syllabus-import + content-gen + moderação + embeddings)
 // v2.12: chamada IA não-streaming partilhada
 // v2.166 (EJ): MULTI-PROVEDORES — a lista de provedores vive na BD
 // (site_settings.chatbot_providers) com um PROVITÁRIO (chatbot_active_provider)

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.13: base de conhecimento próprio do CarsaiBot (RAG)
+// Carsai Academy — v2.13: base de conhecimento próprio do CarsaiBot (RAG)
 // GET    → estado: provedor de embeddings, chunks por curso, total
 // POST   → action=index (reindexar curso(s)) | action=delete (remover chunks)
 // Acesso: admin (tudo) / formador (apenas os próprios cursos)
@@ -256,7 +256,7 @@ export async function POST(req: NextRequest) {
     const st = await db().from('site_settings').select('key, value').in('key', ['site_name', 'site_tagline', 'site_description', 'terms_content', 'privacy_content', 'become_instructor_info'])
     type SettingRow = { key: string; value: unknown }
     const settingsMap = new Map(((st.data || []) as unknown as SettingRow[]).map((s) => [s.key, s.value]))
-    const siteName = String(settingsMap.get('site_name') || 'Carsai LMS')
+    const siteName = String(settingsMap.get('site_name') || 'Carsai Academy')
     const about = [settingsMap.get('site_tagline'), settingsMap.get('site_description')].map((v) => stripHtml(String(v || ''))).filter(Boolean).join(' ')
     if (about.length >= 40) {
       chunkText(`Sobre a plataforma ${siteName}. ${about}`).forEach((p, i, arr) => {

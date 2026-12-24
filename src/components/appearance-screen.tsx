@@ -1,4 +1,4 @@
-// Carsai LMS — v2.79.0: Tela «Personalizar aparência» (Requisito: "uma tela de
+// Carsai Academy — v2.79.0: Tela «Personalizar aparência» (Requisito: "uma tela de
 // personalização de temas (visual inteiro), desde cor de letras, fonte, etc.").
 // Junta TUDO num só ecrã: modo claro/escuro/sistema, ambiente (21 temas — incluindo
 // os 6 trazidos do carsaimz/xcoder, fork do Acode), cor de destaque e FONTE do texto.

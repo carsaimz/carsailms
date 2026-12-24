@@ -1,4 +1,4 @@
-// Carsai LMS — v2.99: aprovação MANUAL pelo admin com o FLUXO COMPLETO
+// Carsai Academy — v2.99: aprovação MANUAL pelo admin com o FLUXO COMPLETO
 //
 // o requisito relatou: «na factura de certificado, ao aprovar pagamento, deve emitir
 // certificado imediatamente». A aprovação manual antiga (PaymentsAdmin) fazia um

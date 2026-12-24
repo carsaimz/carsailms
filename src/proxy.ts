@@ -1,4 +1,4 @@
-// Carsai LMS — v2.27: CORS para a app nativa (Cordova/Electron)
+// Carsai Academy — v2.27: CORS para a app nativa (Cordova/Electron)
 // A app embute a UI completa e chama a API de produção em HTTPS. As rotas
 // /api/* recebem headers CORS quando o pedido vem das origens da app; a
 // autenticação continua protegida pela sessão assinada (cookie httpOnly no

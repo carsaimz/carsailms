@@ -1,6 +1,6 @@
 'use client'
 // ═══════════════════════════════════════════════════════════════
-// Carsai LMS — v2.134: scripts das REDES DE MONETIZAÇÃO (Monetag, AdSense,
+// Carsai Academy — v2.134: scripts das REDES DE MONETIZAÇÃO (Monetag, AdSense,
 // etc.) definidos pelo admin em Admin → Configurações → Monetização
 // (site_settings.ads_networks_enabled + ads_network_head_html).
 // v2.135: MAIS CAMPOS de integração, sempre com a mesma regra de audiência:

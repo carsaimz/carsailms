@@ -1,4 +1,4 @@
-// Carsai LMS — v2.136 (AC — roadmap): AVISO DE NOVA VERSÃO (cron diário).
+// Carsai Academy — v2.136 (AC — roadmap): AVISO DE NOVA VERSÃO (cron diário).
 // Quando o hub publica uma release nova (site_settings.app_release_meta),
 // TODOS os utilizadores activos recebem UMA notificação in-app + push
 // «Nova versão disponível» com o que mudou (ligação para /download-app).

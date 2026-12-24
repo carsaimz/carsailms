@@ -1,4 +1,4 @@
-// Carsai LMS — v2.128: MAPA DE ÁFRICA (contorno normalizado) — complemento
+// Carsai Academy — v2.128: MAPA DE ÁFRICA (contorno normalizado) — complemento
 // do mapa de Moçambique no papel do certificado (regra: «já que um lado tem
 // mapa de Moçambique, outro lado coloque o de África»).
 // fonte: Natural Earth 110m geography-regions — «Continent: AFRICA» + ilha

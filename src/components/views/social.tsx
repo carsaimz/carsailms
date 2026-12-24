@@ -1,4 +1,4 @@
-// Carsai LMS — v2.39: Social — perfis públicos (@username), amizades e grupos
+// Carsai Academy — v2.39: Social — perfis públicos (@username), amizades e grupos
 // de estudo com auditoria. Lote O:
 //   • FriendsPage       — pedidos de amizade, lista de amigos, conversa directa
 //   • PublicProfilePage — perfil público por @username (/u/<username>) com

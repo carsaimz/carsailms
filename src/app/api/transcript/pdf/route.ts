@@ -1,4 +1,4 @@
-// Carsai LMS — v2.144.0 (AZ): HISTÓRICO ESCOLAR em PDF (GET autenticado).
+// Carsai Academy — v2.144.0 (AZ): HISTÓRICO ESCOLAR em PDF (GET autenticado).
 // PT: documento PRIVADO do próprio membro — ao contrário do certificado
 //     (público por serial), exige SESSÃO (cookie web ou Bearer da app nativa,
 //     mesmo esquema do /api/export). Junta inscrições + cursos + certificados

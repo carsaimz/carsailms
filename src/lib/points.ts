@@ -1,4 +1,4 @@
-// Carsai LMS — Motor de gamificação (v2.8)
+// Carsai Academy — Motor de gamificação (v2.8)
 // Atribui pontos de forma idempotente via RPC add_points/check_badges (schema.sql).
 // Nunca falha o pedido principal: todos os erros são engolidos.
 import type { Profile } from '@/lib/types'
@@ -131,7 +131,7 @@ export async function notifyNewBadge(client: DbClient, profile: Profile | null, 
     await client.from('notifications').insert({
       user_id: userId,
       title: `🏅 ${name}`,
-      message: 'Parabéns! Conquistaste uma nova medalha na Carsai LMS.',
+      message: 'Parabéns! Conquistaste uma nova medalha na Carsai Academy.',
       link: '/student/leaderboard',
       type: 'gamification',
     } as never)

@@ -1,4 +1,4 @@
-// Carsai LMS — Página SSR de curso para SEO (Google/social) em /c/[slug]
+// Carsai Academy — Página SSR de curso para SEO (Google/social) em /c/[slug]
 // Content-server renderizado com dados do banco; CTA leva à app (hash-router).
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -86,17 +86,17 @@ async function getCourse(slugOrId: string): Promise<PageCourse | null> {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const course = await getCourse(slug)
-  if (!course) return { title: 'Curso não encontrado — Carsai LMS' }
-  const description = course.short_description || course.description?.slice(0, 160) || 'Curso online da Carsai LMS'
+  if (!course) return { title: 'Curso não encontrado — Carsai Academy' }
+  const description = course.short_description || course.description?.slice(0, 160) || 'Curso online da Carsai Academy'
   return {
-    title: `${course.title} — Carsai LMS`,
+    title: `${course.title} — Carsai Academy`,
     description,
     alternates: { canonical: `${BASE}/c/${course.slug}` },
     openGraph: {
       title: course.title,
       description,
       url: `${BASE}/c/${course.slug}`,
-      siteName: 'Carsai LMS',
+      siteName: 'Carsai Academy',
       type: 'website',
       // v2.37: thumbnail REAL do curso (servida por /api/thumb) — prévia social com a capa
       images: [{ url: `/api/thumb/${course.id}`, width: 1200, height: 630, alt: course.title }],
@@ -150,7 +150,7 @@ export default async function CourseLandingPage({ params }: { params: Promise<{ 
       }) }} />
       <div className="max-w-3xl mx-auto px-4 py-12 space-y-6">
         <header className="space-y-3">
-          <p className="text-xs uppercase tracking-widest text-orange-600 font-semibold">Carsai LMS — Curso online</p>
+          <p className="text-xs uppercase tracking-widest text-orange-600 font-semibold">Carsai Academy — Curso online</p>
           <h1 className="text-3xl sm:text-4xl font-bold leading-tight">{course.title}</h1>
           {course.short_description && <p className="text-lg text-muted-foreground">{course.short_description}</p>}
         </header>
@@ -176,7 +176,7 @@ export default async function CourseLandingPage({ params }: { params: Promise<{ 
         <section className="rounded-2xl border bg-card p-6 space-y-3">
           <h2 className="font-semibold text-lg">Inscreva-se neste curso</h2>
           <p className="text-sm text-muted-foreground">
-            Inscrições, aulas, quizzes e certificado na plataforma Carsai LMS. Pagamentos locais: M-Pesa, e-Mola, M-Kesh e transferência.
+            Inscrições, aulas, quizzes e certificado na plataforma Carsai Academy. Pagamentos locais: M-Pesa, e-Mola, M-Kesh e transferência.
           </p>
           <a href={appUrl} className="inline-flex items-center rounded-xl bg-orange-600 px-6 py-3 font-semibold text-white hover:bg-orange-700 transition-colors">
             Ver curso na plataforma →

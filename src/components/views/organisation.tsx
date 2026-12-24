@@ -1,4 +1,4 @@
-// Carsai LMS — v2.34: ÁREA DA INSTITUIÇÃO (/organisation/*)
+// Carsai Academy — v2.34: ÁREA DA INSTITUIÇÃO (/organisation/*)
 // Área administrativa com autoridade própria: dashboard, membros, cursos,
 // aulas (auditoria curricular), auditoria de actividade, comunicação e
 // notificações, repartição de receitas, definições e perfil.

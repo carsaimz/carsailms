@@ -1,4 +1,4 @@
-// Carsai LMS — v2.126: MAPA DE MOÇAMBIQUE (contorno normalizado) —
+// Carsai Academy — v2.126: MAPA DE MOÇAMBIQUE (contorno normalizado) —
 // fonte: datasets/geo-countries (ISO MOZ, anel principal 2259 pts → Douglas-Peucker 215 pts),
 // projecção plate carrée com cos(lat médio), escala máx = 1000 (y para baixo).
 // Usado PELO PDF (certificate-pdf.ts) e pelo cartão HTML (cert-signatures.tsx) —

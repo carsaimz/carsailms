@@ -1,4 +1,4 @@
-// Carsai LMS — v2.117.0: VIGIA de actualizações da APP (global)
+// Carsai Academy — v2.117.0: VIGIA de actualizações da APP (global)
 // PT: Nas apps (Electron/Android) verifica actualizações AO ABRIR (em segundo
 //     plano, 8 s depois do arranque) e DEPOIS A CADA 30 MINUTOS (regra: «assim
 //     que houver, deve notificar (através de um diálogo)… verificação periódica

@@ -1,4 +1,4 @@
-// Carsai LMS — Alternador de tema (cabeçalho)
+// Carsai Academy — Alternador de tema (cabeçalho)
 // v2.18: secção "Ambiente" — temas que mudam também o fundo da aplicação.
 // v2.79.0: item «Personalizar aparência» abre a tela completa (appearance-screen).
 // v2.81.0: ambientes VIP com coroa no atalho.

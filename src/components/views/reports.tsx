@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: Relatórios (PDF via impressão do browser — ⌘P / Ctrl+P)
+// Carsai Academy — v2.18: Relatórios (PDF via impressão do browser — ⌘P / Ctrl+P)
 // Reutiliza a view de analíticas + listas reais; @media print esconde navegação.
 'use client'
 import React, { useCallback, useEffect, useState } from 'react'
@@ -80,7 +80,7 @@ export function ReportsAdmin() {
       <div className="print-area space-y-6">
         {/* cabeçalho do relatório (só visível na impressão, com marca) */}
         <div className="hidden print:block text-center mb-4">
-          <h1 className="text-xl font-bold">Carsai LMS — {t('rep.title')}</h1>
+          <h1 className="text-xl font-bold">Carsai Academy — {t('rep.title')}</h1>
           <p className="text-xs">{generated}</p>
         </div>
 

@@ -1,4 +1,4 @@
-# 💨 Carsai LMS — Smoke tests de produção (v2.24)
+# 💨 Carsai Academy — Smoke tests de produção (v2.24)
 # PT: Verifica a produção após cada deploy e diariamente: versão no rodapé,
 #     páginas públicas, API de sessão e API de definições.
 # EN: Verifies production after each deploy and daily: footer version,

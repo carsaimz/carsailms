@@ -1,4 +1,4 @@
-// Carsai LMS — Ecossistema 3D de Aprendizagem (v3.1.0)
+// Carsai Academy — Ecossistema 3D de Aprendizagem (v3.1.0)
 // Três pilares oficiais com renders 3D gerados em estúdio (zero placeholders)
 // que deslizam, giram suavemente e criam profundidade real ao fazer scroll.
 // Usa exclusivamente chaves i18n já traduzidas nos 8 dicionários.

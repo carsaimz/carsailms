@@ -1,4 +1,4 @@
-// Carsai LMS — v2.21: miniatura pública do curso (URL estável para sitemap/OG)
+// Carsai Academy — v2.21: miniatura pública do curso (URL estável para sitemap/OG)
 // As thumbnails vivem em base64 no banco; esta rota serve-as como imagem HTTP
 // com cache para os motores de busca (sitemap <image:loc>) e partilhas sociais.
 import { NextRequest, NextResponse } from 'next/server'

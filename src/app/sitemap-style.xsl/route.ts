@@ -1,4 +1,4 @@
-// Carsai LMS — v2.134: folha de estilo do sitemap — servida pelo route handler
+// Carsai Academy — v2.134: folha de estilo do sitemap — servida pelo route handler
 // para GARANTIR o Content-Type text/xsl (a Vercel pode servir ficheiros .xsl
 // de /public como octet-stream, e o navegador ignora a stylesheet se o MIME
 // não estiver certo — o sitemap voltaria a parecer «texto desorganizado»).
@@ -12,7 +12,7 @@ const XSL = `<?xml version="1.0" encoding="UTF-8"?>
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Sitemap — Carsai LMS</title>
+<title>Sitemap — Carsai Academy</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 0; background: #f7f6f3; color: #1c1917; }
@@ -35,7 +35,7 @@ const XSL = `<?xml version="1.0" encoding="UTF-8"?>
 </head>
 <body>
 <header>
-  <h1>Sitemap — Carsai LMS</h1>
+  <h1>Sitemap — Carsai Academy</h1>
   <p>XML válido para motores de busca — esta vista é só para leitura humana.</p>
 </header>
 <main>

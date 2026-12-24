@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 📦 Carsai LMS — Version bump (bilingue / bilingual)
+ * 📦 Carsai Academy — Version bump (bilingue / bilingual)
  * PT: Atualiza package.json + capacitor.config.ts (Capacitor/Android) +
  *     desktop/package.json + rodapé com a nova versão.
  * EN: Updates package.json + capacitor.config.ts (Capacitor/Android) +
@@ -56,7 +56,7 @@ if (existsSync('desktop/package.json')) {
 const hfPath = 'src/components/layout/header-footer.tsx'
 if (existsSync(hfPath)) {
   const hf = readFileSync(hfPath, 'utf8')
-  const hfUpdated = hf.replace(/Carsai LMS v[0-9.]+/g, `Carsai LMS v${ver}`)
+  const hfUpdated = hf.replace(/Carsai Academy v[0-9.]+/g, `Carsai Academy v${ver}`)
   writeFileSync(hfPath, hfUpdated)
   touched.push('footer')
 }

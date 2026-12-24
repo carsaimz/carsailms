@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): ÁREA BASE DE DADOS do Laboratório.
+// Carsai Academy — v2.176 (ET): ÁREA BASE DE DADOS do Laboratório.
 // · No NAVEGADOR: miniSQL (src/lib/mini-sql.ts) — motor SQL LEVE escrito para
 //   o laboratório, 0 download: CREATE/INSERT/SELECT/WHERE/ORDER BY/LIMIT/
 //   UPDATE/DELETE/DROP sobre tabelas de demonstração (Moçambique).

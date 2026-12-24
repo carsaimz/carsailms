@@ -1,4 +1,4 @@
-// Carsai LMS — v2.66/v2.67: Páginas de documentação (/docs)
+// Carsai Academy — v2.66/v2.67: Páginas de documentação (/docs)
 // Hub com 10 guias completos: pública (plataforma), estudante, formador,
 // institucional, patrocinador, parceiro (anúncios), doações, ferramentas,
 // funcionalidades e GUia POR CURSO (v2.67 V-4 — gerado do catálogo) —

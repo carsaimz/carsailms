@@ -1,4 +1,4 @@
-// Carsai LMS — Store global (Zustand) — router com History API (URLs reais: /courses, /admin, ...)
+// Carsai Academy — Store global (Zustand) — router com History API (URLs reais: /courses, /admin, ...)
 // Links antigos /#/rota são convertidos automaticamente para /rota (compatibilidade com QR codes e partilhas).
 'use client'
 import { create } from 'zustand'

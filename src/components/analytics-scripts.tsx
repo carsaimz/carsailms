@@ -1,6 +1,6 @@
 'use client'
 // ═══════════════════════════════════════════════════════════════
-// Carsai LMS — v2.44: scripts de terceiros definidos pelo admin
+// Carsai Academy — v2.44: scripts de terceiros definidos pelo admin
 // (Google Analytics / Google Tag, Firebase, Facebook Pixel, etc.)
 // SEM editar o HTML directamente.
 // PT: O admin cola o snippet em Admin → Configurações → "Analytics &

@@ -1,4 +1,4 @@
-// Carsai LMS — Área do estudante
+// Carsai Academy — Área do estudante
 'use client'
 import React, { useEffect, useState, useCallback, useRef, useMemo, Fragment } from 'react'
 import {
@@ -2596,7 +2596,7 @@ export function CertificatesPage() {
     const text = t('st.shareCertText').replace('{course}', c.course_title || '').replace('{url}', url)
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: 'Carsai LMS', text, url })
+        await navigator.share({ title: 'Carsai Academy', text, url })
       } else {
         await navigator.clipboard.writeText(url)
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
@@ -2718,7 +2718,7 @@ export function CertificatesPage() {
                 <Button variant="outline" size="sm" className="w-full"
                   onClick={() => {
                     // v2.160 (DU): siteOrigin — o link de verificação no LinkedIn não pode ser localhost na app
-                    const qs = new URLSearchParams({ startTask: 'CERTIFICATION_NAME', certName: c.course_title || 'Carsai LMS', certUrl: `${siteOrigin()}/verify/${c.serial}`, orgName: 'Carsai LMS', issueYear: String(new Date(c.issued_at).getFullYear()), issueMonth: String(new Date(c.issued_at).getMonth() + 1) })
+                    const qs = new URLSearchParams({ startTask: 'CERTIFICATION_NAME', certName: c.course_title || 'Carsai Academy', certUrl: `${siteOrigin()}/verify/${c.serial}`, orgName: 'Carsai Academy', issueYear: String(new Date(c.issued_at).getFullYear()), issueMonth: String(new Date(c.issued_at).getMonth() + 1) })
                     window.open(`https://www.linkedin.com/profile/add?${qs.toString()}`, '_blank', 'noopener')
                   }} data-testid="student-cert-linkedin">
                   <Linkedin className="w-4 h-4 mr-2" /> {t('st.linkedinCert')}
@@ -2868,7 +2868,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
       {/* v2.101: PRÉ-VISUALIZAÇÃO = PDF REAL (iframe). Fallback: cartão HTML */}
       {canEmbedPdf() && pdfUrl ? (
         <div className="rounded-2xl border-4 border-orange-500/70 bg-white shadow-xl overflow-hidden" data-testid="course-cert-pdf-preview">
-          <iframe ref={frameRef} title="Carsai LMS — Certificado" src={pdfUrl} className="block w-full aspect-[842/595]" />
+          <iframe ref={frameRef} title="Carsai Academy — Certificado" src={pdfUrl} className="block w-full aspect-[842/595]" />
         </div>
       ) : (
       <div className="cert-print relative rounded-2xl border-2 border-orange-600/80 bg-white text-[#431407] shadow-xl overflow-hidden">
@@ -2881,8 +2881,8 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
           {/* v2.103: SELO MINÚSCULO no canto superior direito (paridade com o PDF)
               v2.122: deslocado para dentro — não colide com a roseta do canto */}
           <CertSeal className="w-10 h-10 absolute top-4 right-[92px]" />
-          <img src="/brand/logo-print.jpg" alt="Carsai LMS" className="h-14 w-auto mx-auto mb-1.5" />
-          <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI LMS</p>
+          <img src="/brand/logo-print.jpg" alt="Carsai Academy" className="h-14 w-auto mx-auto mb-1.5" />
+          <p className="text-base font-black tracking-[0.25em] text-[#431407]">CARSAI ACADEMY</p>
           {/* v2.131: BARRA DE GRADIENTE laranja→dourado (paridade com o PDF) */}
           <div className="h-[3px] w-36 mx-auto mt-1.5 rounded-full bg-gradient-to-r from-orange-500 to-[#C9962E]" />
         </div>
@@ -2931,7 +2931,7 @@ export function CourseCertificatePrintPage({ serial }: { serial: string }) {
               </div>
             )}
           </div>
-          {/* v2.103: SECÇÃO DE ASSINATURAS fixa por baixo — Formador > Carsai Mozambique > Carsai LMS */}
+          {/* v2.103: SECÇÃO DE ASSINATURAS fixa por baixo — Formador > Carsai Mozambique > Carsai Academy */}
           <CertSignatures instructor={cert.instructor} signatory={cert.signatory} />
           </div>
         </div>

@@ -1,4 +1,4 @@
-# 🗺️ Carsai LMS — ROADMAP
+# 🗺️ Carsai Academy — ROADMAP
 
 > **Este ficheiro é o TODO vivo do projecto.** Sempre que itens são concluídos, novos itens são adicionados.
 > This file is the living TODO of the project. Whenever items are completed, new items are added.
@@ -336,7 +336,7 @@
 - i18n: +pc.printClosing ×8, +st.up* ×7 ×8, conectores formais — auditoria 2.683 usadas, 0 em falta. Sem schema novo.
 
 ### v2.103.0 — 2026-10-06
-- Lançado: emissor da factura fixo em «Carsai LMS» (puxava o nome da organização da BD), carimbos circulares nos assets a partir das imagens oficiais (stamp-lms + stamp-carsaimz, sobre as assinaturas de direcão), terceira coluna de assinatura Carsai Mozambique (Formador > Carsai Mozambique > Carsai LMS), ornamentos ricos nos cantos (L + listras + losangos + setas), selo minúsculo no canto superior direito, assinaturas em secção fixa exclusiva no fundo
+- Lançado: emissor da factura fixo em «Carsai Academy» (puxava o nome da organização da BD), carimbos circulares nos assets a partir das imagens oficiais (stamp-lms + stamp-carsaimz, sobre as assinaturas de direcão), terceira coluna de assinatura Carsai Mozambique (Formador > Carsai Mozambique > Carsai Academy), ornamentos ricos nos cantos (L + listras + losangos + setas), selo minúsculo no canto superior direito, assinaturas em secção fixa exclusiva no fundo
 - Por baixo do capô: stamps-v2103.py (texto em arco, aros, normalização de alfa), varredura i18n completa das chaves dinâmicas (nf.type.message/comment/review/assignment/live, s.archived, lty.multiple_choice/short_answer ×8) + fallback humanizado nos badges (auditoria 0 em falta), testes alargados (coordenadas do selo, chevrons, 3 legendas, emissor da factura)
 ### v2.102.0 — 2026-10-06
 - Lançado: o certificado lê-se como UMA frase — «Certifica-se de que [Estudante] concluiu com sucesso o curso [Curso]»; corpo antigo de duas linhas e «Concede-se a» removidos; a mesma estrutura de frase no cartão HTML de reserva e nos 6 idiomas de documento (ordem alemã respeitada no DE)
@@ -705,7 +705,7 @@
 - [x] **Meta semanal de estudo (V-2)**: o estudante define quantas aulas quer concluir por semana (1–70) e o painel mostra o progresso da semana (desde a 2.ª-feira 00:00) com barra e celebração ao cumprir; tabela `study_goals` (upsert na linha própria, validação server-side)
 - [x] **Pacotes com desconto na loja (V-3)**: admin cria pacotes de 2+ cosméticos não-VIP por preço único abaixo da soma; secção "Pacotes" na loja com itens incluídos (possuídos riscados) e poupança; o servidor só debita os itens em falta (rollback em falha); CRUD completo no gestor da loja
 - [x] **Brindes automáticos por marcos (V-3)**: itens com `gift_trigger` entram GRÁTIS no inventário — `first_certificate` via TRIGGER em `certificates` (apanha todas as vias de emissão) e `streak_30` dentro do `touch_streak`; idempotente, com notificação "🎁 Brinde desbloqueado!"
-- [x] **Relatórios do formador em PDF (V-4)**: botão "Versão PDF" abre `/reports/print` — página imprimível com cabeçalho CARSAI LMS, resumo em 4 números e as 3 tabelas (retenção com satisfação, quizzes, aulas); "Imprimir / Guardar PDF" usa o diálogo do navegador
+- [x] **Relatórios do formador em PDF (V-4)**: botão "Versão PDF" abre `/reports/print` — página imprimível com cabeçalho CARSAI ACADEMY, resumo em 4 números e as 3 tabelas (retenção com satisfação, quizzes, aulas); "Imprimir / Guardar PDF" usa o diálogo do navegador
 - [x] Higiene: schema v2.53 (`study_goals`, `shop_bundles`, `gift_trigger`, RPC `grant_milestone_gift`, trigger `trg_cert_gift`), views `study_week`/`shop_bundles`, `/api/shop` com `purchase_bundle`, +22 chaves i18n ×8 línguas — i18n-check 0 em falta, auditoria de uso 0
 
 ### v2.52 — Lote U completo: calendário .ics, avaliação 👍/👎 por aula, mapa de calor de estudo, push no digest semanal (2026-09-26)
@@ -788,7 +788,7 @@
 
 ### v2.37 — navegação restaurada, logo da marca, IA sem fallback local, slugs nos URLs, SEO por página (2026-09-22)
 - [x] **FIX crítico de navegação**: desde a v2.35 todas as páginas ficavam presas no home (o URL mudava, a vista não) — o `initRouter` + sessão/definições foram restaurados no componente certo / critical routing fix (router init lost in v2.35)
-- [x] **Logo do herói corrigido**: `/logo.svg` era o logótipo z.ai — o herói usa a marca oficial CARSAI LMS (`/logo.png`) e o SVG passa a ser marca vetorial própria (C + capa) / real platform logo in the hero
+- [x] **Logo do herói corrigido**: `/logo.svg` era o logótipo z.ai — o herói usa a marca oficial CARSAI ACADEMY (`/logo.png`) e o SVG passa a ser marca vetorial própria (C + capa) / real platform logo in the hero
 - [x] **Chatbot 100% IA**: CarsaiBrain deixou de responder — é só contexto (catálogo, gamificação, página actual, RAG); sem provedor disponível mostra erro claro traduzido / AI-only answers, CarsaiBrain context-only
 - [x] **IA on-device removida** (downloads de ~100–350 MB que nunca terminavam): módulo, UI e chaves i18n apagadas / on-device AI removed
 - [x] **Cadeia de provedores por env**: fallback automático ZAI_BASE_URL → OPENROUTER → GROQ → OPENAI → GEMINI (chat, quizzes e diagnóstico admin) / env-based provider fallback

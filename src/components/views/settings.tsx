@@ -1,4 +1,4 @@
-// Carsai LMS — v2.82.0: Página «Configurações» nas áreas autenticadas (pedido do
+// Carsai Academy — v2.82.0: Página «Configurações» nas áreas autenticadas (pedido do
 // regra: "não há página de configurações nas áreas autenticadas (além de
 // administrativa)"). Uma página só para TODAS as áreas (student/instructor/
 // partner/organisation/admin) — junta o que estava espalhado pelo cabeçalho:
@@ -399,7 +399,7 @@ export function SettingsPage({ area }: { area: string }) {
           <div className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm" data-testid="settings-version">
             <Globe className="w-4 h-4 shrink-0 text-muted-foreground" />
             <span className="font-medium">{t('st.version')}</span>
-            <span className="ml-auto text-muted-foreground">Carsai LMS v{APP_VERSION}</span>
+            <span className="ml-auto text-muted-foreground">Carsai Academy v{APP_VERSION}</span>
           </div>
           <LinkRow icon={Info} label={t('n.terms')} onClick={() => navigate('terms')} testid="settings-terms" />
           <LinkRow icon={Info} label={t('n.privacy')} onClick={() => navigate('privacy')} testid="settings-privacy" />

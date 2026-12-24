@@ -1,4 +1,4 @@
-// Carsai LMS — Componentes partilhados
+// Carsai Academy — Componentes partilhados
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
 import { BookOpen, Users, Star, Clock, GraduationCap, TrendingUp, Wallet, TicketCheck, Loader2, BadgeCheck, ShieldAlert, PlayCircle, HelpCircle, Award, Trophy, Crown, Gem, Medal, Sparkles, ShieldCheck, Flame, Zap, Rocket, Target, Route, Map, Heart, ThumbsUp, Lightbulb, ArrowUp, Radio } from 'lucide-react'

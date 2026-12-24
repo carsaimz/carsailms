@@ -1,4 +1,4 @@
-// Carsai LMS — Dados de demonstração (usados quando o Supabase não está configurado)
+// Carsai Academy — Dados de demonstração (usados quando o Supabase não está configurado)
 import type { Profile, Course, Lesson, Category, Enrollment, Payment, Post, Ticket, Review, Coupon, Notification, Message, Conversation, Certificate, ActivityLog, Quiz, QuizQuestion, QuizAttempt, LessonProgress, Comment, Invoice, TicketReply, Assignment } from './types'
 
 const now = new Date()
@@ -110,7 +110,7 @@ export const DEMO_REVIEWS: Review[] = [
 ]
 
 export const DEMO_POSTS: Post[] = [
-  { id: 'po1', author_id: 'u-admin', title: 'Bem-vindo ao Carsai LMS 2.0', slug: 'bem-vindo-carsai-lms-2', excerpt: 'A nova plataforma de formação da Carsai Mozambique está no ar.', content: '<h2>Uma nova era para a formação online</h2><p>Estamos muito felizes em anunciar o lançamento do <strong>Carsai LMS 2.0</strong> — uma plataforma moderna, rápida e acessível do seu telemóvel ou computador.</p><p>Com cursos em programação, marketing, negócios e mais, o nosso objetivo é capacitar moçambicanos com competências digitais.</p>', cover_base64: null, status: 'published', created_at: iso(15), author_name: 'Carimo Saide' },
+  { id: 'po1', author_id: 'u-admin', title: 'Bem-vindo ao Carsai Academy 2.0', slug: 'bem-vindo-carsai-lms-2', excerpt: 'A nova plataforma de formação da Carsai Mozambique está no ar.', content: '<h2>Uma nova era para a formação online</h2><p>Estamos muito felizes em anunciar o lançamento do <strong>Carsai Academy 2.0</strong> — uma plataforma moderna, rápida e acessível do seu telemóvel ou computador.</p><p>Com cursos em programação, marketing, negócios e mais, o nosso objetivo é capacitar moçambicanos com competências digitais.</p>', cover_base64: null, status: 'published', created_at: iso(15), author_name: 'Carimo Saide' },
   { id: 'po2', author_id: 'u-admin', title: '5 formas de pagar os seus cursos', slug: 'formas-de-pagamento', excerpt: 'M-Pesa, e-Mola, M-Kesh, PayPal e transferência bancária.', content: '<h2>Pague como preferir</h2><p>Agora aceitamos M-Pesa, e-Mola, M-Kesh, PayPal e transferência bancária. Após o pagamento, envie o comprovativo e a sua inscrição será aprovada em poucos minutos.</p>', cover_base64: null, status: 'published', created_at: iso(7), author_name: 'Carimo Saide' },
   { id: 'po3', author_id: 'u-inst1', title: 'Como começar a vender online em Moçambique', slug: 'vender-online-mocambique', excerpt: 'Guia prático para pequenos negócios.', content: '<h2>Guia prático</h2><p>Vender online em Moçambique está mais acessível do que nunca. Neste artigo mostramos os primeiros passos: escolher produtos, criar catálogo no WhatsApp Business e divulgar nas redes sociais.</p>', cover_base64: null, status: 'published', created_at: iso(3), author_name: 'Amina Castigo' },
 ]
@@ -121,7 +121,7 @@ export const DEMO_COMMENTS: Comment[] = [
 ]
 
 export const DEMO_NOTIFICATIONS: Notification[] = [
-  { id: 'n1', user_id: 'u-stud1', title: 'Bem-vindo ao Carsai LMS!', message: 'Explore os cursos disponíveis e comece a aprender hoje.', link: '#/courses', type: 'info', read_at: null, created_at: iso(30) },
+  { id: 'n1', user_id: 'u-stud1', title: 'Bem-vindo ao Carsai Academy!', message: 'Explore os cursos disponíveis e comece a aprender hoje.', link: '#/courses', type: 'info', read_at: null, created_at: iso(30) },
   { id: 'n2', user_id: 'u-stud1', title: 'Pagamento aprovado', message: 'O seu pagamento do curso JavaScript do Zero foi aprovado.', link: '#/student/payments', type: 'success', read_at: null, created_at: iso(29) },
   { id: 'n3', user_id: 'u-inst2', title: 'Nova inscrição no seu curso', message: 'Ernesto Nhaca inscreveu-se em JavaScript do Zero ao Avançado.', link: '#/instructor', type: 'info', read_at: null, created_at: iso(28) },
   { id: 'n4', user_id: null, title: 'Manutenção programada', message: 'No domingo das 02:00 às 04:00 a plataforma estará em manutenção.', link: null, type: 'warning', read_at: null, created_at: iso(2) },
@@ -167,7 +167,7 @@ export const DEMO_ATTEMPTS: QuizAttempt[] = [
 ]
 
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
-  site_name: 'Carsai LMS',
+  site_name: 'Carsai Academy',
   site_tagline: 'Aprende hoje, lidera amanhã',
   site_description: 'Plataforma de formação online da Carsai Mozambique. Cursos em programação, marketing, negócios e mais.',
   logo_base64: null,
@@ -195,7 +195,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   // v2.166 (EJ): multi-provedores (lista vazia = admin adiciona no painel)
   chatbot_providers: [],
   chatbot_active_provider: '',
-  chatbot_system_prompt: 'És o assistente virtual do Carsai LMS, plataforma da Carsai Mozambique. Responde em português de forma amigável e ajuda os utilizadores com cursos, inscrições, pagamentos e suporte técnico.',
+  chatbot_system_prompt: 'És o assistente virtual do Carsai Academy, plataforma da Carsai Mozambique. Responde em português de forma amigável e ajuda os utilizadores com cursos, inscrições, pagamentos e suporte técnico.',
   chatbot_sources: 'A Carsai Mozambique é uma empresa tecnológica moçambicana. A plataforma aceita M-Pesa, e-Mola, M-Kesh, PayPal e transferência. Suporte: geral@carsai.co.mz | +258 84 000 0000.',
   installed: false,
 }

@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.136 (AB — roadmap): PRÉ-VISUALIZAÇÃO AO VIVO do motivo do
+// Carsai Academy — v2.136 (AB — roadmap): PRÉ-VISUALIZAÇÃO AO VIVO do motivo do
 // certificado no editor (formador e admin). Réplica HTML simplificada da
 // moldura do PDF (moldura dupla + anel dourado pontilhado + rosetas de canto),
 // com o ÍCONE do motivo escolhido — a mesma lista/art do certificado real.
@@ -23,7 +23,7 @@ export function CertMotifPreview({ motif, title }: { motif?: string | null; titl
           <span className="absolute top-1 right-2 text-amber-500 text-[10px]" aria-hidden>✦</span>
           <span className="absolute bottom-1 left-2 text-amber-500 text-[10px]" aria-hidden>✦</span>
           <span className="absolute bottom-1 right-2 text-amber-500 text-[10px]" aria-hidden>✦</span>
-          <p className="text-[9px] uppercase tracking-[0.25em] text-amber-700/80 dark:text-amber-400/80 font-semibold">Carsai LMS</p>
+          <p className="text-[9px] uppercase tracking-[0.25em] text-amber-700/80 dark:text-amber-400/80 font-semibold">Carsai Academy</p>
           <p className="text-[10px] text-muted-foreground mt-0.5">{t('cert.previewTitle')}</p>
           <div className="my-2 flex justify-center">
             <span className="w-12 h-12 rounded-full border-2 border-dashed border-amber-500/70 flex items-center justify-center bg-white/70 dark:bg-white/10">

@@ -53,7 +53,7 @@ prompt
 server.log
 # Skills directory
 /skills/
-# Carsai LMS
+# Carsai Academy
 /db/*.json
 /dev.log
 /server.log

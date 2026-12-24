@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 /**
- * Carsai LMS — configuração Capacitor (Android APK/AAB) — v2.87.0
+ * Carsai Academy — configuração Capacitor (Android APK/AAB) — v2.87.0
  * App ID: com.carsaimz.lms
  *
  * PT: Estratégia app REAL — o APK contém a UI COMPLETA da plataforma (export
@@ -20,7 +20,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
  */
 const config: CapacitorConfig = {
   appId: 'com.carsaimz.lms',
-  appName: 'Carsai LMS',
+  appName: 'Carsai Academy',
   webDir: 'www',
   version: '3.0.0',
   android: {

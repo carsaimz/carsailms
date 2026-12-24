@@ -1,4 +1,4 @@
-// Carsai LMS — v2.39: API social — @username, amizades e grupos de estudo
+// Carsai Academy — v2.39: API social — @username, amizades e grupos de estudo
 // Regras de negócio (validadas AQUI no servidor, não só na UI):
 //   • @username: 3–24 caracteres [a-z0-9_-], único; cada um só muda o seu
 //   • amizade: pedido → aceite/recusado; sem auto-amizade; par único nas 2 direcções

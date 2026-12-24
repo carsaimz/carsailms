@@ -1,4 +1,4 @@
-// Carsai LMS — Cabeçalho e rodapé públicos
+// Carsai Academy — Cabeçalho e rodapé públicos
 // v2.14/2.15: header minimalista (logo + navegação + menu) — avatar (agora com foto),
 // pesquisa, tema, idiomas e notificações vivem na sidebar offcanvas pública (à direita).
 // v2.25: sidebar com ícones em todas as opções + mais opções (termos/privacidade/versão).
@@ -28,19 +28,19 @@ export function BrandMark({ variant = 'black', className = 'w-9 h-9' }: { varian
    *  v2.170 (EN): limpo — sem sobreposições sazonais em cima do logo. */
   const { settings } = useApp()
   const custom = settings.logo_base64 as string | null
-  if (custom) return <img src={custom} alt="Carsai LMS" className={cn('object-contain', className)} />
-  if (variant === 'red') return <img src="/logo.png" alt="Carsai LMS" className={cn('object-contain', className)} />
+  if (custom) return <img src={custom} alt="Carsai Academy" className={cn('object-contain', className)} />
+  if (variant === 'red') return <img src="/logo.png" alt="Carsai Academy" className={cn('object-contain', className)} />
   return (
     <>
-      <img src="/logo-black.png" alt="Carsai LMS" className={cn('object-contain dark:hidden', className)} />
-      <img src="/logo.png" alt="Carsai LMS" className={cn('object-contain hidden dark:block', className)} />
+      <img src="/logo-black.png" alt="Carsai Academy" className={cn('object-contain dark:hidden', className)} />
+      <img src="/logo.png" alt="Carsai Academy" className={cn('object-contain hidden dark:block', className)} />
     </>
   )
 }
 
 export function Logo({ light = false }: { light?: boolean }) {
   const { settings } = useApp()
-  const name = (settings.site_name as string) || 'Carsai LMS'
+  const name = (settings.site_name as string) || 'Carsai Academy'
   return (
     <button
       type="button"
@@ -284,7 +284,7 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[10px] text-center text-muted-foreground/70">Carsai LMS v3.0.0</p>
+        <p className="text-[10px] text-center text-muted-foreground/70">Carsai Academy v3.0.0</p>
       </div>
     </div>
   )
@@ -536,7 +536,7 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1 space-y-3">
             <div className="flex items-center gap-2.5">
               <BrandMark variant="red" className="h-10 w-auto" />
-              <span className="font-bold text-lg text-white">{(settings.site_name as string) || 'Carsai LMS'}</span>
+              <span className="font-bold text-lg text-white">{(settings.site_name as string) || 'Carsai Academy'}</span>
             </div>
             <p className="text-sm text-stone-400 leading-relaxed">{(settings.site_description as string) || t('f.desc')}</p>
             <div className="flex flex-wrap gap-1.5">
@@ -602,9 +602,9 @@ export function Footer() {
       <div className="border-t border-stone-800">
         <div className="relative max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1.5">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
-            <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai LMS')}. {t('f.rights')}</p>
+            <p>© {new Date().getFullYear()} {String(settings.site_name || 'Carsai Academy')}. {t('f.rights')}</p>
             <p className="flex items-center gap-2">
-              <span>Carsai LMS v3.0.0</span>
+              <span>Carsai Academy v3.0.0</span>
             </p>
           </div>
           {/* v2.25: nota oficial — os projectos Carsai não são empresas */}

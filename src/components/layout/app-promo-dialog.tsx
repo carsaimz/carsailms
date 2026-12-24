@@ -1,4 +1,4 @@
-// Carsai LMS — v2.167 (EK): diálogo «use a aplicação» — em ALGUMAS visitas ao
+// Carsai Academy — v2.167 (EK): diálogo «use a aplicação» — em ALGUMAS visitas ao
 // site (regra do produto: «pode, em algumas vezes, aparecer») sugere abrir ou
 // baixar a app, com a opção de continuar no navegador. Regras:
 //   • só no SITE (nunca dentro da app nativa/Electron — isWebsite());

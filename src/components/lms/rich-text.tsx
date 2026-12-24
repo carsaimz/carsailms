@@ -1,5 +1,5 @@
 'use client'
-// Carsai LMS — v2.92: editor e visualizador de texto rico (Quill 2) para o fórum.
+// Carsai Academy — v2.92: editor e visualizador de texto rico (Quill 2) para o fórum.
 // Editor: Quill tema snow montado SÓ no browser (import dinâmico — evita SSR),
 // toolbar mínima, imagens coladas são descartadas (sem base64 no corpo do tópico).
 // Visualizador: DOMPurify no cliente (XSS-safe) com fallback para texto simples

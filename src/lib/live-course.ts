@@ -1,4 +1,4 @@
-// Carsai LMS — v2.169 (EM): regras dos TIPOS DE CURSO (padrão vs. ao vivo).
+// Carsai Academy — v2.169 (EM): regras dos TIPOS DE CURSO (padrão vs. ao vivo).
 // Fonte única da verdade para cliente e servidor — a separação pedida pelo
 // produto: cursos normais têm aulas FIXAS (sem «ao vivo»); o novo tipo
 // «ao vivo» só tem aulas AGENDADAS (scheduled_at), explicado em todo o lado

@@ -1,6 +1,6 @@
 'use client'
 // ═══════════════════════════════════════════════════════════════
-// Carsai LMS — v2.45: tradução instantânea de conteúdo manual
+// Carsai Academy — v2.45: tradução instantânea de conteúdo manual
 // v2.46: o requisito pediu "traduzir TUDO o que estiver em português
 // enquanto outro idioma estiver seleccionado — não só o blog, mas
 // pelo SITE INTEIRO. Ou seja, onde não foi traduzido."

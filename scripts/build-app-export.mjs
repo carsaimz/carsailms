@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 📦 Carsai LMS — v2.27: build de exportação da app nativa (Cordova/Electron)
+ * 📦 Carsai Academy — v2.27: build de exportação da app nativa (Cordova/Electron)
  *
  * PT: A app nativa já NÃO é um "shell leve" que carrega a URL do site — embute
  *     a UI COMPLETA da plataforma (mesmo React, mesmos ecrãs, fiel ao site).

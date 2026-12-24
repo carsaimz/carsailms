@@ -1,4 +1,4 @@
-// Carsai LMS — v2.98.0: Factura em PDF REAL, gerado no próprio navegador
+// Carsai Academy — v2.98.0: Factura em PDF REAL, gerado no próprio navegador
 // PT: requisito: «botões de baixar PDF e imprimir» — o print devolvia papel
 //     em branco (CSS print global) e não existia descarga. Sem dependências
 //     novas (padrão do projecto): construímos o PDF à mão (spec 1.4 — catálogo,
@@ -108,8 +108,8 @@ export async function buildInvoicePdfUrl(input: InvoicePdfInput): Promise<string
     nameX = ML + lw + 10
   }
   // v2.103 (regra): a factura é um documento da PLATAFORMA — o emissor é sempre
-  // «Carsai LMS» (o org.name da BD podia estar com o nome do projecto-mãe)
-  text(nameX, 66, 15, 'F2', 'Carsai LMS')
+  // «Carsai Academy» (o org.name da BD podia estar com o nome do projecto-mãe)
+  text(nameX, 66, 15, 'F2', 'Carsai Academy')
   const addrX = logoImg ? nameX : ML
   let top = 84
   for (const line of String(input.orgAddress || '').split('\n').slice(0, 4)) {

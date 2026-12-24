@@ -1,4 +1,4 @@
-# 🧹 Carsai LMS — Stale (manter o repositório arrumado / keep the repo tidy)
+# 🧹 Carsai Academy — Stale (manter o repositório arrumado / keep the repo tidy)
 # PT: Marca issues/PRs inactivos como "stale" e fecha-os após mais inactividade.
 # EN: Marks inactive issues/PRs as "stale" and closes them after further inactivity.
 name: stale

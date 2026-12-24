@@ -1,4 +1,4 @@
-// Carsai LMS — v2.184: resolução centralizada das variáveis do Supabase.
+// Carsai Academy — v2.184: resolução centralizada das variáveis do Supabase.
 //
 // REGRA (pedido do dono): variáveis OFICIAIS da integração Supabase↔Vercel
 // SEMPRE primeiro; as manuais/legadas ficam como FALLBACK. A integração injeta

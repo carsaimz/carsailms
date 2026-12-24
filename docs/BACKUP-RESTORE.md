@@ -1,4 +1,4 @@
-# 💾 Backup & Restore — Carsai LMS
+# 💾 Backup & Restore — Carsai Academy
 
 🌐 English · [🇵🇹 Português](BACKUP-RESTAURO.md)
 

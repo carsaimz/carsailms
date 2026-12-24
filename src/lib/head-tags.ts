@@ -1,4 +1,4 @@
-// Carsai LMS — v2.134: extracção de <meta> e <link> de snippets HTML do admin.
+// Carsai Academy — v2.134: extracção de <meta> e <link> de snippets HTML do admin.
 // Servidor (layout.tsx): verificação de posse do site junto de redes de
 // monetização/SEO (Monetag, AdSense, Search Console…) — os crawlers de
 // verificação NÃO executam JavaScript, por isso as meta/link têm de sair no

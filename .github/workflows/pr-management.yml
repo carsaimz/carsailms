@@ -1,4 +1,4 @@
-# 🔀 Carsai LMS — Gestão de PRs (bilingue PT/EN)
+# 🔀 Carsai Academy — Gestão de PRs (bilingue PT/EN)
 # PT: Etiquetas automáticas por área, etiquetas de tamanho, boas-vindas a novos
 #     contribuidores e detecção de conflitos de merge.
 # EN: Automatic area labels, size labels, first-time contributor welcome and
@@ -60,13 +60,13 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           pr-message: |
-            👋 **Bem-vindo à Carsai LMS! / Welcome to Carsai LMS!**
+            👋 **Bem-vindo à Carsai Academy! / Welcome to Carsai Academy!**
 
             🇵🇹 Obrigado pelo seu primeiro Pull Request! O CarsaiBot fará a análise de código automaticamente. Revise as [diretrizes de contribuição](CONTRIBUTING.md) e boa sorte! 🚀
 
             🇬🇧 Thank you for your first Pull Request! CarsaiBot will run the code analysis automatically. Check the [contributing guidelines](CONTRIBUTING.md) and good luck! 🚀
           issue-message: |
-            👋 **Bem-vindo à Carsai LMS! / Welcome to Carsai LMS!**
+            👋 **Bem-vindo à Carsai Academy! / Welcome to Carsai Academy!**
 
             🇵🇹 Obrigado por abrir a primeira issue! Descreva o problema ou ideia com o máximo de detalhes possível.
 

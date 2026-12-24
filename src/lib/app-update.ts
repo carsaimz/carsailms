@@ -1,4 +1,4 @@
-// Carsai LMS — v2.117.0: ATUALIZAÇÃO da APP — verificação automática + download
+// Carsai Academy — v2.117.0: ATUALIZAÇÃO da APP — verificação automática + download
 // DENTRO do app (regra: «Ao abrir o app (seja desktop ou mobile) deve fazer
 // verificação de actualização em segundo plano, assim que houver, deve notificar
 // (através de um diálogo). Também deve fazer verificação periódica (a cada 30

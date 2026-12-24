@@ -1,5 +1,5 @@
 -- ============================================================
--- Carsai LMS — Migração: coluna `subtitles` na tabela `lessons`
+-- Carsai Academy — Migração: coluna `subtitles` na tabela `lessons`
 -- Data: 2026-10-01 | App: v2.75.0 | Schema version: 2.75
 -- ============================================================
 -- PROBLEMA: o código (formador → Nova aula) envia `subtitles` (array de
@@ -8,7 +8,7 @@
 -- 'lessons' in the schema cache" e a aula não é gravada.
 --
 -- APLICAÇÃO (escolhe UMA forma):
---   1. Painel admin do Carsai LMS → Base de dados → «Reparar schema»
+--   1. Painel admin do Carsai Academy → Base de dados → «Reparar schema»
 --      (o botão reaplica o schema.sql completo, idempotente), OU
 --   2. SQL Editor do Supabase → colar e correr ESTE ficheiro.
 --

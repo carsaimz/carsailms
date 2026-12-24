@@ -1,4 +1,4 @@
-// Carsai LMS — v2.86: Motor do chatbot IA partilhado (site + Discord)
+// Carsai Academy — v2.86: Motor do chatbot IA partilhado (site + Discord)
 // Extracted from src/app/api/chat/route.ts so the SAME CarsaiBot (same config,
 // same DB context, same RAG over lessons, same real-time tools and same
 // provider chain) answers both in the on-site widget and on the Discord
@@ -10,7 +10,7 @@ import type { Profile, Course } from './types'
 export { getChatbotConfig }
 export type { ChatMsg }
 
-export const DEFAULT_CHATBOT_PROMPT = 'És o CarsaiBot, o assistente virtual oficial do Carsai LMS. Responde de forma amigável, concisa e útil; usa português de Moçambique por defeito, mas responde no idioma do utilizador.'
+export const DEFAULT_CHATBOT_PROMPT = 'És o CarsaiBot, o assistente virtual oficial do Carsai Academy. Responde de forma amigável, concisa e útil; usa português de Moçambique por defeito, mas responde no idioma do utilizador.'
 
 /** v2.10: regista a conversa em chat_logs para o painel admin (fire-and-forget — nunca falha o chat). */
 export function logChat(userId: string | null, question: string, reply: string, provider: string, route?: string): void {
@@ -139,7 +139,7 @@ async function fetchJson(url: string, ms = 4000): Promise<unknown> {
   try {
     const c = new AbortController()
     const tm = setTimeout(() => c.abort(), ms)
-    const r = await fetch(url, { signal: c.signal, cache: 'no-store', headers: { 'User-Agent': 'CarsaiLMS/2.74 (+carsailms.vercel.app)' } })
+    const r = await fetch(url, { signal: c.signal, cache: 'no-store', headers: { 'User-Agent': 'CarsaiAcademy/2.74 (+carsailms.vercel.app)' } })
     clearTimeout(tm)
     if (!r.ok) return null
     return await r.json()
@@ -328,7 +328,7 @@ export async function pageKnowledge(question: string): Promise<string> {
     const hit = PAGE_CACHE.get(key)
     if (hit && Date.now() - hit.at < PAGE_TTL) return hit.text
     const s = await readSettings()
-    const site = String(s.site_name || 'Carsai LMS')
+    const site = String(s.site_name || 'Carsai Academy')
     const support = String(s.support_email || '').trim()
     const contact = String(s.contact_email || '').trim()
     const wa = String(s.whatsapp || '').trim()
@@ -495,7 +495,7 @@ export async function answerDiscordChat(question: string, discordName: string, d
     pageKnowledge(q),
   ])
   const extra: string[] = [
-    `\n## Canal: Discord\nEstás a responder no Discord, como bot oficial do Carsai LMS. Formata em Markdown do Discord (sem HTML, sem tabelas, sem cabeçalhos #), com um máximo de ~1.800 caracteres. O utilizador chama-se «${discordName || 'membro'}» no Discord e pode não ter conta na plataforma — quando fizer sentido, convida-o a explorar ${base}.`,
+    `\n## Canal: Discord\nEstás a responder no Discord, como bot oficial do Carsai Academy. Formata em Markdown do Discord (sem HTML, sem tabelas, sem cabeçalhos #), com um máximo de ~1.800 caracteres. O utilizador chama-se «${discordName || 'membro'}» no Discord e pode não ter conta na plataforma — quando fizer sentido, convida-o a explorar ${base}.`,
   ]
   const askedHuman = detectEscalation(q)
   if (askedHuman) {

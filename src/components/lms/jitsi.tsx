@@ -1,6 +1,6 @@
-// Carsai LMS — v2.29: Embed nativo do Jitsi Meet para aulas ao vivo
+// Carsai Academy — v2.29: Embed nativo do Jitsi Meet para aulas ao vivo
 // O formador não precisa de link externo: cada aula ganha uma sala Jitsi própria
-// (CarsaiLMS-<id da aula>) que formador e estudantes abrem EMBUTIDA na plataforma.
+// (CarsaiAcademy-<id da aula>) que formador e estudantes abrem EMBUTIDA na plataforma.
 // Links meet.jit.si também são embutidos; Meet/Zoom/Teams continuam a abrir fora.
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
@@ -48,7 +48,7 @@ export function jitsiRoomFor(lessonId: string, liveUrl?: string | null): string 
     if (m) return decodeURIComponent(m[1])
     return null
   }
-  return `CarsaiLMS-${lessonId.replace(/[^a-zA-Z0-9]/g, '')}`
+  return `CarsaiAcademy-${lessonId.replace(/[^a-zA-Z0-9]/g, '')}`
 }
 
 /** Mapa do locale da plataforma → locale do Jitsi Meet */

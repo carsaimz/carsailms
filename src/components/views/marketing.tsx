@@ -1,4 +1,4 @@
-// Carsai LMS — v2.18: Gestão de anúncios/propaganda (admin)
+// Carsai Academy — v2.18: Gestão de anúncios/propaganda (admin)
 // Tipos: HTML, JS, texto, imagem, vídeo — tudo guardado na BD (binários em base64).
 // Placements: home (topo/meio/fundo), cursos, blog, dashboards do estudante/formador.
 'use client'

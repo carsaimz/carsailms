@@ -1,9 +1,9 @@
-# 🤝 Contribuir — Carsai LMS
+# 🤝 Contribuir — Carsai Academy
 
 🇵🇹 Português · [🌐 English](CONTRIBUTING.md)
 
 > [!IMPORTANT]
-> **Carsai Mozambique, Carsai LMS, CarsaiDev** **não são empresas** — são projectos independentes, que fazem parte do projecto principal **Carsai Mozambique** (também não registado como empresa).
+> **Carsai Mozambique, Carsai Academy, CarsaiDev** **não são empresas** — são projectos independentes, que fazem parte do projecto principal **Carsai Mozambique** (também não registado como empresa).
 
 Obrigado por contribuir para a plataforma de formação da Carsai Mozambique! 🇲🇿
 

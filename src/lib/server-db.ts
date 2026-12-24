@@ -1,4 +1,4 @@
-// Carsai LMS — Camada de dados do servidor (apenas Supabase real — produção)
+// Carsai Academy — Camada de dados do servidor (apenas Supabase real — produção)
 import 'server-only'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import type { Profile } from './types'

@@ -1,4 +1,4 @@
-// Carsai LMS — Wizard de instalação (primeira configuração)
+// Carsai Academy — Wizard de instalação (primeira configuração)
 // Ordem: 1) Vercel (token) → 2) Supabase (com sync automático das env vars) → 3) Admin → 4) Site → 5) Firebase
 'use client'
 import React, { useEffect, useState } from 'react'
@@ -45,7 +45,7 @@ export function WizardPage() {
   // Admin
   const [admin, setAdmin] = useState({ name: '', email: '', password: '' })
   // Site
-  const [site, setSite] = useState({ site_name: 'Carsai LMS', site_tagline: 'Aprende hoje, lidera amanhã', contact_email: 'carsaimozambique@gmail.com', contact_phone: '+258 84 000 0000' })
+  const [site, setSite] = useState({ site_name: 'Carsai Academy', site_tagline: 'Aprende hoje, lidera amanhã', contact_email: 'carsaimozambique@gmail.com', contact_phone: '+258 84 000 0000' })
   // Firebase
   const [fb, setFb] = useState({ apiKey: '', projectId: '', senderId: '', appId: '' })
 
@@ -216,7 +216,7 @@ export function WizardPage() {
               <CheckCircle2 className="w-10 h-10" />
             </div>
             <h1 className="text-2xl font-bold mt-5">🎉 {t('wz.done')}</h1>
-            <p className="text-sm text-muted-foreground mt-2">Carsai LMS — {site.site_name}</p>
+            <p className="text-sm text-muted-foreground mt-2">Carsai Academy — {site.site_name}</p>
             <Button className="w-full mt-6" onClick={() => navigate('home')}>{t('wz.goHome')}</Button>
           </CardContent>
         </Card>
@@ -229,7 +229,7 @@ export function WizardPage() {
       <div className="max-w-xl mx-auto" data-testid="wizard">
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto shadow-xl p-2.5">
-            <img src="/logo.png" alt="Carsai LMS" className="h-full w-auto object-contain" />
+            <img src="/logo.png" alt="Carsai Academy" className="h-full w-auto object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-white mt-4">{t('wz.title')}</h1>
           <p className="text-stone-400 text-sm mt-1">{t('wz.sub')}</p>
@@ -418,7 +418,7 @@ export function WizardPage() {
         </Card>
 
         <div className="flex justify-center mt-5">
-          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai LMS v{APP_VERSION} · com.carsaimz.lms</Badge>
+          <Badge variant="outline" className="border-stone-700 text-stone-400">Carsai Academy v{APP_VERSION} · com.carsaimz.lms</Badge>
         </div>
       </div>
     </div>

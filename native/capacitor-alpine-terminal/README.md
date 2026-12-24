@@ -1,6 +1,6 @@
 # carsai-capacitor-alpine-terminal
 
-Plugin Capacitor **local** do Carsai LMS — terminal **Alpine Linux real** (proot) dentro da app Android. Arquitectura idêntica à do **XCoder** (`carsaimz/xcoder`):
+Plugin Capacitor **local** do Carsai Academy — terminal **Alpine Linux real** (proot) dentro da app Android. Arquitectura idêntica à do **XCoder** (`carsaimz/xcoder`):
 
 - Os binários vivem como **jniLibs** em **duas ABIs** — `arm64-v8a/` e `armeabi-v7a/` (`libproot.so`, `libproot-xed.so`, `libtalloc.so`; `libproot32.so` só em arm64) — o Android extrai para o `nativeLibraryDir` (o único sítio onde uma app `targetSdk ≥ 29` pode executar código) **só os da ABI do dispositivo**.
 - **v2.177 (fix instalação):** desde v2.174 o APK só tinha libs `arm64-v8a` e era **recusado em telemóveis de 32 bits** (`INSTALL_FAILED_NO_MATCHING_ABIS` — «App não instalado», mesmo depois de desinstalar a versão anterior). Com as duas ABIs, qualquer telemóvel Android (arm64 ou armv7) volta a instalar.

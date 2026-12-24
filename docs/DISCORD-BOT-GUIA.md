@@ -1,4 +1,4 @@
-# 🤖 Bot do Discord do Carsai LMS — Guia passo a passo
+# 🤖 Bot do Discord do Carsai Academy — Guia passo a passo
 
 > O bot já está **construído e integrado** na plataforma (desde a v2.85/v2.86):
 > não precisas de correr nenhum servidor externo. O que falta é **criar a
@@ -37,7 +37,7 @@
 
 ## Parte 3 — Colar as credenciais na plataforma
 
-8. No Carsai LMS, entra como **admin** → **Administração → Definições → Discord**.
+8. No Carsai Academy, entra como **admin** → **Administração → Definições → Discord**.
 9. Na caixa **Bot integrado**, preenche:
    - **Application ID** → o Application ID da Parte 1.
    - **Chave pública** → a Public Key da Parte 1.

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.34: ÁREA DO PARCEIRO (/partner/*)
+// Carsai Academy — v2.34: ÁREA DO PARCEIRO (/partner/*)
 // Autoridade administrativa própria: anúncios (planos pago/grátis com
 // limites), blog (rascunhos → o admin publica), estatísticas e perfil.
 // Planos: free (1 anúncio) · basic (5) · premium (15) — o admin associa a
@@ -629,7 +629,7 @@ export function PartnerAds() {
         <div id="ad-monthly-print" className="mt-3 rounded-xl border p-4 text-xs space-y-3">
           <div className="flex items-center justify-between gap-2 border-b pb-2">
             <div>
-              <p className="font-bold text-sm">Carsai LMS</p>
+              <p className="font-bold text-sm">Carsai Academy</p>
               <p className="text-muted-foreground">{t('ads.monthlySub')}</p>
             </div>
             <div className="text-right">
@@ -706,7 +706,7 @@ export function PartnerAds() {
           <div id="ad-invoice-print" className="mt-3 rounded-xl border p-4 text-xs space-y-2">
             <div className="flex items-center justify-between gap-2 border-b pb-2">
               <div>
-                <p className="font-bold text-sm">Carsai LMS</p>
+                <p className="font-bold text-sm">Carsai Academy</p>
                 <p className="text-muted-foreground">{t('ads.invoiceSimulated')}</p>
               </div>
               <div className="text-right">
@@ -1249,7 +1249,7 @@ export function PartnerPlaybook() {
         </Button>
       </div>
       <header className="border-b-2 border-black/80 pb-4 mb-6">
-        <p className="text-[11px] uppercase tracking-widest text-black/50">Carsai LMS</p>
+        <p className="text-[11px] uppercase tracking-widest text-black/50">Carsai Academy</p>
         <h1 className="text-2xl font-bold mt-1">{t('pt.playbookT')}</h1>
         <p className="text-sm text-black/60 mt-1">{t('pt.playbookSub')}</p>
         <p className="text-[11px] text-black/40 mt-2">{t('pt.playbookDate').replace('{d}', new Date().toLocaleDateString())}</p>

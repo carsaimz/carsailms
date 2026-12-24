@@ -1,4 +1,4 @@
-# 🏷️ Carsai LMS — Release / Versões (sem PC / no PC needed)
+# 🏷️ Carsai Academy — Release / Versões (sem PC / no PC needed)
 # PT: Cria uma nova versão automaticamente: bump de versão, CHANGELOG bilingue,
 #     commit, tag e GitHub Release. A tag dispara o build Android (android-build).
 # EN: Creates a new version automatically: version bump, bilingual CHANGELOG,
@@ -70,18 +70,18 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.ver.outputs.version }}
-          name: Carsai LMS v${{ steps.ver.outputs.version }}
+          name: Carsai Academy v${{ steps.ver.outputs.version }}
           prerelease: ${{ inputs.prerelease }}
           generate_release_notes: true
           body: |
             ## 🇵🇹 Português
-            **Carsai LMS v${{ steps.ver.outputs.version }}** — Plataforma de formação online da Carsai Mozambique.
+            **Carsai Academy v${{ steps.ver.outputs.version }}** — Plataforma de formação online da Carsai Mozambique.
             - 📱 APK Android (debug + release assinado) e AAB para a Play Store disponíveis nos artefactos abaixo.
             - 🌐 Web: https://carsailms.vercel.app
             - 📝 Detalhes completos no [CHANGELOG.md](https://github.com/carsaimz/carsailms/blob/main/CHANGELOG.md).
 
             ## 🇬🇧 English
-            **Carsai LMS v${{ steps.ver.outputs.version }}** — Online learning platform by Carsai Mozambique.
+            **Carsai Academy v${{ steps.ver.outputs.version }}** — Online learning platform by Carsai Mozambique.
             - 📱 Android APK (debug + signed release) and Play Store AAB available in the assets below.
             - 🌐 Web: https://carsailms.vercel.app
             - 📝 Full details in [CHANGELOG.md](https://github.com/carsaimz/carsailms/blob/main/CHANGELOG.md).

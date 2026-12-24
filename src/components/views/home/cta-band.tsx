@@ -1,4 +1,4 @@
-// Carsai LMS — Banda CTA final com profundidade 3D (v3.1.0)
+// Carsai Academy — Banda CTA final com profundidade 3D (v3.1.0)
 'use client'
 import React from 'react'
 import { ArrowRight } from 'lucide-react'

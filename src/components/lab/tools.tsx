@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): FERRAMENTAS do Laboratório — agora organizadas
+// Carsai Academy — v2.176 (ET): FERRAMENTAS do Laboratório — agora organizadas
 // EXACTAMENTE como a página /tools: catálogo de cartões (ícone colorido em cima,
 // nome, descrição) e, ao clicar, a ferramenta abre numa vista centrada com o
 // ícone acima do título e um botão «voltar». v2.176 adiciona 8 ferramentas
@@ -37,7 +37,7 @@ const preCls = 'rounded-lg border bg-muted/30 p-3 font-mono text-xs overflow-aut
 // ── Dados: JSON ──────────────────────────────────────────────────────────────
 function JsonTool() {
   const { t } = useI18n()
-  const [src, setSrc] = useState('{"plataforma":"Carsai LMS","pais":"Moçambique","lab":true}')
+  const [src, setSrc] = useState('{"plataforma":"Carsai Academy","pais":"Moçambique","lab":true}')
   const [out, setOut] = useState<string>('')
   const [err, setErr] = useState<string>('')
   const act = (mode: 'fmt' | 'min') => {
@@ -63,7 +63,7 @@ function JsonTool() {
 
 function Base64Tool() {
   const { t } = useI18n()
-  const [txt, setTxt] = useState('Carsai LMS — Lab')
+  const [txt, setTxt] = useState('Carsai Academy — Lab')
   const enc = (() => { try { return btoa(unescape(encodeURIComponent(txt))) } catch { return '' } })()
   const dec = (() => { try { return decodeURIComponent(escape(atob(txt))) } catch { return '' } })()
   const looksB64 = /^[A-Za-z0-9+/=]+\s*$/.test(txt) && txt.length % 4 === 0 && dec && dec !== txt
@@ -141,7 +141,7 @@ const HEX = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString
 
 function HashTool() {
   const { t } = useI18n()
-  const [txt, setTxt] = useState('Carsai LMS')
+  const [txt, setTxt] = useState('Carsai Academy')
   const [algo, setAlgo] = useState<'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512'>('SHA-256')
   const [hash, setHash] = useState('')
   React.useEffect(() => {

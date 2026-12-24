@@ -1,4 +1,4 @@
-// Carsai LMS — Página SSR de post do blog para SEO (Google/social) em /b/[slug]
+// Carsai Academy — Página SSR de post do blog para SEO (Google/social) em /b/[slug]
 // Mesmo padrão da página de cursos /c/[slug]; JSON-LD Article + CTA para a app.
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -70,17 +70,17 @@ async function getPost(slugOrId: string): Promise<PagePost | null> {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const post = await getPost(slug)
-  if (!post) return { title: 'Artigo não encontrado — Carsai LMS' }
-  const description = post.excerpt || post.content?.replace(/<[^>]*>/g, '').slice(0, 160) || 'Artigo do blog da Carsai LMS'
+  if (!post) return { title: 'Artigo não encontrado — Carsai Academy' }
+  const description = post.excerpt || post.content?.replace(/<[^>]*>/g, '').slice(0, 160) || 'Artigo do blog da Carsai Academy'
   return {
-    title: `${post.title} — Blog Carsai LMS`,
+    title: `${post.title} — Blog Carsai Academy`,
     description,
     alternates: { canonical: `${BASE}/b/${post.slug}` },
     openGraph: {
       title: post.title,
       description,
       url: `${BASE}/b/${post.slug}`,
-      siteName: 'Carsai LMS',
+      siteName: 'Carsai Academy',
       type: 'article',
       publishedTime: post.created_at || undefined,
       // v2.37: capa REAL do post (servida por /api/cover) — prévia com imagem
@@ -132,7 +132,7 @@ export default async function BlogLandingPage({ params }: { params: Promise<{ sl
       }) }} />
       <article className="max-w-3xl mx-auto px-4 py-12 space-y-6">
         <header className="space-y-3">
-          <p className="text-xs uppercase tracking-widest text-orange-600 font-semibold">Carsai LMS — Blog</p>
+          <p className="text-xs uppercase tracking-widest text-orange-600 font-semibold">Carsai Academy — Blog</p>
           <h1 className="text-3xl sm:text-4xl font-bold leading-tight">{post.title}</h1>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             {post.author_name && <span>Por {post.author_name}</span>}
@@ -163,7 +163,7 @@ export default async function BlogLandingPage({ params }: { params: Promise<{ sl
         <section className="rounded-2xl border bg-card p-6 space-y-3">
           <h2 className="font-semibold text-lg">Continua a aprender</h2>
           <p className="text-sm text-muted-foreground">
-            Cursos online com certificado, pagamentos locais (M-Pesa, e-Mola, M-Kesh) e suporte em português na plataforma Carsai LMS.
+            Cursos online com certificado, pagamentos locais (M-Pesa, e-Mola, M-Kesh) e suporte em português na plataforma Carsai Academy.
           </p>
           <div className="flex flex-wrap gap-3">
             <a href={appUrl} className="inline-flex items-center rounded-xl bg-orange-600 px-6 py-3 font-semibold text-white hover:bg-orange-700 transition-colors">

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.93: Service Worker do FCM (Firebase Cloud Messaging) gerado
+// Carsai Academy — v2.93: Service Worker do FCM (Firebase Cloud Messaging) gerado
 // dinamicamente para que as chaves (públicas por design) sejam injectadas NO
 // SERVIDOR a cada pedido — nada de chaves hard-coded.
 // v2.95: as chaves podem vir da BASE DE DADOS (site_settings.fb_*, coladas no
@@ -44,7 +44,7 @@ export async function GET() {
   const projectId = cfg.projectId
   const senderId = cfg.senderId
   const appId = cfg.appId
-  const js = `/* Carsai LMS — firebase-messaging-sw (gerado dinamicamente, v2.95) */
+  const js = `/* Carsai Academy — firebase-messaging-sw (gerado dinamicamente, v2.95) */
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
 
@@ -59,7 +59,7 @@ try {
   const messaging = firebase.messaging();
   messaging.onBackgroundMessage((payload) => {
     const n = payload.notification || {};
-    const title = n.title || 'Carsai LMS';
+    const title = n.title || 'Carsai Academy';
     const opts = {
       body: n.body || '',
       icon: '/icon-192.png',

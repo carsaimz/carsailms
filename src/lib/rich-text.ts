@@ -1,4 +1,4 @@
-// Carsai LMS — v2.92: utilitários de texto rico (Quill) — puros, sem DOM,
+// Carsai Academy — v2.92: utilitários de texto rico (Quill) — puros, sem DOM,
 // reutilizáveis no cliente (fórum) e no servidor (espelho Discord).
 // O HTML do editor é sempre: sanitizado no cliente ao renderizar (RichTextView,
 // DOMPurify) e convertido a texto simples onde só se quer o conteúdo (snippets,

@@ -1,4 +1,4 @@
-// Carsai LMS — v2.176 (ET): exemplos prontos do Laboratório (auto-contidos, sem
+// Carsai Academy — v2.176 (ET): exemplos prontos do Laboratório (auto-contidos, sem
 // dependências). Movidos para o próprio módulo para manter views/lab.tsx leve.
 
 export interface WebExample {

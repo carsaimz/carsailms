@@ -1,4 +1,4 @@
-// Carsai LMS — v2.144.0 (AZ): HISTÓRICO ESCOLAR do membro em PDF REAL.
+// Carsai Academy — v2.144.0 (AZ): HISTÓRICO ESCOLAR do membro em PDF REAL.
 // PT: documento do PRÓPRIO utilizador (rota autenticada /api/transcript/pdf —
 //     diferente do certificado, que é público por serial). Lista TODAS as
 //     inscrições (concluídas e em curso) com nota final, serial do
@@ -147,7 +147,7 @@ export async function buildTranscriptPdfUrl(input: TranscriptPdfInput): Promise<
         ops.push(drawImageOp('ImLogo', ML, 60, lw, LOGO_H, y))
         nameX = ML + lw + 10
       }
-      text(nameX, 66, 15, 'F2', 'Carsai LMS')
+      text(nameX, 66, 15, 'F2', 'Carsai Academy')
       text(nameX, 82, 8.5, 'F1', 'carsailms.vercel.app', 0.42)
       const spaced = (s: string) => s.split('').join(' ')
       rightText(RIGHT, 62, 12.5, spaced(L.title), 'F2')
@@ -156,7 +156,7 @@ export async function buildTranscriptPdfUrl(input: TranscriptPdfInput): Promise<
       const is = `${L.issuedOn}: ${input.issuedStr}`
       text(RIGHT - courierW(wa(is).length, 8.5), 96, 8.5, 'F3', is, 0.32)
     } else {
-      text(ML, 58, 10, 'F2', 'Carsai LMS')
+      text(ML, 58, 10, 'F2', 'Carsai Academy')
       rightText(RIGHT, 58, 10, `${L.title} (${L.contOf})`, 'F2', 0.25)
       text(ML, 74, 9, 'F1', `${L.student}: ${fit(input.student, 250, 9)}`, 0.32)
     }
