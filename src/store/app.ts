@@ -4,6 +4,7 @@
 import { create } from 'zustand'
 import { api, type ProfileLite } from '@/lib/client'
 import { APP_BUNDLE, whenIdle } from '@/lib/app-shell'
+import { normSiteName } from '@/lib/utils'
 import { setFirebaseDbConfig, setFirebaseLocalConfig } from '@/lib/firebase'
 import { loadLocalAppConfig } from '@/lib/app-config'
 import { noteAdPageView } from '@/lib/ad-pacing'
@@ -210,13 +211,13 @@ export const useApp = create<AppState>((set, get) => ({
     // revalida mas, sem rede, o valor antigo é melhor que ecrã vazio)
     const cached = readCache<Record<string, unknown>>(BOOT_SETTINGS_KEY, SETTINGS_TTL)
     if (cached.hit) {
-      set({ settings: cached.v || {}, settingsLoaded: true })
+      set({ settings: { ...(cached.v || {}), site_name: normSiteName((cached.v || {}).site_name) }, settingsLoaded: true })
       setFirebaseDbConfig(cached.v) // v2.95: FCM pode arrancar já com a config da cache
     }
     try {
       const res = await api.settings()
       writeCache(BOOT_SETTINGS_KEY, res.settings || {})
-      set({ settings: res.settings || {}, settingsLoaded: true })
+      set({ settings: { ...(res.settings || {}), site_name: normSiteName((res.settings || {}).site_name) }, settingsLoaded: true })
       setFirebaseDbConfig(res.settings) // v2.95: fb_* da BD (VAPID etc. sem redeploy)
     } catch {
       // v2.108: sem rede e cache expirada — usa o valor ANTIGO se existir

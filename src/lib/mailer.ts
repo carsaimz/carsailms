@@ -6,6 +6,7 @@
 // Nunca lança: todas as funções engolem erros para não quebrar a operação principal.
 import nodemailer from 'nodemailer'
 import type { Transporter } from 'nodemailer'
+import { normSiteName } from '@/lib/utils'
 import { after } from 'next/server'
 import { getAdminClient } from '@/lib/server-db'
 import { sendPushAll } from '@/lib/push-send'
@@ -30,6 +31,7 @@ async function loadSettingsMap(): Promise<SettingsMap> {
   const { data } = await client.from('site_settings').select('key, value')
   const map: SettingsMap = {}
   for (const row of (data || []) as { key: string; value: unknown }[]) map[row.key] = row.value
+  map.site_name = normSiteName(map.site_name)
   return map
 }
 

@@ -6,6 +6,7 @@
 // POST { action: 'delete_read' }   — v2.38: apaga todas as próprias já lidas
 // POST { action: 'register_push' } — regista token FCM OU subscrição Web Push (endpoint + chaves)
 import { NextRequest, NextResponse } from 'next/server'
+import { normSiteName } from '@/lib/utils'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken } from '@/lib/server-db'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
@@ -33,6 +34,7 @@ async function getSettings(client: ReturnType<typeof db>, keys: string[]): Promi
   const out: Record<string, string> = {}
   const { data } = await client.from('site_settings').select('key, value').in('key', keys)
   for (const row of ((data || []) as Record<string, unknown>[])) out[String(row.key)] = String(row.value ?? '')
+  out.site_name = String(normSiteName(out.site_name))
   return out
 }
 

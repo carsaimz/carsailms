@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, getAdminClient } from '@/lib/server-db'
+import { normSiteName } from '@/lib/utils'
 import { purgeLegacyPartsOnceInBackground, purgeStatus } from '@/lib/settings-purge'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { guard } from '@/lib/rate-limit'
@@ -150,6 +151,7 @@ export async function GET(req: NextRequest) {
       if (!admin && SENSITIVE.includes(row.key)) continue
       settings[row.key] = row.value
     }
+    settings.site_name = normSiteName(settings.site_name)
     if (!admin) {
       // remove qualquer segredo que escape por engano (defesa em profundidade)
       for (const k of Object.keys(settings)) if (/(secret|api_key|_pk$)/.test(k)) delete settings[k]

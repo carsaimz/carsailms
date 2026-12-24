@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db, verifySupabaseToken, DbNotConfiguredError } from '@/lib/server-db'
+import { normSiteName } from '@/lib/utils'
 import { SESSION_COOKIE, decodeSession, sessionFromRequest } from '@/lib/session'
 import { minWithdrawalAmount } from '@/lib/withdrawals'
 import { ensureCalendarReminders } from '@/lib/calendar-reminders' // v2.51: lembretes do calendário
@@ -2517,7 +2518,7 @@ async function handleViews(req: NextRequest) {
             donation,
             course_title,
             org: {
-              name: String(meta.org_name || sMap.bill_org_name || sMap.site_name || 'Carsai Academy'),
+              name: String(meta.org_name || sMap.bill_org_name || normSiteName(sMap.site_name) || 'Carsai Academy'),
               nif: String(meta.org_nif || sMap.bill_nif || ''),
               address: String(meta.org_address || sMap.bill_address || ''),
               footer_note: String(meta.footer_note || sMap.bill_footer_note || ''),

@@ -4,6 +4,7 @@
 // provider chain) answers both in the on-site widget and on the Discord
 // /chat command. Pure server-side module — never throws to callers.
 import { db } from './server-db'
+import { normSiteName } from './utils'
 import { getChatbotConfig, callProviderDetailed, getEmbedding, cosineSim, type ChatMsg } from './ai-provider'
 import type { Profile, Course } from './types'
 
@@ -310,6 +311,7 @@ async function readSettings(): Promise<Record<string, unknown>> {
     const res = await db().from('site_settings').select('key, value')
     const m: Record<string, unknown> = {}
     for (const row of ((res.data || []) as { key: string; value: unknown }[])) m[String(row.key)] = row.value
+    m.site_name = normSiteName(m.site_name)
     return m
   } catch { return {} }
 }
