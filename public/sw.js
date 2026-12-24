@@ -12,10 +12,17 @@
    a Vercel já podou → «module factory is not available» (next/dist/compiled/
    buffer exigido por pdf-core) no arranque. A virada de versão força uma
    limpeza total; as navegações deixam de casar com ?query (o match
-   ignoreSearch podia devolver o HTML de OUTRO idioma/variante da mesma rota). */
+   ignoreSearch podia devolver o HTML de OUTRO idioma/variante da mesma rota).
+   v3.0.0 (rebrand Carsai Academy): caches v4 → v5 — os assets da MARCA
+   (logo.png, logo-black.png, icons, og.png) estavam presos na cache v4
+   cache-first para sempre: o dispositivo do dono continuava a mostrar o
+   logótipo ANTIGO depois do rebrand. Além do bump, os assets da marca agora
+   usam stale-while-revalidate (resposta instantânea da cache + actualização
+   em segundo-plano) — uma futura mudança de logo propaga-se sozinha,
+   sem precisar de novo bump. */
 
-const SHELL_CACHE = 'carsai-shell-v4'
-const STATIC_CACHE = 'carsai-static-v4'
+const SHELL_CACHE = 'carsai-shell-v5'
+const STATIC_CACHE = 'carsai-static-v5'
 const FONT_CACHE = 'carsai-fonts-v1'
 const OFFLINE_URL = '/offline.html'
 
@@ -90,6 +97,22 @@ const isStaticAsset = (url) =>
   url.pathname === '/apple-touch-icon.png' ||
   /\.(woff2?|ttf|css|js|png|jpe?g|webp|svg|gif|ico)$/.test(url.pathname)
 
+/* v3.0.0 rebrand: assets da marca mudam com o tempo → SWR, nunca cache-first.
+   NOTA: /icon.svg, /icon-192.png, /icon-512.png e /apple-touch-icon.png
+   pertencem TAMBÉM a isStaticAsset; este conjunto é verificado ANTES, por
+   isso prevalece o SWR para eles. */
+const BRAND_ASSETS = new Set([
+  '/logo.png',
+  '/logo-black.png',
+  '/logo-white.png',
+  '/og.png',
+  '/icon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png',
+  '/manifest.json',
+])
+
 self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
@@ -116,6 +139,25 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
   // dados vivos: nunca cachear (APIs, uploads, health)
   if (url.pathname.startsWith('/api/')) return
+
+  // 0) assets da MARCA — stale-while-revalidate (v3.0.0 rebrand)
+  //    Não são imutáveis: mudam quando o logótipo muda. Cache-first eterno
+  //    mostrava o logo antigo no dispositivo mesmo depois do rebrand.
+  //    Resposta: cache (instantânea) + rede em segundo-plano actualiza a cache.
+  if (BRAND_ASSETS.has(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(STATIC_CACHE)
+      const cached = await cache.match(req)
+      const network = fetch(req).then((res) => {
+        if (res && res.ok) cache.put(req, res.clone())
+        return res
+      }).catch(() => null)
+      // cache presente → devolve já e deixa a rede actualizar em segundo-plano
+      if (cached) { event.waitUntil(network); return cached }
+      try { return (await network) || Response.error() } catch { return Response.error() }
+    })())
+    return
+  }
 
   // 1) estáticos imutáveis — cache-first
   if (isStaticAsset(url)) {
