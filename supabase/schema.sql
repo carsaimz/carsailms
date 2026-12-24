@@ -378,6 +378,14 @@ insert into site_settings (key, value) values
   ('installed', 'false')
 on conflict (key) do nothing;
 
+-- Mudança de nome da plataforma (Carsai LMS → Carsai Academy, 2026-12-24):
+-- alinha o valor guardado se ainda for o nome antigo; se o dono já mudou
+-- o nome nas Configurações, este update é um no-op (idempotente).
+update site_settings
+   set value = '"Carsai Academy"'::jsonb
+ where key = 'site_name'
+   and value::text in ('"Carsai LMS"', '"CarsaiLMS"', '"Carsai Lms"');
+
 -- ============================================================
 -- Row Level Security (RLS)
 -- ============================================================
