@@ -12,6 +12,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Header, Footer, SiteBanner } from '@/components/layout/header-footer'
+import { CursorAura } from '@/components/lms/cursor-aura'
 import { ChatbotWidget } from '@/components/layout/chatbot-widget'
 import { AppPromoDialog } from '@/components/layout/app-promo-dialog'
 // v2.169 (EM): temas sazonais secretos (Natal/Ramadan/Eid/Ano Novo)
@@ -542,6 +543,9 @@ function Router() {
   return (
     <div className="min-h-screen flex flex-col">
       {skipLink}
+      {/* v3.0.0: aura cinematográfica do cursor — só no site público (nas áreas
+          autenticadas o foco é trabalho; lá vive o palco 3D do area-shell) */}
+      <CursorAura />
       {/* v2.156 (CJ): aviso global do admin — topo de todas as páginas públicas */}
       <SiteBanner />
       <Header />

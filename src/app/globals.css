@@ -1113,39 +1113,53 @@ html, body {
   border-radius: 9999px;
   will-change: transform;
 }
-/* tone='ember' — laranja/rosa sobre fundo escuro (herói) */
+/* tone='ember' — brasa contida sobre fundo escuro (herói).
+   v3.0.0 (pedido do dono: «menos cores brilhantes, cinematográfica»):
+   os blobs eram laranja-500/rosa-500 saturados (α .42/.34/.26) — passam a
+   brasa profunda dessaturada (α .18/.12/.09): luz de sala de cinema, não
+   confete. O grão e o blueprint continuam a dar a textura académica. */
 .carsai-fluid-ember .carsai-fluid-a {
   width: 42rem; height: 42rem; left: -12%; top: -22%;
-  background: radial-gradient(circle at 38% 38%, rgba(249, 115, 22, 0.42), transparent 66%);
+  background: radial-gradient(circle at 38% 38%, rgba(214, 96, 28, 0.18), transparent 66%);
 }
 .carsai-fluid-ember .carsai-fluid-b {
   width: 36rem; height: 36rem; right: -14%; top: 6%;
-  background: radial-gradient(circle at 60% 42%, rgba(244, 63, 94, 0.34), transparent 66%);
+  background: radial-gradient(circle at 60% 42%, rgba(170, 54, 62, 0.12), transparent 66%);
 }
 .carsai-fluid-ember .carsai-fluid-c {
   width: 34rem; height: 34rem; left: 20%; bottom: -30%;
-  background: radial-gradient(circle at 50% 50%, rgba(225, 29, 72, 0.26), transparent 68%);
+  background: radial-gradient(circle at 50% 50%, rgba(132, 44, 52, 0.09), transparent 68%);
 }
-/* tone='light' — lavagens suaves da marca para fundos claros */
+/* tone='light' — lavagens ainda mais discretas em fundos claros */
 .carsai-fluid-light .carsai-fluid-a {
   width: 40rem; height: 40rem; left: -10%; top: -24%;
-  background: radial-gradient(circle at 40% 40%, rgba(249, 115, 22, 0.16), transparent 66%);
+  background: radial-gradient(circle at 40% 40%, rgba(214, 96, 28, 0.09), transparent 66%);
 }
 .carsai-fluid-light .carsai-fluid-b {
   width: 36rem; height: 36rem; right: -12%; top: 4%;
-  background: radial-gradient(circle at 60% 42%, rgba(244, 63, 94, 0.12), transparent 66%);
+  background: radial-gradient(circle at 60% 42%, rgba(170, 54, 62, 0.07), transparent 66%);
 }
 .carsai-fluid-light .carsai-fluid-c {
   width: 32rem; height: 32rem; left: 24%; bottom: -28%;
-  background: radial-gradient(circle at 50% 50%, rgba(13, 148, 136, 0.10), transparent 68%);
+  background: radial-gradient(circle at 50% 50%, rgba(24, 90, 86, 0.05), transparent 68%);
 }
-/* grão fino por cima (textura premium; opacidade baixa para não sujar) */
+/* grão fino por cima (textura premium; opacidade baixa para não sujar) —
+   v3.0.0: respira MUITO devagar (9s) — filme a passar, não estroboscópio */
 .carsai-fluid-grain {
   position: absolute;
   inset: 0;
   opacity: 0.05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: carsai-grain-breathe 9s ease-in-out infinite alternate;
 }
+@keyframes carsai-grain-breathe {
+  from { opacity: 0.04; }
+  to   { opacity: 0.07; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carsai-fluid-grain { animation: none; }
+}
+html.lite .carsai-fluid-grain { animation: none; }
 @keyframes carsai-fluid-drift-a {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to { transform: translate3d(7%, 5%, 0) scale(1.09); }
@@ -1453,6 +1467,48 @@ html.lite .animate-spin {
 @media (max-width: 640px) {
   [data-slot="card"] { gap: 1rem; }
 }
+
+/* ═════════════════════════════════════════════════════════════════════
+   v3.0.0 — CINEMA: aura do cursor (Canvas) + ken-burns do herói
+   Pedido do dono: «mais animações que sigam o cursor… zoom… limpas,
+   cinematográfica, académica». Tudo transform/opacity — GPU only.
+   ═════════════════════════════════════════════════════════════════════ */
+.carsai-cursor-aura {
+  position: fixed;
+  inset: 0;
+  z-index: 45; /* acima do conteúdo, abaixo de header/drawers/popovers (z-50) */
+  pointer-events: none;
+  /* o canvas desenha a luz — o elemento em si nunca intercepta nem pinta */
+}
+
+/* ken-burns: aproximação de lente MUITO lenta na escultura do herói —
+   câmara em dolly de 26s; imperceptível como «animação», perceptível como
+   «vida». Desligado em reduced-motion / modo leve (bateria). */
+.carsai-kenburns {
+  animation: carsai-kenburns 26s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: transform;
+}
+@keyframes carsai-kenburns {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  45%  { transform: scale(1.022) translate3d(-0.6%, -0.5%, 0); }
+  to   { transform: scale(1.038) translate3d(0.5%, -0.9%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carsai-kenburns { animation: none; will-change: auto; }
+}
+html.lite .carsai-kenburns { animation: none; will-change: auto; }
+/* ken-burns também dorme em ecrãs tácteis largos (iPad) — poupa GPU */
+@media (hover: none) {
+  .carsai-kenburns { animation-duration: 60s; }
+}
+
+/* botão magnético: sem transform por defeito; o JS escreve translate3d —
+   aqui só garantimos que a volta suave tem curva própria */
+.carsai-magnetic { transform: translate3d(0, 0, 0); }
+@media (prefers-reduced-motion: reduce) {
+  .carsai-magnetic { transform: none !important; transition: none !important; }
+}
+html.lite .carsai-magnetic { transform: none !important; transition: none !important; }
 
 /* ═════════════════════════════════════════════════════════════════════
    v3.1.0 — ACENTOS CAPULANA INTEGRADOS (unificados em globals.css —

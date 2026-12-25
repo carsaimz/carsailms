@@ -7,6 +7,7 @@ import { ArrowRight, Smartphone, Code2, Terminal, Server, GraduationCap } from '
 import { Button } from '@/components/ui/button'
 import { FluidBackdrop } from '@/components/lms/fluid-backdrop'
 import { Reveal } from '@/components/lms/reveal'
+import { Magnetic } from '@/components/lms/magnetic'
 import { LogoMarquee, type BrandLogo } from '@/components/lms/logo-marquee'
 import { ScrollTransformLayer } from '@/components/lms/scroll-3d-stage'
 import { useI18n } from '@/lib/i18n'
@@ -162,7 +163,9 @@ export function HeroSection({
                   ref={highlightRef}
                   data-testid="hero-highlight"
                   className="bg-clip-text text-transparent"
-                  style={{ backgroundImage: 'linear-gradient(100deg, var(--primary), var(--chart-1), #fb7185)' }}
+                  /* v3.0.0: sem o rosa #fb7185 — duotone da marca (vermelho→azul),
+                     mais contido e cinematográfico (menos cores brilhantes) */
+                  style={{ backgroundImage: 'linear-gradient(100deg, var(--primary), var(--chart-1) 88%)' }}
                 >
                   {t('h.title')}
                   <span
@@ -182,19 +185,25 @@ export function HeroSection({
 
             <Reveal dir="up" delay={80}>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base shadow-lg shadow-primary/25">
-                  {t('h.cta1')} <ArrowRight className="w-4 h-4" />
-                </Button>
+                <Magnetic>
+                  <Button size="lg" onClick={() => navigate('courses')} className="gap-2 text-base shadow-lg shadow-primary/25">
+                    {t('h.cta1')} <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Magnetic>
                 {profile ? (
-                  <Button size="lg" variant="outline" className="text-base border-white/25 bg-white/5 text-white hover:bg-white/12 hover:text-white backdrop-blur-sm"
-                    onClick={() => navigateToArea(profile.role)} data-testid="hero-go-dashboard">
-                    {t(dashKey)} <ArrowRight className="w-4 h-4" />
-                  </Button>
+                  <Magnetic>
+                    <Button size="lg" variant="outline" className="text-base border-white/25 bg-white/5 text-white hover:bg-white/12 hover:text-white backdrop-blur-sm"
+                      onClick={() => navigateToArea(profile.role)} data-testid="hero-go-dashboard">
+                      {t(dashKey)} <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </Magnetic>
                 ) : (
-                  <Button size="lg" variant="outline" className="text-base border-white/25 bg-white/5 text-white hover:bg-white/12 hover:text-white backdrop-blur-sm"
-                    onClick={() => navigate('auth', { tab: 'register' })}>
-                    {t('h.cta2')}
-                  </Button>
+                  <Magnetic>
+                    <Button size="lg" variant="outline" className="text-base border-white/25 bg-white/5 text-white hover:bg-white/12 hover:text-white backdrop-blur-sm"
+                      onClick={() => navigate('auth', { tab: 'register' })}>
+                      {t('h.cta2')}
+                    </Button>
+                  </Magnetic>
                 )}
                 {webSite && (
                   <Button size="lg" variant="outline" className="text-base border-white/20 bg-transparent text-white/90 hover:bg-white/10 hover:text-white gap-2"
@@ -235,7 +244,7 @@ export function HeroSection({
                   alt="Carsai Academy"
                   width={560}
                   height={560}
-                  className="carsai-hero-3d-media w-full h-full object-contain select-none"
+                  className="carsai-hero-3d-media carsai-kenburns w-full h-full object-contain select-none"
                 />
               </div>
 

@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="carsailms-meus-dados-${day}.json"`,
+      'Content-Disposition': `attachment; filename="carsai-academy-meus-dados-${day}.json"`,
       'Cache-Control': 'no-store',
     },
   })

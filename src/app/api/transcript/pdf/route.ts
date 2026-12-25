@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse(Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="carsailms-historico.pdf"`,
+        'Content-Disposition': `attachment; filename="carsai-academy-historico.pdf"`,
         'Cache-Control': 'no-store',
       },
     })

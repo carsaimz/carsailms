@@ -286,7 +286,14 @@ export function AreaShell({ area, items, children }: {
     // principal rola. Abaixo de lg tudo continua como era (página + offcanvas).
     <div className="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
       {/* ── Header da área (não partilha o header público) ── */}
-      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
+      {/* v3.0.0 (bug do dono: «header some ao abrir sidebar/dropdown»): o header
+          tinha z-30 e o overlay do drawer offcanvas z-40 — ao abrir a sidebar no
+          telemóvel o overlay pintava POR CIMA do header (preto 50% + dim), e o
+          header «desaparecia». Igual ao header público: header z-50, overlay
+          z-40 (por baixo do header), drawer z-50 (por cima do overlay, à
+          esquerda). Dropdowns Radix continuam por cima (portal z-50 depois do
+          header na árvore). */}
+      <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
         <div className={cn('h-0.5 bg-gradient-to-r', theme.glow)} />
         <div className="px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
